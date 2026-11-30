@@ -1,0 +1,129 @@
+"""eval results schema. single source of truth for backend, json schema and ts types."""
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Rate = Annotated[float, Field(ge=0, le=1)]
+
+
+class Category(StrEnum):
+    fact = "fact"
+    synthesis = "synthesis"
+    no_answer = "no_answer"
+
+
+class Strict(BaseModel):
+    # defaults are always serialized, so mark them required in the exported schema
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
+
+
+class RunConfig(Strict):
+    answer_model: str
+    judge_model: str
+    prompt_version: str  # answer prompt
+    judge_prompt_version: str
+    chunk_size: int = Field(gt=0)
+    top_k: int = Field(gt=0)
+
+
+class Judge(Strict):
+    # true = pass, false = fail, null = not evaluated / not applicable
+    correctness: bool
+    faithfulness: bool | None
+    relevance: bool | None
+    refusal_ok: bool | None  # only set for no_answer cases
+    reason: str
+
+
+class Case(Strict):
+    id: str
+    category: Category
+    question: str
+    expected: str
+    answer: str = ""
+    contexts: list[str] = []
+    must_include_missing: list[str] = []  # deterministic check, judge skipped if non-empty
+    judge: Judge | None = None  # null when the case errored
+    latency_ms: float | None = Field(default=None, ge=0)  # null when rag errored
+    error: str | None = None
+
+
+class PassRate(Strict):
+    # null when no case applies (e.g. refusal_ok with no no_answer cases)
+    correctness: Rate | None
+    faithfulness: Rate | None
+    relevance: Rate | None
+    refusal_ok: Rate | None
+
+
+class Stats(Strict):
+    n_cases: int = Field(ge=0)
+    n_errors: int = Field(ge=0)
+    pass_rate: PassRate
+    avg_latency_ms: float | None = Field(ge=0)
+
+
+class Summary(Stats):
+    by_category: dict[Category, Stats]
+
+
+class Run(Strict):
+    id: str
+    timestamp: datetime
+    config: RunConfig
+    cases: list[Case]
+    summary: Summary
+
+
+class RunIndexEntry(Strict):
+    id: str
+    timestamp: datetime
+    config: RunConfig
+    summary: Summary
+
+
+class RunIndex(Strict):
+    runs: list[RunIndexEntry]  # newest first
+
+
+CRITERIA = ("correctness", "faithfulness", "relevance", "refusal_ok")
+
+
+def _applies(case: Case, criterion: str) -> bool:
+    if criterion == "refusal_ok" and case.category != Category.no_answer:
+        return False
+    if case.error is not None:
+        return True  # errored cases count as failures
+    return case.judge is not None and getattr(case.judge, criterion) is not None
+
+
+def _passed(case: Case, criterion: str) -> bool:
+    return case.error is None and case.judge is not None and getattr(case.judge, criterion) is True
+
+
+def stats(cases: list[Case]) -> Stats:
+    rates = {}
+    for c in CRITERIA:
+        applicable = [case for case in cases if _applies(case, c)]
+        passed = sum(_passed(case, c) for case in applicable)
+        rates[c] = round(passed / len(applicable), 4) if applicable else None
+
+    latencies = [c.latency_ms for c in cases if c.latency_ms is not None]
+    return Stats(
+        n_cases=len(cases),
+        n_errors=sum(c.error is not None for c in cases),
+        pass_rate=PassRate(**rates),
+        avg_latency_ms=round(sum(latencies) / len(latencies), 1) if latencies else None,
+    )
+
+
+def summarize(cases: list[Case]) -> Summary:
+    by_category = {
+        cat: stats([c for c in cases if c.category == cat])
+        for cat in Category
+        if any(c.category == cat for c in cases)
+    }
+    return Summary(**stats(cases).model_dump(), by_category=by_category)
