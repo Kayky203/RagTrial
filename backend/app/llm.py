@@ -20,6 +20,17 @@ EMBED_BATCH = 100  # max texts per embed request
 DAILY_QUOTA_DELAY_S = 300  # a 429 asking to wait longer than this is treated as daily quota
 
 
+_waits = threading.local()
+
+
+def waited_s() -> float:
+    """seconds this thread has spent in rate-limiter / backoff sleep (monotonic counter).
+
+    callers diff it around a block to exclude throttling from measured latency.
+    """
+    return getattr(_waits, "s", 0.0)
+
+
 class QuotaExhausted(Exception):
     """daily quota hit: retrying today is pointless."""
 
@@ -128,11 +139,15 @@ class LLM:
         self.answer_model = answer_model
         self.embed_model = embed_model
         self.cache = DiskCache(cache_dir)
-        self.limiter = RateLimiter(rpm, clock=clock, sleep=sleep)
+        self.limiter = RateLimiter(rpm, clock=clock, sleep=self._throttle)
         self.max_retries = max_retries
         self.base_delay = base_delay
         self.max_delay = max_delay
         self.sleep = sleep
+
+    def _throttle(self, seconds: float) -> None:
+        _waits.s = waited_s() + seconds
+        self.sleep(seconds)
 
     def _call(self, fn: Callable[[], Any]) -> Any:
         for attempt in range(self.max_retries + 1):
@@ -148,7 +163,7 @@ class LLM:
                     raise
                 # honor the server's RetryInfo when it asks for longer than our backoff
                 backoff = min(self.base_delay * 2**attempt, self.max_delay)
-                self.sleep(max(backoff, retry_delay(e) or 0))
+                self._throttle(max(backoff, retry_delay(e) or 0))
 
     def generate(
         self,

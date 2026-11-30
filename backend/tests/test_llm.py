@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 import pytest
 from google.genai import errors
 
-from app.llm import LLM, QuotaExhausted, RateLimiter, is_daily_quota, retry_delay
+from app.llm import LLM, QuotaExhausted, RateLimiter, is_daily_quota, retry_delay, waited_s
 
 
 class FakeTime:
@@ -244,3 +244,14 @@ def test_short_retry_info_is_honored(tmp_path):
     llm.client.models.generate_content.side_effect = [quota_error("30s"), text_resp("ok")]
     assert llm.generate("q") == "ok"
     assert t.sleeps == [30.0]  # server delay beats the 1s backoff
+
+
+def test_waited_s_counts_limiter_and_backoff_sleep(tmp_path):
+    llm, t = make_llm(tmp_path, rpm=1, base_delay=2.0)
+    err = errors.APIError(503, {})
+    llm.client.models.generate_content.side_effect = [text_resp("a"), err, text_resp("b")]
+    w0 = waited_s()
+    llm.generate("q1")
+    llm.generate("q2")  # limiter waits 60s, fails, backoff 2s, limiter waits again
+    assert waited_s() - w0 == pytest.approx(sum(t.sleeps))
+    assert sum(t.sleeps) > 60

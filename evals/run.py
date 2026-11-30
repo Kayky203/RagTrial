@@ -4,6 +4,8 @@ run from repo root:
   uv run --project backend python -m evals.run --name baseline [--limit N] [--category fact]
   uv run --project backend python -m evals.run --resume baseline   # rerun only errored cases
   uv run --project backend python -m evals.run --rebuild-index     # regenerate index.json
+
+rag overrides (recorded in run config): --top-k N --chunk-strategy section|size --prompt-version V
 """
 
 import argparse
@@ -14,9 +16,21 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import get_args
 
-from app.llm import QuotaExhausted
-from app.schemas import Case, Category, Judge, Run, RunConfig, RunIndex, RunIndexEntry, summarize
+from app import rag
+from app.llm import QuotaExhausted, waited_s
+from app.schemas import (
+    Case,
+    Category,
+    ChunkStrategy,
+    Judge,
+    Run,
+    RunConfig,
+    RunIndex,
+    RunIndexEntry,
+    summarize,
+)
 from evals.dataset import (
     DATASET_PATH,
     SOURCES_DIR,
@@ -35,14 +49,25 @@ RESERVED_NAMES = {"index", "sample"}
 AnswerFn = Callable[[str], object]  # returns something with .answer and .contexts
 JudgeFn = Callable[..., Judge]
 
+# rag settings the cli can override; everything else in RunConfig comes from env / code
+OVERRIDABLE = ("top_k", "chunk_strategy", "prompt_version")
 
-def run_case(dc: DatasetCase, answer_fn: AnswerFn, judge_fn: JudgeFn) -> Case:
+
+def run_case(
+    dc: DatasetCase,
+    answer_fn: AnswerFn,
+    judge_fn: JudgeFn,
+    clock: Callable[[], float] = time.perf_counter,
+    waited: Callable[[], float] = waited_s,
+) -> Case:
     answer, contexts, missing = "", [], []
     verdict, latency, error = None, None, None
     try:
-        t0 = time.perf_counter()
+        t0, w0 = clock(), waited()
         res = answer_fn(dc.question)
-        latency = round((time.perf_counter() - t0) * 1000, 1)
+        # exclude rate-limiter / backoff sleep: latency = time actually spent working
+        elapsed = (clock() - t0) - (waited() - w0)
+        latency = round(max(elapsed, 0.0) * 1000, 1)
         answer, contexts = res.answer, list(res.contexts)
 
         missing = missing_terms(answer, dc.must_include)
@@ -257,7 +282,6 @@ def format_table(run: Run) -> str:
 
 
 def default_config() -> RunConfig:
-    from app import rag
     from app.config import get_settings
     from app.judge import JUDGE_PROMPT_VERSION
 
@@ -273,6 +297,33 @@ def default_config() -> RunConfig:
     )
 
 
+def apply_overrides(config: RunConfig, overrides: dict | None) -> RunConfig:
+    """returns the effective config; validates values and that the prompt file exists."""
+    overrides = {k: v for k, v in (overrides or {}).items() if v is not None}
+    unknown = set(overrides) - set(OVERRIDABLE)
+    if unknown:
+        raise ValueError(f"not overridable: {', '.join(sorted(unknown))}")
+    config = RunConfig.model_validate({**config.model_dump(), **overrides})
+    if not rag.prompt_path(config.prompt_version).exists():
+        raise ValueError(f"unknown prompt version {config.prompt_version!r}")
+    return config
+
+
+def rag_answer_fn(config: RunConfig) -> AnswerFn:
+    """rag.answer bound to the run config, so recorded config == what actually ran."""
+
+    def answer(question: str) -> rag.RagResult:
+        return rag.answer(
+            question,
+            top_k=config.top_k,
+            chunk_strategy=config.chunk_strategy,
+            chunk_size=config.chunk_size,
+            prompt_version=config.prompt_version,
+        )
+
+    return answer
+
+
 def execute(
     name: str,
     limit: int | None = None,
@@ -284,16 +335,18 @@ def execute(
     answer_fn: AnswerFn | None = None,
     judge_fn: JudgeFn | None = None,
     config: RunConfig | None = None,
+    overrides: dict | None = None,
     log: Callable[[str], None] = print,
 ) -> Run:
     if not NAME_RE.match(name) or name in RESERVED_NAMES:
         raise ValueError(f"invalid run name {name!r}")
+    config = apply_overrides(config or default_config(), overrides)
     cases = select(load(dataset_path, sources_dir), category, limit)
     if not cases:
         raise ValueError("no cases selected")
 
-    answer_fn, judge_fn = _deps(answer_fn, judge_fn)
-    run = run_eval(name, cases, config or default_config(), answer_fn, judge_fn, log)
+    answer_fn, judge_fn = _deps(answer_fn, judge_fn, config)
+    run = run_eval(name, cases, config, answer_fn, judge_fn, log)
     return _save(run, results_dir, log)
 
 
@@ -316,9 +369,14 @@ def resume(
         raise ValueError(f"no run to resume at {path}")
     old = Run.model_validate_json(path.read_text())
 
-    config = config or default_config()
-    if config != old.config:
-        changed = [k for k, v in config.model_dump().items() if getattr(old.config, k) != v]
+    # rag settings are replayed from the stored config; env-derived ones must still match
+    current = config or default_config()
+    changed = [
+        k
+        for k, v in current.model_dump().items()
+        if k not in OVERRIDABLE and getattr(old.config, k) != v
+    ]
+    if changed:
         raise ValueError(
             f"config changed since run {name!r} ({', '.join(changed)}); start a new run"
         )
@@ -335,17 +393,17 @@ def resume(
     todo = [by_id[i] for i in errored if i in by_id]
 
     log(f"resuming {name!r}: {len(todo)} errored case(s)")
-    answer_fn, judge_fn = _deps(answer_fn, judge_fn)
+    answer_fn, judge_fn = _deps(answer_fn, judge_fn, old.config)
     redone = {c.id: c for c in run_cases(name, todo, answer_fn, judge_fn, log)}
     cases = [redone.get(c.id, c) for c in old.cases]
-    return _save(make_run(name, config, cases), results_dir, log)
+    return _save(make_run(name, old.config, cases), results_dir, log)
 
 
-def _deps(answer_fn: AnswerFn | None, judge_fn: JudgeFn | None) -> tuple[AnswerFn, JudgeFn]:
+def _deps(
+    answer_fn: AnswerFn | None, judge_fn: JudgeFn | None, config: RunConfig
+) -> tuple[AnswerFn, JudgeFn]:
     if answer_fn is None:
-        from app import rag
-
-        answer_fn = rag.answer
+        answer_fn = rag_answer_fn(config)
     if judge_fn is None:
         from app.judge import judge
 
@@ -373,9 +431,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--limit", type=int)
     p.add_argument("--category", type=Category, choices=list(Category))
+    p.add_argument("--top-k", type=int, help=f"chunks retrieved (default {rag.TOP_K})")
+    p.add_argument(
+        "--chunk-strategy",
+        choices=get_args(ChunkStrategy),
+        help=f"default {rag.CHUNK_STRATEGY}",
+    )
+    p.add_argument("--prompt-version", help=f"answer prompt (default {rag.PROMPT_VERSION})")
     args = p.parse_args(argv)
-    if (args.resume or args.rebuild_index) and (args.limit is not None or args.category):
-        p.error("--limit/--category can't be combined with --resume/--rebuild-index")
+    overrides = {k: getattr(args, k) for k in OVERRIDABLE}
+    run_only = [args.limit, args.category, *overrides.values()]
+    if (args.resume or args.rebuild_index) and any(v is not None for v in run_only):
+        p.error(
+            "--limit/--category/--top-k/--chunk-strategy/--prompt-version only apply to new runs"
+        )
 
     if args.rebuild_index:
         for r in rebuild_index(RESULTS_DIR).runs:
@@ -387,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
             run = resume(args.resume)
         else:
             name = args.name or f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}"
-            run = execute(name, args.limit, args.category)
+            run = execute(name, args.limit, args.category, overrides=overrides)
     except (DatasetError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

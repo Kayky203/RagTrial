@@ -244,13 +244,15 @@ def test_empty_model_reply_becomes_dont_know(index):
 def test_index_built_once_lazily(monkeypatch):
     calls = []
     fake = Index(chunks=[Chunk("x", "a.md")], vectors=[[1.0]])
-    monkeypatch.setattr(rag, "build_index", lambda: calls.append(1) or fake)
+    monkeypatch.setattr(rag, "build_index", lambda **kw: calls.append(kw) or fake)
     rag.reset_index()
     try:
         assert calls == []  # nothing at import / reset
         assert rag.get_index() is fake
         assert rag.get_index() is fake
-        assert calls == [1]
+        assert calls == [{"strategy": "section", "size": 500}]
+        rag.get_index("size", 200)  # different settings -> separate index
+        assert calls[-1] == {"strategy": "size", "size": 200}
     finally:
         rag.reset_index()
 
