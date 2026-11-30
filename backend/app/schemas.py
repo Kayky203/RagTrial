@@ -2,11 +2,12 @@
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 Rate = Annotated[float, Field(ge=0, le=1)]
+ChunkStrategy = Literal["section", "size"]
 
 
 class Category(StrEnum):
@@ -25,7 +26,8 @@ class RunConfig(Strict):
     judge_model: str
     prompt_version: str  # answer prompt
     judge_prompt_version: str
-    chunk_size: int = Field(gt=0)
+    chunk_strategy: ChunkStrategy
+    chunk_size: int = Field(gt=0)  # max chars per chunk
     top_k: int = Field(gt=0)
 
 

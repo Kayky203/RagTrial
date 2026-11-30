@@ -6,6 +6,7 @@
     "judge_model": "example-judge-model",
     "prompt_version": "answer_v1",
     "judge_prompt_version": "judge_v1",
+    "chunk_strategy": "section",
     "chunk_size": 500,
     "top_k": 4
   },

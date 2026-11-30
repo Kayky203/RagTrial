@@ -15,6 +15,7 @@ CONFIG = RunConfig(
     judge_model="j",
     prompt_version="answer_v1",
     judge_prompt_version="judge_v1",
+    chunk_strategy="section",
     chunk_size=500,
     top_k=4,
 )
@@ -89,42 +90,44 @@ def test_judge_error_recorded_keeps_answer():
 
 @pytest.fixture
 def env(tmp_path):
-    sources = ROOT / "backend" / "data" / "sources"
+    sources = tmp_path / "sources"
+    sources.mkdir()
+    (sources / "cv.md").write_text("x")
     rows = [
         {
             "id": "f1",
             "category": "fact",
             "question": "q1",
             "expected": "e",
-            "source": "placeholder.md",
+            "source": "cv.md",
         },
         {
             "id": "f2",
             "category": "fact",
             "question": "boom",
             "expected": "e",
-            "source": "placeholder.md",
+            "source": "cv.md",
         },
         {
             "id": "s1",
             "category": "synthesis",
             "question": "q3",
             "expected": "e",
-            "source": "placeholder.md",
+            "source": "cv.md",
         },
         {"id": "n1", "category": "no_answer", "question": "q4", "expected": "e"},
     ]
-    assert (sources / "placeholder.md").exists()
     ds = tmp_path / "dataset.jsonl"
     ds.write_text("\n".join(json.dumps(r) for r in rows))
-    return ds, tmp_path / "results"
+    return ds, sources, tmp_path / "results"
 
 
 def go(env, name="t1", **kw):
-    ds, results = env
+    ds, sources, results = env
     return execute(
         name,
         dataset_path=ds,
+        sources_dir=sources,
         results_dir=results,
         answer_fn=fake_answer,
         judge_fn=FakeJudge(),
@@ -136,7 +139,7 @@ def go(env, name="t1", **kw):
 
 def test_execute_writes_valid_results(env):
     run = go(env)
-    path = env[1] / "t1.json"
+    path = env[2] / "t1.json"
     data = json.loads(path.read_text())
     schema = json.loads((ROOT / "evals" / "results.schema.json").read_text())
     jsonschema.validate(data, schema)
@@ -157,7 +160,7 @@ def test_index_updated_and_deduplicated(env):
     go(env, "a")
     go(env, "b")
     go(env, "a")  # re-run replaces entry
-    index_path = env[1] / "index.json"
+    index_path = env[2] / "index.json"
     index = RunIndex.model_validate_json(index_path.read_text())
     assert [r.id for r in index.runs] == ["a", "b"]  # newest first
     schema = json.loads((ROOT / "evals" / "index.schema.json").read_text())
