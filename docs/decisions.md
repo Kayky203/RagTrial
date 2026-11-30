@@ -168,3 +168,37 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   Latency still includes the time of failed attempts that were retried.
 - **Rejected:** disabling the limiter during evals (breaks free-tier quota);
   timing only the raw api calls inside `llm` (misses retrieval/prompt time, needs plumbing).
+
+## Dashboard (frontend/)
+
+### Static dashboard reading copied JSON; no backend
+- **Why:** results are files already; `npm run sync-data` copies `evals/results/*.json` to
+  `public/data` (gitignored, generated) and the app fetches relative URLs, so it deploys to
+  GitHub Pages as plain files. `base` defaults to `./` (any subpath), `VITE_BASE` overrides.
+- **Rejected:** serving results from the FastAPI app (needs a server for a read-only view);
+  importing JSON into the bundle (rebuild per run, bloats the bundle).
+
+### Hash routing (`#/cases?run=…&case=…`), filters and selection in the URL
+- **Why:** works on Pages without server rewrites; every view, filter and open case is a
+  shareable link; no router dependency.
+- **Rejected:** react-router with history mode (404s on Pages refresh without a fallback hack).
+
+### Data helpers mirror the python, verified against a python-generated fixture
+- **Why:** `summarize`, deltas and flips are re-implemented in `src/lib/metrics.ts` so Compare
+  recomputes summaries like `evals/compare.py`; a vitest asserts the ts summary of
+  `sample.json` equals the python one, so the two can't silently drift.
+- **Rejected:** precomputing comparisons in python for every run pair (n² files);
+  trusting stored summaries in Compare (stale after schema changes).
+
+### Chart colors: fixed slot per criterion from a validated palette; status kept separate
+- **Why:** correctness/faithfulness/relevance/refusal always get the same hue (color follows the
+  criterion, never rank); the 4-slot palette passes CVD and normal-vision checks in light and
+  dark. Two light hues are under 3:1 on the surface, so every chart has a legend and a
+  "Ver como tabela" view. Verdict badges use icon + label with ink text; color only reinforces.
+- **Rejected:** recharts default colors (not checked for CVD/dark); colored text for verdicts
+  (fails contrast for yellow/green on light).
+
+### Recharts
+- **Why:** declarative React API, built-in responsive container and tooltips; split into its
+  own chunk so app code stays small.
+- **Rejected:** hand-rolled SVG (more code for axes/tooltips); heavier libs (echarts, plotly).

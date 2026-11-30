@@ -8,7 +8,7 @@ RAG chat about Kayky's experience, plus an LLM-as-judge evals panel. Uses the Ge
 
 ```
 backend/   FastAPI api (python, uv)
-frontend/  Vite + React + TS
+frontend/  static evals dashboard (Vite + React + TS + Recharts)
 evals/     dataset, validator, runner, results/
 docs/      decisions log, notes
 ```
@@ -23,5 +23,7 @@ cd backend && uv sync && uv run pytest && cd ..
 uv run --project backend python -m evals.validate_dataset
 uv run --project backend python -m evals.run --name baseline
 
-cd frontend && npm install && npm run dev
+cd frontend && npm install
+npm run sync-data   # copy evals/results/*.json into public/data
+npm run dev         # dashboard: overview, compare, cases
 ```
