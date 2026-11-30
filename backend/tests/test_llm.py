@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 import pytest
 from google.genai import errors
 
-from app.llm import LLM, RateLimiter
+from app.llm import LLM, QuotaExhausted, RateLimiter, is_daily_quota, retry_delay
 
 
 class FakeTime:
@@ -180,3 +180,67 @@ def test_cache_hits_skip_rate_limiter(tmp_path):
     for _ in range(5):
         llm.generate("q")
     assert t.sleeps == []
+
+
+# --- daily quota ---
+
+
+def quota_error(delay=None, quota_id=None, code=429):
+    details = []
+    if quota_id:
+        details.append(
+            {
+                "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                "violations": [{"quotaId": quota_id}],
+            }
+        )
+    if delay:
+        details.append({"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay})
+    body = {
+        "error": {
+            "code": code,
+            "message": "quota",
+            "status": "RESOURCE_EXHAUSTED",
+            "details": details,
+        }
+    }
+    return errors.ClientError(code, body)
+
+
+def test_retry_delay_parsing():
+    assert retry_delay(quota_error("52s")) == 52.0
+    assert retry_delay(quota_error("1.5s")) == 1.5
+    assert retry_delay(quota_error()) is None
+    assert retry_delay(errors.ClientError(429, "not a dict")) is None
+
+
+@pytest.mark.parametrize(
+    "err,daily",
+    [
+        (quota_error("3600s"), True),  # retry delay > 5 min
+        (quota_error("301s"), True),
+        (quota_error("300s"), False),
+        (quota_error("52s"), False),  # per-minute limit, retryable
+        (quota_error(None, "GenerateRequestsPerDayPerProjectPerModel-FreeTier"), True),
+        (quota_error("20s", "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"), False),
+        (quota_error("3600s", code=503), False),  # only 429
+    ],
+)
+def test_is_daily_quota(err, daily):
+    assert is_daily_quota(err) is daily
+
+
+def test_daily_quota_not_retried_and_no_wait(tmp_path):
+    llm, t = make_llm(tmp_path)
+    llm.client.models.generate_content.side_effect = quota_error("7200s")
+    with pytest.raises(QuotaExhausted, match="daily quota"):
+        llm.generate("q")
+    assert llm.client.models.generate_content.call_count == 1
+    assert t.sleeps == []
+
+
+def test_short_retry_info_is_honored(tmp_path):
+    llm, t = make_llm(tmp_path, base_delay=1.0)
+    llm.client.models.generate_content.side_effect = [quota_error("30s"), text_resp("ok")]
+    assert llm.generate("q") == "ok"
+    assert t.sleeps == [30.0]  # server delay beats the 1s backoff

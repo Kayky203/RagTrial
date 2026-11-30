@@ -50,7 +50,7 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   the error, which also bypasses the disk-cached invalid response.
 - **Rejected:** retrying the identical prompt (would return the same cached bad output).
 
-### Errored cases count as failures in pass rates
+### Errored cases count as failures in pass rates (superseded, see "Errors are not failures")
 - **Why:** an eval must not look better when the pipeline crashes; `n_errors` is reported too.
 - **Rejected:** excluding errored cases from the denominator (hides regressions).
 
@@ -109,3 +109,29 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 ### Settings reject empty model names / api key
 - **Why:** a failed eval run recorded `answer_model: ""` from an empty `.env`; fail at startup instead.
 - **Rejected:** defaulting model names (project rule: models only from env).
+
+## Eval runner robustness
+
+### Errors are not failures (supersedes "errored cases count as failures")
+- **Decision:** errored cases (rag/judge crash, quota) are excluded from pass-rate denominators and
+  reported separately: `n_cases`, `n_errors`, `n_judged`.
+- **Why:** an error means "no verdict", not "bad answer". Counting it as a fail mixed infrastructure
+  problems (free-tier quota) with answer quality: a run that hit the quota halfway looked like a
+  quality regression. Errors stay visible via `n_errors`, and `--resume` turns them into verdicts.
+- **Rejected:** errors as failures (previous rule; conflates quota with quality);
+  dropping errored cases silently (hides that the run is incomplete).
+
+### Daily quota (429 with RetryInfo > 5 min, or a `PerDay` quota id) is non-retryable
+- **Why:** waiting hours inside a run is useless; the runner stops calling the llm, marks the
+  failing case and all remaining cases as errored, and still writes the partial run.
+  Short 429s still retry, honoring the server's RetryInfo delay when longer than our backoff.
+  `/chat` returns 429 for it.
+- **Rejected:** retrying with long backoff (hangs the run for hours); aborting without writing
+  (loses the cases already judged and paid for).
+
+### `--resume NAME` reruns only errored cases
+- **Why:** with a daily quota, a run finishes over several days; already-judged cases are kept
+  untouched, summary and index are rewritten. Refuses if the config changed, so a run never
+  mixes models/prompts.
+- **Rejected:** rerunning everything (wastes quota; the disk cache helps, but judge retries and
+  changed prompts would still cost calls); allowing a config change on resume (incomparable cases).

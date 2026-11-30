@@ -5,6 +5,7 @@ from google.genai import errors
 from pydantic import BaseModel, Field
 
 from app import rag
+from app.llm import QuotaExhausted
 
 app = FastAPI(title="project_evals")
 
@@ -18,5 +19,7 @@ def chat(req: ChatRequest) -> rag.RagResult:
     # sync def: fastapi runs it in a threadpool, llm calls are blocking
     try:
         return rag.answer(req.question.strip())
+    except QuotaExhausted as e:
+        raise HTTPException(status_code=429, detail="cota diária do modelo esgotada") from e
     except errors.APIError as e:
         raise HTTPException(status_code=502, detail=f"erro no modelo: {e.code}") from e
