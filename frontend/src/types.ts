@@ -62,6 +62,7 @@ export interface RunIndexEntry {
 export interface Stats {
   n_cases: number;
   n_errors: number;
+  n_judged: number;
   pass_rate: PassRate;
   avg_latency_ms: number | null;
 }
@@ -69,6 +70,7 @@ export interface Stats {
 export interface Summary {
   n_cases: number;
   n_errors: number;
+  n_judged: number;
   pass_rate: PassRate;
   avg_latency_ms: number | null;
   by_category: Partial<Record<Category, Stats>>;

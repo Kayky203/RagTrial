@@ -4,6 +4,7 @@ from google.genai import errors
 
 from app import main, rag
 from app.config import Settings
+from app.llm import QuotaExhausted
 from app.rag import RagResult
 
 
@@ -37,6 +38,14 @@ def test_chat_model_error_is_502(client, monkeypatch):
 
     monkeypatch.setattr(rag, "answer", boom)
     assert client.post("/chat", json={"question": "x"}).status_code == 502
+
+
+def test_chat_daily_quota_is_429(client, monkeypatch):
+    def boom(q):
+        raise QuotaExhausted("daily quota exhausted")
+
+    monkeypatch.setattr(rag, "answer", boom)
+    assert client.post("/chat", json={"question": "x"}).status_code == 429
 
 
 def test_settings_reject_empty_model_names():

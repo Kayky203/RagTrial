@@ -4,10 +4,11 @@ from pathlib import Path
 import jsonschema
 import pytest
 
+from app.llm import QuotaExhausted
 from app.rag import RagResult
 from app.schemas import Judge, Run, RunConfig, RunIndex
 from evals.dataset import DatasetCase
-from evals.run import execute, format_table, run_case
+from evals.run import execute, format_table, main, resume, run_case
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = RunConfig(
@@ -145,8 +146,8 @@ def test_execute_writes_valid_results(env):
     jsonschema.validate(data, schema)
     assert Run.model_validate(data) == run
 
-    assert run.summary.n_cases == 4 and run.summary.n_errors == 1
-    assert run.summary.pass_rate.correctness == 0.75
+    assert (run.summary.n_cases, run.summary.n_errors, run.summary.n_judged) == (4, 1, 3)
+    assert run.summary.pass_rate.correctness == 1.0  # errored f2 excluded
     assert run.summary.pass_rate.refusal_ok == 1.0
     assert run.config.judge_prompt_version == "judge_v1"
 
@@ -177,5 +178,117 @@ def test_format_table(env):
     table = format_table(go(env))
     lines = table.splitlines()
     assert lines[0].split()[:3] == ["scope", "n", "err"]
-    assert lines[1].split()[:3] == ["all", "4", "1"]
+    assert lines[0].split()[:4] == ["scope", "n", "err", "judged"]
+    assert lines[1].split()[:4] == ["all", "4", "1", "3"]
     assert any(line.startswith("no_answer") for line in lines)
+
+
+# --- daily quota abort ---
+
+
+class QuotaAfter:
+    """judge that works n times, then hits the daily quota."""
+
+    def __init__(self, n):
+        self.n = n
+        self.calls = 0
+
+    def __call__(self, **kw):
+        self.calls += 1
+        if self.calls > self.n:
+            raise QuotaExhausted("daily quota exhausted (429 RESOURCE_EXHAUSTED): quota")
+        return FakeJudge()(**kw)
+
+
+def test_daily_quota_aborts_remaining_and_writes_partial_run(env):
+    judge = QuotaAfter(1)
+    ds, sources, results = env
+    run = execute(
+        "q",
+        dataset_path=ds,
+        sources_dir=sources,
+        results_dir=results,
+        answer_fn=fake_answer,
+        judge_fn=judge,
+        config=CONFIG,
+        log=lambda _: None,
+    )
+    # f1 judged, f2 rag error (normal), s1 hits quota, n1 skipped without any call
+    assert judge.calls == 2
+    by_id = {c.id: c for c in run.cases}
+    assert by_id["f1"].error is None
+    assert by_id["f2"].error == "RuntimeError: rag down"
+    assert by_id["s1"].error.startswith("QuotaExhausted:")
+    assert by_id["n1"].error.startswith("skipped: daily quota")
+    assert (results / "q.json").exists()
+    assert [
+        r.id for r in RunIndex.model_validate_json((results / "index.json").read_text()).runs
+    ] == ["q"]
+    assert run.summary.n_errors == 3 and run.summary.pass_rate.correctness == 1.0
+
+
+# --- resume ---
+
+
+def test_resume_only_touches_errored(env):
+    ds, sources, results = env
+    first = go(env, "r")  # f2 errored ("boom" question)
+    old = {c.id: c for c in first.cases}
+
+    asked, judge = [], FakeJudge()
+
+    def fixed_answer(q):
+        asked.append(q)
+        return RagResult(answer="recovered 2021", contexts=["ctx"])
+
+    run = resume(
+        "r",
+        dataset_path=ds,
+        sources_dir=sources,
+        results_dir=results,
+        answer_fn=fixed_answer,
+        judge_fn=judge,
+        config=CONFIG,
+        log=lambda _: None,
+    )
+    assert asked == ["boom"]  # only the errored case was rerun
+    assert [c["question"] for c in judge.calls] == ["boom"]
+    assert [c.id for c in run.cases] == ["f1", "f2", "s1", "n1"]  # order kept
+    for i in ("f1", "s1", "n1"):
+        assert run.cases[[c.id for c in run.cases].index(i)] == old[i]  # untouched
+    f2 = run.cases[1]
+    assert f2.error is None and f2.answer == "recovered 2021"
+    assert run.summary.n_errors == 0 and run.summary.n_judged == 4
+
+    saved = Run.model_validate_json((results / "r.json").read_text())
+    assert saved == run
+    [entry] = RunIndex.model_validate_json((results / "index.json").read_text()).runs
+    assert entry.summary == run.summary
+
+
+def test_resume_refuses_changed_config(env):
+    ds, sources, results = env
+    go(env, "r")
+    with pytest.raises(ValueError, match="top_k"):
+        resume(
+            "r",
+            dataset_path=ds,
+            sources_dir=sources,
+            results_dir=results,
+            answer_fn=fake_answer,
+            judge_fn=FakeJudge(),
+            config=CONFIG.model_copy(update={"top_k": 8}),
+            log=lambda _: None,
+        )
+
+
+def test_resume_missing_run(env):
+    with pytest.raises(ValueError, match="no run to resume"):
+        resume("nope", results_dir=env[2], config=CONFIG, log=lambda _: None)
+
+
+def test_resume_cli_rejects_filters():
+    with pytest.raises(SystemExit):
+        main(["--resume", "x", "--limit", "1"])
+    with pytest.raises(SystemExit):
+        main(["--resume", "x", "--name", "y"])

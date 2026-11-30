@@ -54,7 +54,7 @@ class Case(Strict):
 
 
 class PassRate(Strict):
-    # null when no case applies (e.g. refusal_ok with no no_answer cases)
+    # over non-errored cases only; null when no case applies (e.g. no no_answer cases)
     correctness: Rate | None
     faithfulness: Rate | None
     relevance: Rate | None
@@ -63,7 +63,8 @@ class PassRate(Strict):
 
 class Stats(Strict):
     n_cases: int = Field(ge=0)
-    n_errors: int = Field(ge=0)
+    n_errors: int = Field(ge=0)  # no verdict (rag/judge crashed, quota); excluded from rates
+    n_judged: int = Field(ge=0)  # n_cases - n_errors; pass-rate denominator upper bound
     pass_rate: PassRate
     avg_latency_ms: float | None = Field(ge=0)
 
@@ -98,7 +99,7 @@ def _applies(case: Case, criterion: str) -> bool:
     if criterion == "refusal_ok" and case.category != Category.no_answer:
         return False
     if case.error is not None:
-        return True  # errored cases count as failures
+        return False  # no verdict: not a failure, reported in n_errors
     return case.judge is not None and getattr(case.judge, criterion) is not None
 
 
@@ -114,9 +115,11 @@ def stats(cases: list[Case]) -> Stats:
         rates[c] = round(passed / len(applicable), 4) if applicable else None
 
     latencies = [c.latency_ms for c in cases if c.latency_ms is not None]
+    n_errors = sum(c.error is not None for c in cases)
     return Stats(
         n_cases=len(cases),
-        n_errors=sum(c.error is not None for c in cases),
+        n_errors=n_errors,
+        n_judged=len(cases) - n_errors,
         pass_rate=PassRate(**rates),
         avg_latency_ms=round(sum(latencies) / len(latencies), 1) if latencies else None,
     )

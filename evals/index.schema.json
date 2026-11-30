@@ -165,6 +165,11 @@
           "title": "N Errors",
           "type": "integer"
         },
+        "n_judged": {
+          "minimum": 0,
+          "title": "N Judged",
+          "type": "integer"
+        },
         "pass_rate": {
           "$ref": "#/$defs/PassRate"
         },
@@ -184,6 +189,7 @@
       "required": [
         "n_cases",
         "n_errors",
+        "n_judged",
         "pass_rate",
         "avg_latency_ms"
       ],
@@ -201,6 +207,11 @@
         "n_errors": {
           "minimum": 0,
           "title": "N Errors",
+          "type": "integer"
+        },
+        "n_judged": {
+          "minimum": 0,
+          "title": "N Judged",
           "type": "integer"
         },
         "pass_rate": {
@@ -232,6 +243,7 @@
       "required": [
         "n_cases",
         "n_errors",
+        "n_judged",
         "pass_rate",
         "avg_latency_ms",
         "by_category"

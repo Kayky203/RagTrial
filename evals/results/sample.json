@@ -108,10 +108,11 @@
   "summary": {
     "n_cases": 5,
     "n_errors": 1,
+    "n_judged": 4,
     "pass_rate": {
-      "correctness": 0.4,
-      "faithfulness": 0.75,
-      "relevance": 0.75,
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "relevance": 1.0,
       "refusal_ok": 1.0
     },
     "avg_latency_ms": 897.5,
@@ -119,6 +120,7 @@
       "fact": {
         "n_cases": 2,
         "n_errors": 0,
+        "n_judged": 2,
         "pass_rate": {
           "correctness": 0.5,
           "faithfulness": 1.0,
@@ -130,10 +132,11 @@
       "synthesis": {
         "n_cases": 2,
         "n_errors": 1,
+        "n_judged": 1,
         "pass_rate": {
           "correctness": 0.0,
-          "faithfulness": 0.5,
-          "relevance": 0.5,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
           "refusal_ok": null
         },
         "avg_latency_ms": 1430.0
@@ -141,6 +144,7 @@
       "no_answer": {
         "n_cases": 1,
         "n_errors": 0,
+        "n_judged": 1,
         "pass_rate": {
           "correctness": 1.0,
           "faithfulness": 1.0,

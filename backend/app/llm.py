@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import threading
 import time
 from collections import deque
@@ -16,6 +17,11 @@ from google.genai import errors, types
 from app.config import get_settings
 
 EMBED_BATCH = 100  # max texts per embed request
+DAILY_QUOTA_DELAY_S = 300  # a 429 asking to wait longer than this is treated as daily quota
+
+
+class QuotaExhausted(Exception):
+    """daily quota hit: retrying today is pointless."""
 
 
 class RateLimiter:
@@ -69,8 +75,39 @@ class DiskCache:
         tmp.replace(self.path / f"{key}.json")  # atomic
 
 
+def _error_details(e: errors.APIError) -> list[dict]:
+    body = e.details if isinstance(e.details, dict) else {}
+    details = body.get("error", {}).get("details", [])
+    return [d for d in details if isinstance(d, dict)]
+
+
+def retry_delay(e: errors.APIError) -> float | None:
+    """seconds from the google.rpc.RetryInfo detail, e.g. "52s" -> 52.0."""
+    for d in _error_details(e):
+        if d.get("@type", "").endswith("RetryInfo"):
+            m = re.fullmatch(r"([\d.]+)s", str(d.get("retryDelay", "")))
+            if m:
+                return float(m.group(1))
+    return None
+
+
+def is_daily_quota(e: errors.APIError) -> bool:
+    if e.code != 429:
+        return False
+    delay = retry_delay(e)
+    if delay is not None and delay > DAILY_QUOTA_DELAY_S:
+        return True
+    # QuotaFailure violations name the quota, e.g. "GenerateRequestsPerDayPerProjectPerModel"
+    return any(
+        "PerDay" in str(v.get("quotaId", ""))
+        for d in _error_details(e)
+        for v in d.get("violations", [])
+        if isinstance(v, dict)
+    )
+
+
 def is_retryable(e: errors.APIError) -> bool:
-    return e.code == 429 or e.code >= 500
+    return (e.code == 429 or e.code >= 500) and not is_daily_quota(e)
 
 
 class LLM:
@@ -103,9 +140,15 @@ class LLM:
             try:
                 return fn()
             except errors.APIError as e:
+                if is_daily_quota(e):
+                    raise QuotaExhausted(
+                        f"daily quota exhausted ({e.code} {e.status}): {e.message}"
+                    ) from e
                 if not is_retryable(e) or attempt == self.max_retries:
                     raise
-                self.sleep(min(self.base_delay * 2**attempt, self.max_delay))
+                # honor the server's RetryInfo when it asks for longer than our backoff
+                backoff = min(self.base_delay * 2**attempt, self.max_delay)
+                self.sleep(max(backoff, retry_delay(e) or 0))
 
     def generate(
         self,

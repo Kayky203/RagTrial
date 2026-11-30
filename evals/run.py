@@ -2,6 +2,7 @@
 
 run from repo root:
   uv run --project backend python -m evals.run --name baseline [--limit N] [--category fact]
+  uv run --project backend python -m evals.run --resume baseline   # rerun only errored cases
 """
 
 import argparse
@@ -12,6 +13,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.llm import QuotaExhausted
 from app.schemas import Case, Category, Judge, Run, RunConfig, RunIndex, RunIndexEntry, summarize
 from evals.dataset import (
     DATASET_PATH,
@@ -58,6 +60,8 @@ def run_case(dc: DatasetCase, answer_fn: AnswerFn, judge_fn: JudgeFn) -> Case:
                 contexts=contexts,
                 category=dc.category,
             )
+    except QuotaExhausted:
+        raise  # caller aborts the remaining cases
     except Exception as e:  # record and keep going
         verdict, error = None, f"{type(e).__name__}: {e}"
 
@@ -72,6 +76,12 @@ def run_case(dc: DatasetCase, answer_fn: AnswerFn, judge_fn: JudgeFn) -> Case:
         judge=verdict,
         latency_ms=latency,
         error=error,
+    )
+
+
+def error_case(dc: DatasetCase, error: str) -> Case:
+    return Case(
+        id=dc.id, category=dc.category, question=dc.question, expected=dc.expected, error=error
     )
 
 
@@ -95,6 +105,42 @@ def case_status(case: Case) -> str:
     return "pass" if not fails else "fail: " + ", ".join(fails)
 
 
+def run_cases(
+    name: str,
+    cases: list[DatasetCase],
+    answer_fn: AnswerFn,
+    judge_fn: JudgeFn,
+    log: Callable[[str], None] = print,
+) -> list[Case]:
+    """runs cases in order; on daily quota, marks the rest as errored without calling the llm."""
+    results: list[Case] = []
+    quota: str | None = None
+    for i, dc in enumerate(cases, 1):
+        if quota is not None:
+            case = error_case(dc, f"skipped: {quota}")
+        else:
+            try:
+                case = run_case(dc, answer_fn, judge_fn)
+            except QuotaExhausted as e:
+                quota = str(e)
+                case = error_case(dc, f"QuotaExhausted: {e}")
+                log(f"{quota}. skipping {len(cases) - i} remaining case(s).")
+                log(f"rerun the errored cases later with: --resume {name}")
+        log(f"[{i}/{len(cases)}] {dc.id}: {case_status(case)}")
+        results.append(case)
+    return results
+
+
+def make_run(name: str, config: RunConfig, cases: list[Case]) -> Run:
+    return Run(
+        id=name,
+        timestamp=datetime.now(UTC),
+        config=config,
+        cases=cases,
+        summary=summarize(cases),
+    )
+
+
 def run_eval(
     name: str,
     cases: list[DatasetCase],
@@ -103,18 +149,7 @@ def run_eval(
     judge_fn: JudgeFn,
     log: Callable[[str], None] = print,
 ) -> Run:
-    results = []
-    for i, dc in enumerate(cases, 1):
-        case = run_case(dc, answer_fn, judge_fn)
-        log(f"[{i}/{len(cases)}] {dc.id}: {case_status(case)}")
-        results.append(case)
-    return Run(
-        id=name,
-        timestamp=datetime.now(UTC),
-        config=config,
-        cases=results,
-        summary=summarize(results),
-    )
+    return make_run(name, config, run_cases(name, cases, answer_fn, judge_fn, log))
 
 
 def write_run(run: Run, results_dir: Path = RESULTS_DIR) -> Path:
@@ -143,7 +178,7 @@ def _pct(rate: float | None) -> str:
 
 
 def format_table(run: Run) -> str:
-    header = ("scope", "n", "err", "correct", "faithful", "relevant", "refusal", "avg ms")
+    header = ("scope", "n", "err", "judged", "correct", "faithful", "relevant", "refusal", "avg ms")
     rows = [("all", run.summary)] + [(c.value, s) for c, s in run.summary.by_category.items()]
     lines = [header]
     for scope, s in rows:
@@ -153,6 +188,7 @@ def format_table(run: Run) -> str:
                 scope,
                 str(s.n_cases),
                 str(s.n_errors),
+                str(s.n_judged),
                 _pct(pr.correctness),
                 _pct(pr.faithfulness),
                 _pct(pr.relevance),
@@ -200,6 +236,56 @@ def execute(
     if not cases:
         raise ValueError("no cases selected")
 
+    answer_fn, judge_fn = _deps(answer_fn, judge_fn)
+    run = run_eval(name, cases, config or default_config(), answer_fn, judge_fn, log)
+    return _save(run, results_dir, log)
+
+
+def resume(
+    name: str,
+    *,
+    dataset_path: Path = DATASET_PATH,
+    sources_dir: Path = SOURCES_DIR,
+    results_dir: Path = RESULTS_DIR,
+    answer_fn: AnswerFn | None = None,
+    judge_fn: JudgeFn | None = None,
+    config: RunConfig | None = None,
+    log: Callable[[str], None] = print,
+) -> Run:
+    """reruns only the errored cases of an existing run; other cases are kept as-is."""
+    if not NAME_RE.match(name) or name in RESERVED_NAMES:
+        raise ValueError(f"invalid run name {name!r}")
+    path = results_dir / f"{name}.json"
+    if not path.exists():
+        raise ValueError(f"no run to resume at {path}")
+    old = Run.model_validate_json(path.read_text())
+
+    config = config or default_config()
+    if config != old.config:
+        changed = [k for k, v in config.model_dump().items() if getattr(old.config, k) != v]
+        raise ValueError(
+            f"config changed since run {name!r} ({', '.join(changed)}); start a new run"
+        )
+
+    errored = [c.id for c in old.cases if c.error is not None]
+    if not errored:
+        log(f"run {name!r} has no errored cases, nothing to resume")
+        return old
+
+    by_id = {dc.id: dc for dc in load(dataset_path, sources_dir)}
+    gone = [i for i in errored if i not in by_id]
+    if gone:
+        log(f"not in dataset anymore, left as errored: {', '.join(gone)}")
+    todo = [by_id[i] for i in errored if i in by_id]
+
+    log(f"resuming {name!r}: {len(todo)} errored case(s)")
+    answer_fn, judge_fn = _deps(answer_fn, judge_fn)
+    redone = {c.id: c for c in run_cases(name, todo, answer_fn, judge_fn, log)}
+    cases = [redone.get(c.id, c) for c in old.cases]
+    return _save(make_run(name, config, cases), results_dir, log)
+
+
+def _deps(answer_fn: AnswerFn | None, judge_fn: JudgeFn | None) -> tuple[AnswerFn, JudgeFn]:
     if answer_fn is None:
         from app import rag
 
@@ -208,27 +294,43 @@ def execute(
         from app.judge import judge
 
         judge_fn = judge
+    return answer_fn, judge_fn
 
-    run = run_eval(name, cases, config or default_config(), answer_fn, judge_fn, log)
+
+def _save(run: Run, results_dir: Path, log: Callable[[str], None]) -> Run:
     log(f"wrote {write_run(run, results_dir)}")
     update_index(run, results_dir)
     return run
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--name", default=f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}")
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--name", help="new run name (default: run-<utc timestamp>)")
+    mode.add_argument("--resume", metavar="NAME", help="rerun only errored cases of NAME")
     p.add_argument("--limit", type=int)
     p.add_argument("--category", type=Category, choices=list(Category))
     args = p.parse_args(argv)
+    if args.resume and (args.limit is not None or args.category is not None):
+        p.error("--limit/--category can't be combined with --resume")
 
     try:
-        run = execute(args.name, args.limit, args.category)
+        if args.resume:
+            run = resume(args.resume)
+        else:
+            name = args.name or f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}"
+            run = execute(name, args.limit, args.category)
     except (DatasetError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+
     print()
     print(format_table(run))
+    if run.summary.n_errors:
+        print(f"\n{run.summary.n_errors} errored case(s). retry with: --resume {run.id}")
+        return 1
     return 0
 
 
