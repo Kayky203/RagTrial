@@ -1,0 +1,5 @@
+{"id": "fact-001", "category": "fact", "question": "TODO: factual question about Kayky", "expected": "TODO: expected answer containing <KEY_FACT>", "source": "placeholder.md", "must_include": ["<KEY_FACT>"]}
+{"id": "fact-002", "category": "fact", "question": "TODO: factual question about Kayky", "expected": "TODO: expected answer", "source": "placeholder.md"}
+{"id": "synthesis-001", "category": "synthesis", "question": "TODO: question combining several facts", "expected": "TODO: expected synthesized answer", "source": "placeholder.md"}
+{"id": "synthesis-002", "category": "synthesis", "question": "TODO: question combining several facts", "expected": "TODO: expected synthesized answer", "source": "placeholder.md"}
+{"id": "no-answer-001", "category": "no_answer", "question": "TODO: question whose answer is not in the sources", "expected": "The information is not in the sources; the assistant should say it doesn't know."}
