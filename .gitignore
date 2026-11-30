@@ -1,0 +1,31 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# eval outputs (keep folder)
+evals/results/*
+!evals/results/.gitkeep
+!evals/results/sample.json
+
+# llm disk cache
+.cache/
+
+# editor / os
+.vscode/
+.idea/
+.DS_Store
+*.log
