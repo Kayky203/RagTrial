@@ -1,0 +1,186 @@
+"""gemini wrapper: disk cache, retry with backoff on 429/5xx, rpm rate limiter."""
+
+import hashlib
+import json
+import threading
+import time
+from collections import deque
+from collections.abc import Callable
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from google import genai
+from google.genai import errors, types
+
+from app.config import get_settings
+
+EMBED_BATCH = 100  # max texts per embed request
+
+
+class RateLimiter:
+    """sliding window: at most `rpm` calls in any 60s."""
+
+    def __init__(
+        self,
+        rpm: int,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ):
+        self.rpm = rpm
+        self.clock = clock
+        self.sleep = sleep
+        self.calls: deque[float] = deque()
+        self.lock = threading.Lock()
+
+    def acquire(self) -> None:
+        with self.lock:
+            while True:
+                now = self.clock()
+                while self.calls and now - self.calls[0] >= 60:
+                    self.calls.popleft()
+                if len(self.calls) < self.rpm:
+                    self.calls.append(now)
+                    return
+                self.sleep(60 - (now - self.calls[0]))
+
+
+class DiskCache:
+    def __init__(self, path: Path | None):
+        self.path = path  # none disables caching
+
+    @staticmethod
+    def key(**parts: Any) -> str:
+        raw = json.dumps(parts, sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    def get(self, key: str) -> Any | None:
+        if self.path is None:
+            return None
+        f = self.path / f"{key}.json"
+        return json.loads(f.read_text()) if f.exists() else None
+
+    def set(self, key: str, value: Any) -> None:
+        if self.path is None:
+            return
+        self.path.mkdir(parents=True, exist_ok=True)
+        tmp = self.path / f"{key}.tmp"
+        tmp.write_text(json.dumps(value))
+        tmp.replace(self.path / f"{key}.json")  # atomic
+
+
+def is_retryable(e: errors.APIError) -> bool:
+    return e.code == 429 or e.code >= 500
+
+
+class LLM:
+    def __init__(
+        self,
+        client: Any,
+        answer_model: str,
+        embed_model: str,
+        cache_dir: Path | None = None,
+        rpm: int = 10,
+        max_retries: int = 5,
+        base_delay: float = 2.0,
+        max_delay: float = 60.0,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ):
+        self.client = client
+        self.answer_model = answer_model
+        self.embed_model = embed_model
+        self.cache = DiskCache(cache_dir)
+        self.limiter = RateLimiter(rpm, clock=clock, sleep=sleep)
+        self.max_retries = max_retries
+        self.base_delay = base_delay
+        self.max_delay = max_delay
+        self.sleep = sleep
+
+    def _call(self, fn: Callable[[], Any]) -> Any:
+        for attempt in range(self.max_retries + 1):
+            self.limiter.acquire()
+            try:
+                return fn()
+            except errors.APIError as e:
+                if not is_retryable(e) or attempt == self.max_retries:
+                    raise
+                self.sleep(min(self.base_delay * 2**attempt, self.max_delay))
+
+    def generate(
+        self,
+        prompt: str,
+        system: str | None = None,
+        temperature: float = 0.0,
+        model: str | None = None,
+        json_mode: bool = False,
+    ) -> str:
+        model = model or self.answer_model
+        key = self.cache.key(
+            op="generate",
+            model=model,
+            prompt=prompt,
+            system=system,
+            temperature=temperature,
+            json_mode=json_mode,
+        )
+        if (hit := self.cache.get(key)) is not None:
+            return hit
+
+        config = types.GenerateContentConfig(
+            system_instruction=system,
+            temperature=temperature,
+            response_mime_type="application/json" if json_mode else None,
+        )
+        resp = self._call(
+            lambda: self.client.models.generate_content(model=model, contents=prompt, config=config)
+        )
+        text = resp.text or ""
+        if text:  # don't cache empty / blocked responses
+            self.cache.set(key, text)
+        return text
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        # cache per text so re-runs only embed what's new
+        keys = [self.cache.key(op="embed", model=self.embed_model, text=t) for t in texts]
+        out: list[list[float] | None] = [self.cache.get(k) for k in keys]
+        missing = [i for i, v in enumerate(out) if v is None]
+
+        for start in range(0, len(missing), EMBED_BATCH):
+            idx = missing[start : start + EMBED_BATCH]
+            batch = [texts[i] for i in idx]
+            resp = self._call(
+                lambda b=batch: self.client.models.embed_content(model=self.embed_model, contents=b)
+            )
+            for i, emb in zip(idx, resp.embeddings, strict=True):
+                out[i] = list(emb.values)
+                self.cache.set(keys[i], out[i])
+
+        return out  # type: ignore[return-value]
+
+
+@lru_cache
+def default_llm() -> LLM:
+    s = get_settings()
+    return LLM(
+        client=genai.Client(api_key=s.gemini_api_key),
+        answer_model=s.answer_model,
+        embed_model=s.embed_model,
+        cache_dir=s.llm_cache_dir,
+        rpm=s.llm_rpm,
+        max_retries=s.llm_max_retries,
+    )
+
+
+def generate(
+    prompt: str,
+    system: str | None = None,
+    temperature: float = 0.0,
+    model: str | None = None,
+    json_mode: bool = False,
+) -> str:
+    return default_llm().generate(prompt, system, temperature, model, json_mode)
+
+
+def embed(texts: list[str]) -> list[list[float]]:
+    return default_llm().embed(texts)
