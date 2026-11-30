@@ -3,9 +3,11 @@
 run from repo root:
   uv run --project backend python -m evals.run --name baseline [--limit N] [--category fact]
   uv run --project backend python -m evals.run --resume baseline   # rerun only errored cases
+  uv run --project backend python -m evals.run --rebuild-index     # regenerate index.json
 """
 
 import argparse
+import json
 import re
 import sys
 import time
@@ -27,7 +29,8 @@ from evals.dataset import (
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "evals" / "results"
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
-RESERVED_NAMES = {"index"}
+# sample.json is a schema fixture, not a real run: never indexed
+RESERVED_NAMES = {"index", "sample"}
 
 AnswerFn = Callable[[str], object]  # returns something with .answer and .contexts
 JudgeFn = Callable[..., Judge]
@@ -161,9 +164,62 @@ def write_run(run: Run, results_dir: Path = RESULTS_DIR) -> Path:
     return path
 
 
-def update_index(run: Run, results_dir: Path = RESULTS_DIR) -> Path:
+def load_run(path: Path) -> tuple[Run, bool]:
+    """loads a run, recomputing its summary from cases with the current summarize().
+
+    returns (run, stale) where stale = stored summary differs (e.g. predates a schema change).
+    raises ValueError if config or cases don't match the current schema.
+    """
+    data = json.loads(path.read_text())
+    stored = data.pop("summary", None)
+    cases = [Case.model_validate(c) for c in data.get("cases", [])]
+    run = Run.model_validate({**data, "cases": cases, "summary": summarize(cases)})
+    return run, stored != run.summary.model_dump(mode="json")
+
+
+def rebuild_index(results_dir: Path = RESULTS_DIR, log: Callable[[str], None] = print) -> RunIndex:
+    """regenerates index.json from every results/<name>.json; refreshes stale run summaries."""
+    entries = []
+    for path in sorted(results_dir.glob("*.json")):
+        if path.stem in RESERVED_NAMES:
+            continue
+        try:
+            run, stale = load_run(path)
+        except ValueError as e:
+            log(f"skipping {path.name}: not a valid run ({str(e).splitlines()[0]})")
+            continue
+        if run.id != path.stem:
+            log(f"skipping {path.name}: id {run.id!r} doesn't match file name")
+            continue
+        if stale:
+            write_run(run, results_dir)
+            log(f"refreshed summary in {path.name}")
+        entries.append(
+            RunIndexEntry(
+                id=run.id, timestamp=run.timestamp, config=run.config, summary=run.summary
+            )
+        )
+    entries.sort(key=lambda r: r.timestamp, reverse=True)
+    index = RunIndex(runs=entries)
+    (results_dir / "index.json").write_text(index.model_dump_json(indent=2) + "\n")
+    log(f"rebuilt index.json: {len(entries)} run(s)")
+    return index
+
+
+def update_index(
+    run: Run, results_dir: Path = RESULTS_DIR, log: Callable[[str], None] = print
+) -> Path:
     path = results_dir / "index.json"
-    index = RunIndex.model_validate_json(path.read_text()) if path.exists() else RunIndex(runs=[])
+    try:
+        index = (
+            RunIndex.model_validate_json(path.read_text()) if path.exists() else RunIndex(runs=[])
+        )
+    except ValueError as e:
+        # e.g. legacy entries missing a newer summary field. the run file is already written,
+        # so a rebuild picks it up
+        log(f"index.json invalid ({str(e).splitlines()[0]}), rebuilding from run files")
+        rebuild_index(results_dir, log)
+        return path
     entry = RunIndexEntry(
         id=run.id, timestamp=run.timestamp, config=run.config, summary=run.summary
     )
@@ -299,7 +355,7 @@ def _deps(answer_fn: AnswerFn | None, judge_fn: JudgeFn | None) -> tuple[AnswerF
 
 def _save(run: Run, results_dir: Path, log: Callable[[str], None]) -> Run:
     log(f"wrote {write_run(run, results_dir)}")
-    update_index(run, results_dir)
+    update_index(run, results_dir, log)
     return run
 
 
@@ -310,11 +366,21 @@ def main(argv: list[str] | None = None) -> int:
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--name", help="new run name (default: run-<utc timestamp>)")
     mode.add_argument("--resume", metavar="NAME", help="rerun only errored cases of NAME")
+    mode.add_argument(
+        "--rebuild-index",
+        action="store_true",
+        help="regenerate index.json from all results/*.json (recomputes summaries)",
+    )
     p.add_argument("--limit", type=int)
     p.add_argument("--category", type=Category, choices=list(Category))
     args = p.parse_args(argv)
-    if args.resume and (args.limit is not None or args.category is not None):
-        p.error("--limit/--category can't be combined with --resume")
+    if (args.resume or args.rebuild_index) and (args.limit is not None or args.category):
+        p.error("--limit/--category can't be combined with --resume/--rebuild-index")
+
+    if args.rebuild_index:
+        for r in rebuild_index(RESULTS_DIR).runs:
+            print(f"  {r.id}  {r.timestamp:%Y-%m-%d %H:%M}  n={r.summary.n_cases}")
+        return 0
 
     try:
         if args.resume:

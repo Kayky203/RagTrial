@@ -135,3 +135,13 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   mixes models/prompts.
 - **Rejected:** rerunning everything (wastes quota; the disk cache helps, but judge retries and
   changed prompts would still cost calls); allowing a config change on resume (incomparable cases).
+
+### `index.json` is a derived cache, rebuilt from run files (`--rebuild-index`, auto on invalid)
+- **Why:** after adding `n_judged`, legacy index entries failed `RunIndex` validation and every new
+  run crashed on index update. Run files (config + cases) are the source of truth; summaries are
+  recomputed with the current `summarize()`, so any summary schema change heals itself. Rebuild
+  runs automatically when the index doesn't validate, after the new run file is written.
+  Run files with a stale summary are rewritten too (cases untouched); `sample.json` is never indexed.
+- **Rejected:** hand-editing the JSON (error-prone, repeats on every schema change); a migration
+  script per schema version (more code than recomputing); making new fields optional in the
+  schema (weakens types for the frontend forever to support old files).
