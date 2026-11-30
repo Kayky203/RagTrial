@@ -7,8 +7,9 @@ import pytest
 from app.llm import QuotaExhausted
 from app.rag import RagResult
 from app.schemas import Judge, Run, RunConfig, RunIndex
+from evals import run as run_mod
 from evals.dataset import DatasetCase
-from evals.run import execute, format_table, main, resume, run_case
+from evals.run import execute, format_table, main, rebuild_index, resume, run_case
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = RunConfig(
@@ -292,3 +293,108 @@ def test_resume_cli_rejects_filters():
         main(["--resume", "x", "--limit", "1"])
     with pytest.raises(SystemExit):
         main(["--resume", "x", "--name", "y"])
+
+
+# --- index rebuild ---
+
+
+def strip_n_judged(summary: dict) -> dict:
+    """mimic a summary written before n_judged existed."""
+    summary.pop("n_judged")
+    for cat in summary["by_category"].values():
+        cat.pop("n_judged")
+    return summary
+
+
+def make_legacy(results, name="run-001"):
+    """legacy run file + legacy index entry, both without n_judged."""
+    results.mkdir(parents=True, exist_ok=True)
+    run = run_mod.make_run(name, CONFIG, [run_case(dc(), fake_answer, FakeJudge())])
+    data = json.loads(run.model_dump_json())
+    strip_n_judged(data["summary"])
+    (results / f"{name}.json").write_text(json.dumps(data))
+    entry = {k: data[k] for k in ("id", "timestamp", "config", "summary")}
+    (results / "index.json").write_text(json.dumps({"runs": [entry]}))
+    return run
+
+
+def index_ids(results):
+    return [r.id for r in RunIndex.model_validate_json((results / "index.json").read_text()).runs]
+
+
+def test_legacy_index_auto_rebuilt_on_next_run(env):
+    results = env[2]
+    make_legacy(results)
+    with pytest.raises(ValueError):  # the original bug
+        RunIndex.model_validate_json((results / "index.json").read_text())
+
+    logs = []
+    ds, sources, _ = env
+    execute(
+        "new",
+        dataset_path=ds,
+        sources_dir=sources,
+        results_dir=results,
+        answer_fn=fake_answer,
+        judge_fn=FakeJudge(),
+        config=CONFIG,
+        log=logs.append,
+    )
+    assert any("rebuilding" in m for m in logs)
+    assert index_ids(results) == ["new", "run-001"]
+    index = json.loads((results / "index.json").read_text())
+    assert all("n_judged" in r["summary"] for r in index["runs"])
+    # legacy run file got its summary recomputed too
+    assert "n_judged" in json.loads((results / "run-001.json").read_text())["summary"]
+
+
+def test_rebuild_index_lists_run_001_and_recomputes_summary(tmp_path):
+    results = tmp_path / "results"
+    legacy = make_legacy(results)
+    # stored summary is wrong on purpose: rebuild must recompute from cases
+    data = json.loads((results / "run-001.json").read_text())
+    data["summary"]["n_cases"] = 999
+    (results / "run-001.json").write_text(json.dumps(data))
+    (results / "sample.json").write_text((ROOT / "evals" / "results" / "sample.json").read_text())
+    (results / "broken.json").write_text('{"id": "broken"}')
+
+    logs = []
+    index = rebuild_index(results, log=logs.append)
+
+    assert [r.id for r in index.runs] == ["run-001"]  # sample + broken excluded
+    assert index.runs[0].summary == legacy.summary
+    assert index.runs[0].summary.n_judged == 1
+    assert any("skipping broken.json" in m for m in logs)
+    assert Run.model_validate_json((results / "run-001.json").read_text()).summary.n_cases == 1
+    jsonschema.validate(
+        json.loads((results / "index.json").read_text()),
+        json.loads((ROOT / "evals" / "index.schema.json").read_text()),
+    )
+
+
+def test_rebuild_index_leaves_fresh_run_files_untouched(tmp_path):
+    results = tmp_path / "results"
+    results.mkdir()
+    run = run_mod.make_run("fresh", CONFIG, [run_case(dc(), fake_answer, FakeJudge())])
+    run_mod.write_run(run, results)
+    before = (results / "fresh.json").stat().st_mtime_ns
+    logs = []
+    rebuild_index(results, log=logs.append)
+    assert (results / "fresh.json").stat().st_mtime_ns == before
+    assert not any("refreshed" in m for m in logs)
+
+
+def test_rebuild_index_cli(tmp_path, monkeypatch, capsys):
+    results = tmp_path / "results"
+    make_legacy(results)
+    monkeypatch.setattr(run_mod, "RESULTS_DIR", results)
+    assert main(["--rebuild-index"]) == 0
+    assert "run-001" in capsys.readouterr().out
+    assert index_ids(results) == ["run-001"]
+    with pytest.raises(SystemExit):
+        main(["--rebuild-index", "--limit", "1"])
+
+
+def test_sample_name_reserved(env):
+    with pytest.raises(ValueError):
+        go(env, "sample")
