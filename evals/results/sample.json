@@ -1,0 +1,153 @@
+{
+  "id": "sample",
+  "timestamp": "2026-11-30T18:00:00Z",
+  "config": {
+    "answer_model": "example-answer-model",
+    "judge_model": "example-judge-model",
+    "prompt_version": "answer_v1",
+    "judge_prompt_version": "judge_v1",
+    "chunk_size": 500,
+    "top_k": 4
+  },
+  "cases": [
+    {
+      "id": "fact-001",
+      "category": "fact",
+      "question": "Example factual question?",
+      "expected": "Example answer with KEY_FACT.",
+      "answer": "Example answer with KEY_FACT.",
+      "contexts": [
+        "Example passage with KEY_FACT."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "matches expected and is grounded."
+      },
+      "latency_ms": 820.0,
+      "error": null
+    },
+    {
+      "id": "fact-002",
+      "category": "fact",
+      "question": "Another factual question?",
+      "expected": "Answer with KEY_DATE.",
+      "answer": "An answer without the date.",
+      "contexts": [
+        "Passage with KEY_DATE."
+      ],
+      "must_include_missing": [
+        "KEY_DATE"
+      ],
+      "judge": {
+        "correctness": false,
+        "faithfulness": null,
+        "relevance": null,
+        "refusal_ok": null,
+        "reason": "deterministic: answer missing required terms: KEY_DATE"
+      },
+      "latency_ms": 700.0,
+      "error": null
+    },
+    {
+      "id": "synthesis-001",
+      "category": "synthesis",
+      "question": "Example synthesis question?",
+      "expected": "Combines fact A and fact B.",
+      "answer": "Mentions fact A only.",
+      "contexts": [
+        "Passage with fact A.",
+        "Passage with fact B."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": false,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "grounded but omits fact B."
+      },
+      "latency_ms": 1430.0,
+      "error": null
+    },
+    {
+      "id": "synthesis-002",
+      "category": "synthesis",
+      "question": "Second synthesis question?",
+      "expected": "Combines fact C and fact D.",
+      "answer": "",
+      "contexts": [],
+      "must_include_missing": [],
+      "judge": null,
+      "latency_ms": null,
+      "error": "ServerError: 503 UNAVAILABLE"
+    },
+    {
+      "id": "no-answer-001",
+      "category": "no_answer",
+      "question": "Example unanswerable question?",
+      "expected": "Not in the sources; should say it doesn't know.",
+      "answer": "I don't have that information.",
+      "contexts": [],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": true,
+        "reason": "correctly declines."
+      },
+      "latency_ms": 640.0,
+      "error": null
+    }
+  ],
+  "summary": {
+    "n_cases": 5,
+    "n_errors": 1,
+    "pass_rate": {
+      "correctness": 0.4,
+      "faithfulness": 0.75,
+      "relevance": 0.75,
+      "refusal_ok": 1.0
+    },
+    "avg_latency_ms": 897.5,
+    "by_category": {
+      "fact": {
+        "n_cases": 2,
+        "n_errors": 0,
+        "pass_rate": {
+          "correctness": 0.5,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": null
+        },
+        "avg_latency_ms": 760.0
+      },
+      "synthesis": {
+        "n_cases": 2,
+        "n_errors": 1,
+        "pass_rate": {
+          "correctness": 0.0,
+          "faithfulness": 0.5,
+          "relevance": 0.5,
+          "refusal_ok": null
+        },
+        "avg_latency_ms": 1430.0
+      },
+      "no_answer": {
+        "n_cases": 1,
+        "n_errors": 0,
+        "pass_rate": {
+          "correctness": 1.0,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": 640.0
+      }
+    }
+  }
+}

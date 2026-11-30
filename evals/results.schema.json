@@ -1,0 +1,386 @@
+{
+  "$defs": {
+    "Case": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "expected": {
+          "title": "Expected",
+          "type": "string"
+        },
+        "answer": {
+          "default": "",
+          "title": "Answer",
+          "type": "string"
+        },
+        "contexts": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Contexts",
+          "type": "array"
+        },
+        "must_include_missing": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Include Missing",
+          "type": "array"
+        },
+        "judge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Judge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Ms"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "question",
+        "expected",
+        "answer",
+        "contexts",
+        "must_include_missing",
+        "judge",
+        "latency_ms",
+        "error"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "Category": {
+      "enum": [
+        "fact",
+        "synthesis",
+        "no_answer"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "Judge": {
+      "additionalProperties": false,
+      "properties": {
+        "correctness": {
+          "title": "Correctness",
+          "type": "boolean"
+        },
+        "faithfulness": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Faithfulness"
+        },
+        "relevance": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Relevance"
+        },
+        "refusal_ok": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refusal Ok"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "correctness",
+        "faithfulness",
+        "relevance",
+        "refusal_ok",
+        "reason"
+      ],
+      "title": "Judge",
+      "type": "object"
+    },
+    "PassRate": {
+      "additionalProperties": false,
+      "properties": {
+        "correctness": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Correctness"
+        },
+        "faithfulness": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Faithfulness"
+        },
+        "relevance": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Relevance"
+        },
+        "refusal_ok": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Refusal Ok"
+        }
+      },
+      "required": [
+        "correctness",
+        "faithfulness",
+        "relevance",
+        "refusal_ok"
+      ],
+      "title": "PassRate",
+      "type": "object"
+    },
+    "RunConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "answer_model": {
+          "title": "Answer Model",
+          "type": "string"
+        },
+        "judge_model": {
+          "title": "Judge Model",
+          "type": "string"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "judge_prompt_version": {
+          "title": "Judge Prompt Version",
+          "type": "string"
+        },
+        "chunk_size": {
+          "exclusiveMinimum": 0,
+          "title": "Chunk Size",
+          "type": "integer"
+        },
+        "top_k": {
+          "exclusiveMinimum": 0,
+          "title": "Top K",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "answer_model",
+        "judge_model",
+        "prompt_version",
+        "judge_prompt_version",
+        "chunk_size",
+        "top_k"
+      ],
+      "title": "RunConfig",
+      "type": "object"
+    },
+    "Stats": {
+      "additionalProperties": false,
+      "properties": {
+        "n_cases": {
+          "minimum": 0,
+          "title": "N Cases",
+          "type": "integer"
+        },
+        "n_errors": {
+          "minimum": 0,
+          "title": "N Errors",
+          "type": "integer"
+        },
+        "pass_rate": {
+          "$ref": "#/$defs/PassRate"
+        },
+        "avg_latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avg Latency Ms"
+        }
+      },
+      "required": [
+        "n_cases",
+        "n_errors",
+        "pass_rate",
+        "avg_latency_ms"
+      ],
+      "title": "Stats",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "n_cases": {
+          "minimum": 0,
+          "title": "N Cases",
+          "type": "integer"
+        },
+        "n_errors": {
+          "minimum": 0,
+          "title": "N Errors",
+          "type": "integer"
+        },
+        "pass_rate": {
+          "$ref": "#/$defs/PassRate"
+        },
+        "avg_latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Avg Latency Ms"
+        },
+        "by_category": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Stats"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/Category"
+          },
+          "title": "By Category",
+          "type": "object"
+        }
+      },
+      "required": [
+        "n_cases",
+        "n_errors",
+        "pass_rate",
+        "avg_latency_ms",
+        "by_category"
+      ],
+      "title": "Summary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "config": {
+      "$ref": "#/$defs/RunConfig"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/Case"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary"
+    }
+  },
+  "required": [
+    "id",
+    "timestamp",
+    "config",
+    "cases",
+    "summary"
+  ],
+  "title": "Run",
+  "type": "object"
+}
