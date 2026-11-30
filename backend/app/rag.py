@@ -145,23 +145,22 @@ def build_index(
     return Index(chunks=chunks, vectors=vectors)
 
 
-_index: Index | None = None
+_indexes: dict[tuple[str, int], Index] = {}
 _index_lock = threading.Lock()
 
 
-def get_index() -> Index:
-    """built once, on first use."""
-    global _index
-    if _index is None:
+def get_index(strategy: ChunkStrategy = CHUNK_STRATEGY, size: int = CHUNK_SIZE) -> Index:
+    """built once per (strategy, size), on first use."""
+    key = (strategy, size)
+    if key not in _indexes:
         with _index_lock:
-            if _index is None:
-                _index = build_index()
-    return _index
+            if key not in _indexes:
+                _indexes[key] = build_index(strategy=strategy, size=size)
+    return _indexes[key]
 
 
 def reset_index() -> None:
-    global _index
-    _index = None
+    _indexes.clear()
 
 
 # --- retrieval + answer ---
@@ -188,8 +187,12 @@ def retrieve(
     return scored[:top_k]
 
 
+def prompt_path(version: str) -> Path:
+    return PROMPTS_DIR / f"{version}.md"
+
+
 def system_prompt(version: str = PROMPT_VERSION) -> str:
-    return (PROMPTS_DIR / f"{version}.md").read_text().replace("{{NO_ANSWER}}", NO_ANSWER)
+    return prompt_path(version).read_text().replace("{{NO_ANSWER}}", NO_ANSWER)
 
 
 def build_prompt(question: str, chunks: list[Chunk]) -> str:
@@ -202,15 +205,20 @@ def answer(
     *,
     index: Index | None = None,
     top_k: int = TOP_K,
+    chunk_strategy: ChunkStrategy = CHUNK_STRATEGY,
+    chunk_size: int = CHUNK_SIZE,
+    prompt_version: str = PROMPT_VERSION,
     embed: EmbedFn | None = None,
     generate: GenerateFn | None = None,
 ) -> RagResult:
     if index is None:
-        index = get_index()
+        index = get_index(chunk_strategy, chunk_size)
     chunks = [c for c, _ in retrieve(question, index, top_k, embed)]
     if not chunks:
         return RagResult(answer=NO_ANSWER, contexts=[])  # nothing indexed, skip the llm
 
     generate = generate or llm.generate
-    text = generate(build_prompt(question, chunks), system=system_prompt(), temperature=0.0)
+    text = generate(
+        build_prompt(question, chunks), system=system_prompt(prompt_version), temperature=0.0
+    )
     return RagResult(answer=text.strip() or NO_ANSWER, contexts=[c.text for c in chunks])

@@ -4,7 +4,8 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from app.llm import QuotaExhausted
+from app import rag
+from app.llm import LLM, QuotaExhausted
 from app.rag import RagResult
 from app.schemas import Judge, Run, RunConfig, RunIndex
 from evals import run as run_mod
@@ -270,7 +271,7 @@ def test_resume_only_touches_errored(env):
 def test_resume_refuses_changed_config(env):
     ds, sources, results = env
     go(env, "r")
-    with pytest.raises(ValueError, match="top_k"):
+    with pytest.raises(ValueError, match="answer_model"):
         resume(
             "r",
             dataset_path=ds,
@@ -278,7 +279,7 @@ def test_resume_refuses_changed_config(env):
             results_dir=results,
             answer_fn=fake_answer,
             judge_fn=FakeJudge(),
-            config=CONFIG.model_copy(update={"top_k": 8}),
+            config=CONFIG.model_copy(update={"answer_model": "other"}),
             log=lambda _: None,
         )
 
@@ -398,3 +399,127 @@ def test_rebuild_index_cli(tmp_path, monkeypatch, capsys):
 def test_sample_name_reserved(env):
     with pytest.raises(ValueError):
         go(env, "sample")
+
+
+# --- rag overrides ---
+
+
+def test_overrides_recorded_in_config(env):
+    run = go(env, overrides={"top_k": 8, "chunk_strategy": "size", "prompt_version": "answer_v1"})
+    assert (run.config.top_k, run.config.chunk_strategy) == (8, "size")
+    saved = Run.model_validate_json((env[2] / "t1.json").read_text())
+    assert saved.config.top_k == 8 and saved.config.chunk_strategy == "size"
+    [entry] = RunIndex.model_validate_json((env[2] / "index.json").read_text()).runs
+    assert entry.config.top_k == 8
+
+
+def test_none_overrides_keep_defaults(env):
+    run = go(env, overrides={"top_k": None, "chunk_strategy": None, "prompt_version": None})
+    assert run.config == CONFIG
+
+
+@pytest.mark.parametrize(
+    "overrides,match",
+    [
+        ({"prompt_version": "answer_v999"}, "unknown prompt version"),
+        ({"top_k": 0}, "top_k"),
+        ({"chunk_strategy": "words"}, "chunk_strategy"),
+        ({"answer_model": "x"}, "not overridable"),
+    ],
+)
+def test_bad_overrides_rejected(env, overrides, match):
+    with pytest.raises(ValueError, match=match):
+        go(env, overrides=overrides)
+
+
+def test_effective_config_drives_rag(env, monkeypatch):
+    seen = []
+
+    def fake_rag_answer(question, **kw):
+        seen.append(kw)
+        return RagResult(answer="a 2021", contexts=["c"])
+
+    monkeypatch.setattr(rag, "answer", fake_rag_answer)
+    ds, sources, results = env
+    run = execute(
+        "eff",
+        limit=1,
+        dataset_path=ds,
+        sources_dir=sources,
+        results_dir=results,
+        judge_fn=FakeJudge(),  # no answer_fn: built from the effective config
+        config=CONFIG,
+        overrides={"top_k": 2, "chunk_strategy": "size"},
+        log=lambda _: None,
+    )
+    expected = {
+        "top_k": 2,
+        "chunk_strategy": "size",
+        "chunk_size": 500,
+        "prompt_version": "answer_v1",
+    }
+    assert seen == [expected]
+    assert {k: getattr(run.config, k) for k in expected} == expected
+
+
+def test_resume_replays_stored_rag_config(env, monkeypatch):
+    first = go(env, "r", overrides={"top_k": 7})  # f2 errors
+    assert first.summary.n_errors == 1
+    seen = []
+    monkeypatch.setattr(
+        rag, "answer", lambda q, **kw: seen.append(kw) or RagResult(answer="ok 2021", contexts=[])
+    )
+    ds, sources, results = env
+    run = resume(
+        "r",
+        dataset_path=ds,
+        sources_dir=sources,
+        results_dir=results,
+        judge_fn=FakeJudge(),
+        config=CONFIG,  # env config has top_k=4: not a conflict, stored 7 is replayed
+        log=lambda _: None,
+    )
+    assert [kw["top_k"] for kw in seen] == [7]
+    assert run.config.top_k == 7 and run.summary.n_errors == 0
+
+
+def test_cli_rejects_overrides_with_resume():
+    with pytest.raises(SystemExit):
+        main(["--resume", "x", "--top-k", "3"])
+    with pytest.raises(SystemExit):
+        main(["--rebuild-index", "--prompt-version", "answer_v1"])
+
+
+# --- latency ---
+
+
+class FakeTime:
+    def __init__(self):
+        self.now = 0.0
+
+    def clock(self):
+        return self.now
+
+    def sleep(self, s):
+        self.now += s
+
+
+def test_latency_excludes_rate_limiter_sleep():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    t = FakeTime()
+    client = MagicMock()
+    client.models.generate_content.return_value = SimpleNamespace(text="x")
+    llm = LLM(client, "m", "e", cache_dir=None, rpm=1, sleep=t.sleep, clock=t.clock)
+
+    def answer_fn(q):
+        llm.generate("first")
+        t.now += 0.3  # real work
+        llm.generate("second")  # rpm=1: limiter sleeps ~59.7s
+        t.now += 0.2
+        return RagResult(answer="a 2021", contexts=[])
+
+    case = run_case(dc(), answer_fn, FakeJudge(), clock=t.clock)
+    assert t.now > 60  # the sleep did happen
+    assert case.latency_ms == 500.0  # but isn't counted

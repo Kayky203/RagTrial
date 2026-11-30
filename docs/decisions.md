@@ -145,3 +145,26 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejected:** hand-editing the JSON (error-prone, repeats on every schema change); a migration
   script per schema version (more code than recomputing); making new fields optional in the
   schema (weakens types for the frontend forever to support old files).
+
+## Experiments
+
+### CLI overrides for rag settings (`--top-k`, `--chunk-strategy`, `--prompt-version`)
+- **Why:** experiments without editing code. The effective config is validated (prompt file must
+  exist), recorded in the run, and the answer function is built *from that config*, so what's
+  recorded is by construction what ran. Models stay env-only. `--resume` replays the stored rag
+  settings and only requires env-derived fields (models, judge prompt) to match.
+- **Rejected:** env vars for rag settings (easy to forget what was set; not visible per run);
+  recording overrides separately from config (two places to read).
+
+### `evals/compare.py`: deltas over judged cases + per-case flips
+- **Why:** pass-rate deltas hide churn (+1 fixed, -1 broken = 0pp); flips per case and criterion
+  show what actually changed. Null verdicts and errored cases are never counted as flips.
+  Summaries are recomputed on load, so old runs compare fine.
+- **Rejected:** comparing only summary numbers; diffing answer text (noisy, not a verdict).
+
+### `latency_ms` excludes rate-limiter and backoff sleep
+- **Why:** it measured our own throttling, not the pipeline: with a low RPM, latency grew with
+  case order. `llm` keeps a per-thread counter of seconds slept; the runner subtracts it.
+  Latency still includes the time of failed attempts that were retried.
+- **Rejected:** disabling the limiter during evals (breaks free-tier quota);
+  timing only the raw api calls inside `llm` (misses retrieval/prompt time, needs plumbing).
