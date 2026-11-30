@@ -13,7 +13,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app.schemas import Case, Category, Judge, Run, RunConfig, RunIndex, RunIndexEntry, summarize
-from evals.dataset import DATASET_PATH, DatasetCase, DatasetError, load, missing_terms
+from evals.dataset import (
+    DATASET_PATH,
+    SOURCES_DIR,
+    DatasetCase,
+    DatasetError,
+    load,
+    missing_terms,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = ROOT / "evals" / "results"
@@ -168,6 +175,7 @@ def default_config() -> RunConfig:
         judge_model=s.judge_model,
         prompt_version=rag.PROMPT_VERSION,
         judge_prompt_version=JUDGE_PROMPT_VERSION,
+        chunk_strategy=rag.CHUNK_STRATEGY,
         chunk_size=rag.CHUNK_SIZE,
         top_k=rag.TOP_K,
     )
@@ -179,6 +187,7 @@ def execute(
     category: Category | None = None,
     *,
     dataset_path: Path = DATASET_PATH,
+    sources_dir: Path = SOURCES_DIR,
     results_dir: Path = RESULTS_DIR,
     answer_fn: AnswerFn | None = None,
     judge_fn: JudgeFn | None = None,
@@ -187,7 +196,7 @@ def execute(
 ) -> Run:
     if not NAME_RE.match(name) or name in RESERVED_NAMES:
         raise ValueError(f"invalid run name {name!r}")
-    cases = select(load(dataset_path), category, limit)
+    cases = select(load(dataset_path, sources_dir), category, limit)
     if not cases:
         raise ValueError("no cases selected")
 

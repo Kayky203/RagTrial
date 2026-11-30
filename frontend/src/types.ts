@@ -43,6 +43,7 @@ export interface RunConfig {
   judge_model: string;
   prompt_version: string;
   judge_prompt_version: string;
+  chunk_strategy: "section" | "size";
   chunk_size: number;
   top_k: number;
 }

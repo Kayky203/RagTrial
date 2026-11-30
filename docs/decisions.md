@@ -66,3 +66,18 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Why:** the runner calls `rag.answer` directly; the stub pins the contract (`RagResult`) before
   the pipeline exists.
 - **Rejected:** going through the HTTP api (slower, needs a running server).
+
+## Chunking
+
+### Default chunk strategy "section"; "size" kept as an option
+- **Why:** cv-style sources are structured (ALL-CAPS headers, one blank-line block per job entry);
+  keeping a section / job entry whole means one retrieved chunk answers a question about it, and
+  lists like "NÃO TEM EXPERIÊNCIA COM" are never cut, which no_answer cases depend on.
+- **How:** a section that fits `chunk_size` is one chunk; a longer one is packed block by block,
+  each chunk prefixed with its header; a block is never split, even if oversized.
+- **Rejected:** fixed-size windows as default (cut job entries mid-way, lose the section header);
+  one chunk per block (loses header context, splits short lists that use blank lines).
+
+### `chunk_strategy` recorded in run config
+- **Why:** runs with different strategies aren't comparable; the panel must show which one ran.
+- **Rejected:** keeping it implicit in `prompt_version` (hides a retrieval change behind a prompt name).

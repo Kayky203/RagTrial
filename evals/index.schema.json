@@ -93,6 +93,14 @@
           "title": "Judge Prompt Version",
           "type": "string"
         },
+        "chunk_strategy": {
+          "enum": [
+            "section",
+            "size"
+          ],
+          "title": "Chunk Strategy",
+          "type": "string"
+        },
         "chunk_size": {
           "exclusiveMinimum": 0,
           "title": "Chunk Size",
@@ -109,6 +117,7 @@
         "judge_model",
         "prompt_version",
         "judge_prompt_version",
+        "chunk_strategy",
         "chunk_size",
         "top_k"
       ],
