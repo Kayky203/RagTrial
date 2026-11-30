@@ -81,3 +81,31 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 ### `chunk_strategy` recorded in run config
 - **Why:** runs with different strategies aren't comparable; the panel must show which one ran.
 - **Rejected:** keeping it implicit in `prompt_version` (hides a retrieval change behind a prompt name).
+
+## RAG answer
+
+### In-memory index, built lazily once; pure-python cosine
+- **Why:** a handful of markdown sources = tens of chunks; a list scan is instant, embeddings are
+  disk-cached by `llm.embed`, so a restart costs no api calls. First request pays the build.
+- **Rejected:** a vector DB / faiss / numpy (project rule: no DB; extra deps for no gain at this size);
+  building at import/startup (slows tests and server boot, needs the api key just to import).
+
+### Answer prompt is a versioned system prompt (`prompts/answer_v1.md`), context in the user message
+- **Why:** same pattern as the judge; `PROMPT_VERSION` in run config identifies it; numbered
+  `[i] (source)` context blocks keep chunks distinguishable.
+- **Rejected:** inline f-string prompt in code (unversioned, harder to diff).
+
+### Fixed "don't know" sentence (`NO_ANSWER`), returned without the llm when nothing is retrieved
+- **Why:** one exact phrase is easy for the judge and the UI to recognize; empty index or empty
+  model reply maps to it instead of returning blank text.
+- **Rejected:** a similarity threshold to refuse before calling the llm (needs tuning on real
+  data first; may revisit once evals show false answers).
+
+### `/chat` calls `rag.answer` directly, sync endpoint
+- **Why:** same code path as the eval runner, so evals measure what users get; sync def runs in
+  fastapi's threadpool since the llm client is blocking.
+- **Rejected:** async endpoint wrapping blocking calls (would block the event loop).
+
+### Settings reject empty model names / api key
+- **Why:** a failed eval run recorded `answer_model: ""` from an empty `.env`; fail at startup instead.
+- **Rejected:** defaulting model names (project rule: models only from env).
