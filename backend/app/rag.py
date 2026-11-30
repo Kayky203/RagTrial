@@ -1,9 +1,15 @@
-"""rag pipeline. chunking is implemented; answer() is still a stub (runner interface only)."""
+"""rag pipeline: load sources -> chunk -> embed -> cosine top_k -> answer from context only."""
 
+import math
 import re
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
 
 from pydantic import BaseModel
 
+from app import llm
 from app.schemas import ChunkStrategy
 
 PROMPT_VERSION = "answer_v1"
@@ -11,6 +17,10 @@ CHUNK_STRATEGY: ChunkStrategy = "section"
 CHUNK_SIZE = 500  # max chars per chunk
 CHUNK_OVERLAP = 50  # "size" strategy only
 TOP_K = 4
+
+SOURCES_DIR = Path(__file__).resolve().parents[1] / "data" / "sources"
+PROMPTS_DIR = Path(__file__).parent / "prompts"
+NO_ANSWER = "Não sei: essa informação não está nos documentos sobre o Kayky."
 
 BULLET = re.compile(r"^\s*([-*•]|\d+[.)])\s")
 
@@ -97,5 +107,110 @@ def chunk(text: str, strategy: ChunkStrategy = CHUNK_STRATEGY, size: int = CHUNK
     raise ValueError(f"unknown chunk strategy {strategy!r}")
 
 
-def answer(question: str) -> RagResult:
-    raise NotImplementedError("rag.answer not implemented yet")
+# --- index ---
+
+EmbedFn = Callable[[list[str]], list[list[float]]]
+GenerateFn = Callable[..., str]
+
+
+@dataclass(frozen=True)
+class Chunk:
+    text: str
+    source: str  # file name
+
+
+@dataclass(frozen=True)
+class Index:
+    chunks: list[Chunk]
+    vectors: list[list[float]]
+
+
+def load_sources(sources_dir: Path = SOURCES_DIR) -> list[tuple[str, str]]:
+    return [(p.name, p.read_text()) for p in sorted(sources_dir.glob("*.md"))]
+
+
+def build_index(
+    sources_dir: Path = SOURCES_DIR,
+    strategy: ChunkStrategy = CHUNK_STRATEGY,
+    size: int = CHUNK_SIZE,
+    embed: EmbedFn | None = None,
+) -> Index:
+    embed = embed or llm.embed
+    chunks = [
+        Chunk(text=c, source=name)
+        for name, text in load_sources(sources_dir)
+        for c in chunk(text, strategy, size)
+    ]
+    vectors = embed([c.text for c in chunks]) if chunks else []
+    return Index(chunks=chunks, vectors=vectors)
+
+
+_index: Index | None = None
+_index_lock = threading.Lock()
+
+
+def get_index() -> Index:
+    """built once, on first use."""
+    global _index
+    if _index is None:
+        with _index_lock:
+            if _index is None:
+                _index = build_index()
+    return _index
+
+
+def reset_index() -> None:
+    global _index
+    _index = None
+
+
+# --- retrieval + answer ---
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(x * x for x in b))
+    if na == 0 or nb == 0:
+        return 0.0
+    return sum(x * y for x, y in zip(a, b, strict=True)) / (na * nb)
+
+
+def retrieve(
+    question: str, index: Index, top_k: int = TOP_K, embed: EmbedFn | None = None
+) -> list[tuple[Chunk, float]]:
+    """chunks ranked by cosine similarity, best first (ties keep source order)."""
+    if not index.chunks:
+        return []
+    embed = embed or llm.embed
+    [q] = embed([question])
+    scored = [(c, cosine(q, v)) for c, v in zip(index.chunks, index.vectors, strict=True)]
+    scored.sort(key=lambda cs: cs[1], reverse=True)
+    return scored[:top_k]
+
+
+def system_prompt(version: str = PROMPT_VERSION) -> str:
+    return (PROMPTS_DIR / f"{version}.md").read_text().replace("{{NO_ANSWER}}", NO_ANSWER)
+
+
+def build_prompt(question: str, chunks: list[Chunk]) -> str:
+    context = "\n\n".join(f"[{i}] ({c.source})\n{c.text}" for i, c in enumerate(chunks, 1))
+    return f"CONTEXTO:\n{context}\n\nPERGUNTA:\n{question}"
+
+
+def answer(
+    question: str,
+    *,
+    index: Index | None = None,
+    top_k: int = TOP_K,
+    embed: EmbedFn | None = None,
+    generate: GenerateFn | None = None,
+) -> RagResult:
+    if index is None:
+        index = get_index()
+    chunks = [c for c, _ in retrieve(question, index, top_k, embed)]
+    if not chunks:
+        return RagResult(answer=NO_ANSWER, contexts=[])  # nothing indexed, skip the llm
+
+    generate = generate or llm.generate
+    text = generate(build_prompt(question, chunks), system=system_prompt(), temperature=0.0)
+    return RagResult(answer=text.strip() or NO_ANSWER, contexts=[c.text for c in chunks])

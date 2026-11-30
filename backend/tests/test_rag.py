@@ -2,7 +2,20 @@ from pathlib import Path
 
 import pytest
 
-from app.rag import _blocks, chunk, chunk_by_section, chunk_by_size, is_header
+from app import rag
+from app.rag import (
+    NO_ANSWER,
+    Chunk,
+    Index,
+    _blocks,
+    build_index,
+    chunk,
+    chunk_by_section,
+    chunk_by_size,
+    cosine,
+    is_header,
+    retrieve,
+)
 
 SOURCES = sorted((Path(__file__).resolve().parents[1] / "data" / "sources").glob("*"))
 
@@ -123,3 +136,128 @@ def test_real_sources_never_split_a_block(path):
         assert any(block in c for c in chunks), block[:60]
     hits = [c for c in chunks if "NÃO TEM EXPERIÊNCIA" in c]
     assert len(hits) <= 1
+
+
+# --- retrieval + answer (mocked llm) ---
+
+KEYS = ("python", "react", "formação")
+
+
+def fake_embed(texts):
+    # bag of keywords -> deterministic vectors
+    return [[t.lower().count(k) for k in KEYS] for t in texts]
+
+
+class FakeGenerate:
+    def __init__(self, reply="resposta"):
+        self.reply = reply
+        self.calls = []
+
+    def __call__(self, prompt, **kw):
+        self.calls.append({"prompt": prompt, **kw})
+        return self.reply
+
+
+SRC = """\
+PYTHON
+Automação em python com scraping. Mais python.
+
+FRONT
+Telas em react.
+
+FORMAÇÃO
+Curso de exemplo.
+"""
+
+
+@pytest.fixture
+def index(tmp_path):
+    (tmp_path / "cv.md").write_text(SRC)
+    (tmp_path / "ignored.txt").write_text("python python python")  # only *.md
+    return build_index(tmp_path, embed=fake_embed)
+
+
+def test_build_index_chunks_md_sources(index):
+    assert [c.text.splitlines()[0] for c in index.chunks] == ["PYTHON", "FRONT", "FORMAÇÃO"]
+    assert {c.source for c in index.chunks} == {"cv.md"}
+    assert len(index.vectors) == 3
+
+
+def test_cosine():
+    assert cosine([1, 0], [2, 0]) == pytest.approx(1.0)
+    assert cosine([1, 0], [0, 1]) == 0.0
+    assert cosine([0, 0], [1, 1]) == 0.0
+
+
+def test_retrieval_ordering(index):
+    ranked = retrieve("vaga de react e python?", index, top_k=3, embed=fake_embed)
+    # question vector (1,1,0): python chunk (3,0,0) and react chunk (0,1,0) tie on cosine,
+    # formação chunk (0,0,1) last
+    assert ranked[2][0].text.startswith("FORMAÇÃO")
+    assert ranked[0][1] >= ranked[1][1] >= ranked[2][1]
+
+    ranked = retrieve("só python", index, top_k=2, embed=fake_embed)
+    assert [c.text.splitlines()[0] for c, _ in ranked] == ["PYTHON", "FRONT"]
+    assert ranked[0][1] == pytest.approx(1.0)
+
+
+def test_answer_returns_contexts_in_rank_order(index):
+    gen = FakeGenerate("Ele usa React.")
+    res = rag.answer("react?", index=index, top_k=2, embed=fake_embed, generate=gen)
+    assert res.answer == "Ele usa React."
+    assert res.contexts[0].startswith("FRONT")
+    assert len(res.contexts) == 2
+    assert all(c in [ch.text for ch in index.chunks] for c in res.contexts)
+
+
+def test_answer_prompt_and_params(index):
+    gen = FakeGenerate()
+    rag.answer("react?", index=index, top_k=1, embed=fake_embed, generate=gen)
+    call = gen.calls[0]
+    assert call["temperature"] == 0.0
+    assert "model" not in call  # defaults to ANSWER_MODEL inside llm.generate
+    assert "CONTEXTO" in call["prompt"] and "PERGUNTA:\nreact?" in call["prompt"]
+    assert "Telas em react." in call["prompt"]
+    assert "somente com base no CONTEXTO" in call["system"]
+    assert NO_ANSWER in call["system"] and "{{" not in call["system"]
+
+
+def test_dont_know_passes_through_with_contexts(index):
+    gen = FakeGenerate(NO_ANSWER)
+    res = rag.answer("ele sabe kotlin?", index=index, top_k=2, embed=fake_embed, generate=gen)
+    assert res.answer == NO_ANSWER
+    assert len(res.contexts) == 2  # retrieved chunks still reported for the judge
+
+
+def test_dont_know_without_llm_when_nothing_indexed():
+    gen = FakeGenerate()
+    res = rag.answer("qualquer", index=Index(chunks=[], vectors=[]), generate=gen)
+    assert res.answer == NO_ANSWER and res.contexts == []
+    assert gen.calls == []
+
+
+def test_empty_model_reply_becomes_dont_know(index):
+    res = rag.answer("react?", index=index, embed=fake_embed, generate=FakeGenerate("  "))
+    assert res.answer == NO_ANSWER
+
+
+def test_index_built_once_lazily(monkeypatch):
+    calls = []
+    fake = Index(chunks=[Chunk("x", "a.md")], vectors=[[1.0]])
+    monkeypatch.setattr(rag, "build_index", lambda: calls.append(1) or fake)
+    rag.reset_index()
+    try:
+        assert calls == []  # nothing at import / reset
+        assert rag.get_index() is fake
+        assert rag.get_index() is fake
+        assert calls == [1]
+    finally:
+        rag.reset_index()
+
+
+def test_build_index_uses_llm_embed_by_default(tmp_path, monkeypatch):
+    (tmp_path / "cv.md").write_text(SRC)
+    seen = []
+    monkeypatch.setattr(rag.llm, "embed", lambda texts: seen.append(texts) or fake_embed(texts))
+    build_index(tmp_path)
+    assert len(seen[0]) == 3
