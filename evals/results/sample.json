@@ -29,6 +29,7 @@
         "reason": "matches expected and is grounded."
       },
       "latency_ms": 820.0,
+      "cached": false,
       "error": null
     },
     {
@@ -51,6 +52,7 @@
         "reason": "deterministic: answer missing required terms: KEY_DATE"
       },
       "latency_ms": 700.0,
+      "cached": false,
       "error": null
     },
     {
@@ -72,6 +74,7 @@
         "reason": "grounded but omits fact B."
       },
       "latency_ms": 1430.0,
+      "cached": false,
       "error": null
     },
     {
@@ -84,6 +87,7 @@
       "must_include_missing": [],
       "judge": null,
       "latency_ms": null,
+      "cached": false,
       "error": "ServerError: 503 UNAVAILABLE"
     },
     {
@@ -102,6 +106,7 @@
         "reason": "correctly declines."
       },
       "latency_ms": 640.0,
+      "cached": false,
       "error": null
     }
   ],

@@ -62,6 +62,7 @@ def run_case(
 ) -> Case:
     answer, contexts, missing = "", [], []
     verdict, latency, error = None, None, None
+    cached = False
     try:
         t0, w0 = clock(), waited()
         res = answer_fn(dc.question)
@@ -69,6 +70,7 @@ def run_case(
         elapsed = (clock() - t0) - (waited() - w0)
         latency = round(max(elapsed, 0.0) * 1000, 1)
         answer, contexts = res.answer, [c.text for c in res.contexts]
+        cached = getattr(res, "cached", False)
 
         missing = missing_terms(answer, dc.must_include)
         if missing:
@@ -103,6 +105,7 @@ def run_case(
         must_include_missing=missing,
         judge=verdict,
         latency_ms=latency,
+        cached=cached,
         error=error,
     )
 
@@ -309,7 +312,7 @@ def apply_overrides(config: RunConfig, overrides: dict | None) -> RunConfig:
     return config
 
 
-def rag_answer_fn(config: RunConfig) -> AnswerFn:
+def rag_answer_fn(config: RunConfig, *, no_cache: bool = False) -> AnswerFn:
     """rag.answer bound to the run config, so recorded config == what actually ran."""
 
     def answer(question: str) -> rag.RagResult:
@@ -319,6 +322,7 @@ def rag_answer_fn(config: RunConfig) -> AnswerFn:
             chunk_strategy=config.chunk_strategy,
             chunk_size=config.chunk_size,
             prompt_version=config.prompt_version,
+            no_cache=no_cache,
         )
 
     return answer
@@ -329,6 +333,7 @@ def execute(
     limit: int | None = None,
     category: Category | None = None,
     *,
+    no_cache: bool = False,
     dataset_path: Path = DATASET_PATH,
     sources_dir: Path = SOURCES_DIR,
     results_dir: Path = RESULTS_DIR,
@@ -345,7 +350,7 @@ def execute(
     if not cases:
         raise ValueError("no cases selected")
 
-    answer_fn, judge_fn = _deps(answer_fn, judge_fn, config)
+    answer_fn, judge_fn = _deps(answer_fn, judge_fn, config, no_cache=no_cache)
     run = run_eval(name, cases, config, answer_fn, judge_fn, log)
     return _save(run, results_dir, log)
 
@@ -400,10 +405,14 @@ def resume(
 
 
 def _deps(
-    answer_fn: AnswerFn | None, judge_fn: JudgeFn | None, config: RunConfig
+    answer_fn: AnswerFn | None,
+    judge_fn: JudgeFn | None,
+    config: RunConfig,
+    *,
+    no_cache: bool = False,
 ) -> tuple[AnswerFn, JudgeFn]:
     if answer_fn is None:
-        answer_fn = rag_answer_fn(config)
+        answer_fn = rag_answer_fn(config, no_cache=no_cache)
     if judge_fn is None:
         from app.judge import judge
 
@@ -438,12 +447,16 @@ def main(argv: list[str] | None = None) -> int:
         help=f"default {rag.CHUNK_STRATEGY}",
     )
     p.add_argument("--prompt-version", help=f"answer prompt (default {rag.PROMPT_VERSION})")
+    p.add_argument("--no-cache", action="store_true", help="bypass llm disk cache for answer calls")
     args = p.parse_args(argv)
     overrides = {k: getattr(args, k) for k in OVERRIDABLE}
     run_only = [args.limit, args.category, *overrides.values()]
-    if (args.resume or args.rebuild_index) and any(v is not None for v in run_only):
+    if (args.resume or args.rebuild_index) and (
+        any(v is not None for v in run_only) or args.no_cache
+    ):
         p.error(
-            "--limit/--category/--top-k/--chunk-strategy/--prompt-version only apply to new runs"
+            "--limit/--category/--top-k/--chunk-strategy/--prompt-version/--no-cache "
+            "only apply to new runs"
         )
 
     if args.rebuild_index:
@@ -456,7 +469,9 @@ def main(argv: list[str] | None = None) -> int:
             run = resume(args.resume)
         else:
             name = args.name or f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}"
-            run = execute(name, args.limit, args.category, overrides=overrides)
+            run = execute(
+                name, args.limit, args.category, overrides=overrides, no_cache=args.no_cache
+            )
     except (DatasetError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

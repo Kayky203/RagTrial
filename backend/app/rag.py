@@ -33,6 +33,7 @@ class ContextItem(BaseModel):
 class RagResult(BaseModel):
     answer: str
     contexts: list[ContextItem]
+    cached: bool = False  # true when the llm answer was served from the disk cache
 
 
 def is_header(line: str) -> bool:
@@ -215,6 +216,7 @@ def answer(
     prompt_version: str = PROMPT_VERSION,
     embed: EmbedFn | None = None,
     generate: GenerateFn | None = None,
+    no_cache: bool = False,
 ) -> RagResult:
     if index is None:
         index = get_index(chunk_strategy, chunk_size)
@@ -223,11 +225,21 @@ def answer(
         return RagResult(answer=NO_ANSWER, contexts=[])  # nothing indexed, skip the llm
 
     chunks = [c for c, _ in chunks_scored]
-    generate = generate or llm.generate
-    text = generate(
-        build_prompt(question, chunks), system=system_prompt(prompt_version), temperature=0.0
-    )
+    if generate is None:
+        text = llm.generate(
+            build_prompt(question, chunks),
+            system=system_prompt(prompt_version),
+            temperature=0.0,
+            no_cache=no_cache,
+        )
+        cached = llm.last_was_cached()
+    else:
+        text = generate(
+            build_prompt(question, chunks), system=system_prompt(prompt_version), temperature=0.0
+        )
+        cached = False
     return RagResult(
         answer=text.strip() or NO_ANSWER,
         contexts=[ContextItem(text=c.text, score=round(score, 4)) for c, score in chunks_scored],
+        cached=cached,
     )

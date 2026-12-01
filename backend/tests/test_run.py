@@ -458,9 +458,13 @@ def test_effective_config_drives_rag(env, monkeypatch):
         "chunk_strategy": "size",
         "chunk_size": 500,
         "prompt_version": "answer_v1",
+        "no_cache": False,
     }
     assert seen == [expected]
-    assert {k: getattr(run.config, k) for k in expected} == expected
+    config_keys = {"top_k", "chunk_strategy", "chunk_size", "prompt_version"}
+    assert {k: getattr(run.config, k) for k in config_keys} == {
+        k: v for k, v in expected.items() if k in config_keys
+    }
 
 
 def test_resume_replays_stored_rag_config(env, monkeypatch):
@@ -524,3 +528,67 @@ def test_latency_excludes_rate_limiter_sleep():
     case = run_case(dc(), answer_fn, FakeJudge(), clock=t.clock)
     assert t.now > 60  # the sleep did happen
     assert case.latency_ms == 500.0  # but isn't counted
+
+
+# --- cached flag ---
+
+
+def test_run_case_reads_cached_flag_from_result():
+    """run_case sets case.cached=True when the answer result has cached=True."""
+
+    def cached_answer(q: str) -> RagResult:
+        return RagResult(answer=f"answer to {q}, in 2021", contexts=[], cached=True)
+
+    c = run_case(dc(), cached_answer, FakeJudge())
+    assert c.cached is True
+
+
+def test_run_case_cached_defaults_false():
+    c = run_case(dc(), fake_answer, FakeJudge())
+    assert c.cached is False
+
+
+def test_stats_avg_latency_excludes_cached():
+    """stats().avg_latency_ms is the mean of non-cached calls only."""
+    from app.schemas import Case, Category
+    from app.schemas import stats as compute_stats
+
+    cases = [
+        Case(
+            id="a",
+            category=Category.fact,
+            question="q",
+            expected="e",
+            latency_ms=100.0,
+            cached=False,
+        ),
+        Case(
+            id="b",
+            category=Category.fact,
+            question="q",
+            expected="e",
+            latency_ms=500.0,
+            cached=True,
+        ),
+    ]
+    s = compute_stats(cases)
+    assert s.avg_latency_ms == 100.0  # only the non-cached case counts
+
+
+def test_stats_avg_latency_null_when_all_cached():
+    """stats().avg_latency_ms is null when every case was a cache hit."""
+    from app.schemas import Case, Category
+    from app.schemas import stats as compute_stats
+
+    cases = [
+        Case(
+            id="a",
+            category=Category.fact,
+            question="q",
+            expected="e",
+            latency_ms=50.0,
+            cached=True,
+        ),
+    ]
+    s = compute_stats(cases)
+    assert s.avg_latency_ms is None

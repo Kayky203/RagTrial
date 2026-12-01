@@ -63,6 +63,11 @@
           "default": null,
           "title": "Latency Ms"
         },
+        "cached": {
+          "default": false,
+          "title": "Cached",
+          "type": "boolean"
+        },
         "error": {
           "anyOf": [
             {
@@ -86,6 +91,7 @@
         "must_include_missing",
         "judge",
         "latency_ms",
+        "cached",
         "error"
       ],
       "title": "Case",
