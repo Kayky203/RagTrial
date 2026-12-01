@@ -1,12 +1,22 @@
 """settings from env / root .env. model names are never hardcoded."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _parse_cors_raw(raw: str) -> list[str]:
+    v = raw.strip()
+    if not v:
+        return []
+    if v.startswith("["):
+        return json.loads(v)
+    return [o.strip() for o in v.split(",") if o.strip()]
 
 
 class Settings(BaseSettings):
@@ -25,7 +35,48 @@ class Settings(BaseSettings):
     chat_rpm: int = 30  # per-IP requests per minute for /chat; 0 = disabled
     chat_daily_cap: int = 0  # global daily cap for /chat; 0 = disabled
 
+    # cors origins: comma-separated string or JSON list in env/CORS_ORIGINS.
+    # stored as str to avoid pydantic-settings' automatic JSON parsing for list fields.
+    # access via .cors_origins property which returns list[str].
+    # dev defaults apply when CORS_ORIGINS is absent from env and .env.
+    cors_origins_raw: str = Field(
+        default="http://localhost:5173,http://127.0.0.1:5173",
+        validation_alias="cors_origins",
+    )
+
+    @field_validator("cors_origins_raw", mode="before")
+    @classmethod
+    def _coerce_cors(cls, v: object) -> str:
+        # accept list[str] when passed programmatically (e.g. in tests)
+        if isinstance(v, list):
+            return ",".join(str(x) for x in v)
+        return str(v) if v is not None else ""
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return _parse_cors_raw(self.cors_origins_raw)
+
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def get_cors_origins_at_startup() -> list[str]:
+    """read cors_origins from env / .env without requiring full Settings (no api key needed)."""
+
+    class _C(BaseSettings):
+        model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
+        cors_origins_raw: str = Field(
+            default="http://localhost:5173,http://127.0.0.1:5173",
+            validation_alias="cors_origins",
+        )
+
+        @field_validator("cors_origins_raw", mode="before")
+        @classmethod
+        def _coerce(cls, v: object) -> str:
+            if isinstance(v, list):
+                return ",".join(str(x) for x in v)
+            return str(v) if v is not None else ""
+
+    return _parse_cors_raw(_C().cors_origins_raw)

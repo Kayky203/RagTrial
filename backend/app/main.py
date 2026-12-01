@@ -1,6 +1,6 @@
 """http api. run: uv run uvicorn app.main:app --reload"""
 
-import os
+import logging
 import threading
 import time
 from collections import deque
@@ -13,12 +13,18 @@ from google.genai import errors
 from pydantic import BaseModel, Field, field_validator
 
 from app import rag
-from app.config import Settings, get_settings
+from app.config import Settings, get_cors_origins_at_startup, get_settings
 from app.llm import QuotaExhausted
 
-# cors origins are read at import time so the middleware is in place before any request.
-# using os.getenv directly avoids requiring all required settings in tests.
-_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+logger = logging.getLogger(__name__)
+
+# read cors from env / .env via pydantic-settings (never os.getenv); must happen before
+# the first request since add_middleware raises after the middleware stack is built.
+_origins = get_cors_origins_at_startup()
+if _origins:
+    logger.info("CORS origins: %s", _origins)
+else:
+    logger.info("CORS disabled (set CORS_ORIGINS in .env to enable)")
 
 app = FastAPI(title="project_evals")
 
