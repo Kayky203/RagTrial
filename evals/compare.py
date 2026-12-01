@@ -8,7 +8,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.schemas import CRITERIA, Run, Stats
+from app.schemas import CRITERIA, Case, Run, Stats, Summary, summarize
 from evals.run import RESULTS_DIR, load_run
 
 
@@ -29,6 +29,9 @@ class Comparison:
     errored: list[str] = field(default_factory=list)  # errored in either run: no verdict to compare
     only_a: list[str] = field(default_factory=list)
     only_b: list[str] = field(default_factory=list)
+    # summaries restricted to cases present in both runs (for meaningful deltas)
+    common_summary_a: Summary | None = None
+    common_summary_b: Summary | None = None
 
     @property
     def fixed(self) -> list[Flip]:
@@ -48,6 +51,10 @@ def compare(a: Run, b: Run) -> Comparison:
     ids_a = {c.id for c in a.cases}
     cmp.only_a = [c.id for c in a.cases if c.id not in cases_b]
     cmp.only_b = [c.id for c in b.cases if c.id not in ids_a]
+
+    common_ids = ids_a & set(cases_b)
+    cmp.common_summary_a = summarize([c for c in a.cases if c.id in common_ids])
+    cmp.common_summary_b = summarize([c for c in b.cases if c.id in common_ids])
 
     for x in a.cases:
         y = cases_b.get(x.id)
@@ -91,6 +98,15 @@ def _table(rows: list[tuple[str, ...]]) -> str:
     return "\n".join("  ".join(v.ljust(w) for v, w in zip(r, widths, strict=True)) for r in rows)
 
 
+def _case_verdict(case: Case) -> str:
+    if case.error:
+        return "error"
+    if case.judge is None:
+        return "no verdict"
+    fails = [k for k in CRITERIA if getattr(case.judge, k) is False]
+    return "fail: " + ", ".join(fails) if fails else "pass"
+
+
 def format_comparison(cmp: Comparison) -> str:
     a, b = cmp.a, cmp.b
     out = [f"{a.id} -> {b.id}"]
@@ -101,14 +117,21 @@ def format_comparison(cmp: Comparison) -> str:
     else:
         out.append("\nconfig: identical")
 
-    rows = [("scope", "criterion", a.id, b.id, "delta")]
-    rows += _rate_rows("all", a.summary, b.summary)
-    for cat in sorted(set(a.summary.by_category) | set(b.summary.by_category)):
-        rows += _rate_rows(
-            cat.value, a.summary.by_category.get(cat), b.summary.by_category.get(cat)
+    # use common-case summaries so exclusive cases don't skew the deltas
+    sa = cmp.common_summary_a or a.summary
+    sb = cmp.common_summary_b or b.summary
+
+    if cmp.only_a or cmp.only_b:
+        out.append(
+            f"\nnote: case sets differ — deltas over {sa.n_cases} common cases"
+            f" ({len(cmp.only_a)} only in {a.id}, {len(cmp.only_b)} only in {b.id})"
         )
+
+    rows: list[tuple[str, ...]] = [("scope", "criterion", a.id, b.id, "delta")]
+    rows += _rate_rows("all", sa, sb)
+    for cat in sorted(set(sa.by_category) | set(sb.by_category)):
+        rows += _rate_rows(cat.value, sa.by_category.get(cat), sb.by_category.get(cat))
     out += ["", _table(rows)]
-    sa, sb = a.summary, b.summary
     out.append(
         f"\njudged/errors: {sa.n_judged}/{sa.n_errors} -> {sb.n_judged}/{sb.n_errors}"
         f"   avg latency: {sa.avg_latency_ms} -> {sb.avg_latency_ms} ms"
@@ -123,10 +146,16 @@ def format_comparison(cmp: Comparison) -> str:
 
     if cmp.errored:
         out.append(f"\nnot compared (errored in a run): {', '.join(cmp.errored)}")
+
     if cmp.only_a:
-        out.append(f"only in {a.id}: {', '.join(cmp.only_a)}")
+        cases_a = {c.id: c for c in a.cases}
+        out.append(f"\nonly in {a.id} ({len(cmp.only_a)}):")
+        out += [f"  {cid}: {_case_verdict(cases_a[cid])}" for cid in cmp.only_a]
     if cmp.only_b:
-        out.append(f"only in {b.id}: {', '.join(cmp.only_b)}")
+        cases_b_map = {c.id: c for c in b.cases}
+        out.append(f"\nonly in {b.id} ({len(cmp.only_b)}):")
+        out += [f"  {cid}: {_case_verdict(cases_b_map[cid])}" for cid in cmp.only_b]
+
     return "\n".join(out)
 
 

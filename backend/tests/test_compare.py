@@ -69,12 +69,18 @@ def test_compare_flips():
 def test_format_comparison_deltas_and_flips():
     text = format_comparison(compare(*runs()))
     assert "top_k: 4 -> 8" in text
-    # correctness: a 4/6 judged pass (c2, c3, n1, gone; c5 errored) = 66.7%, b 6/7 = 85.7%
+    # deltas over 6 common cases (gone/new excluded)
+    # a common correctness: c1(F),c2(T),c3(T),c4(F),n1(T) = 3/5 = 60.0%; c5 errored
+    # b common correctness: c2(F),c1/c3/c4/c5/n1(T) = 5/6 = 83.3%
     line = next(ln for ln in text.splitlines() if ln.split()[:2] == ["all", "correctness"])
-    assert line.split()[2:] == ["66.7%", "85.7%", "+19.0pp"]
+    assert line.split()[2:] == ["60.0%", "83.3%", "+23.3pp"]
     assert "fail -> pass (3):" in text and "c1: correctness" in text
     assert "pass -> fail (2):" in text and "c2: correctness, faithfulness" in text
     assert "not compared (errored in a run): c5" in text
+    # warning and verdicts for exclusive cases
+    assert "case sets differ" in text
+    assert "gone: pass" in text
+    assert "new: pass" in text
 
 
 def test_identical_runs():
@@ -82,6 +88,49 @@ def test_identical_runs():
     cmp = compare(a, a)
     assert cmp.flips == [] and cmp.config_diff == {}
     assert "config: identical" in format_comparison(cmp)
+
+
+def test_compare_common_case_stats():
+    """common_summary_a/b reflect only the cases present in both runs."""
+    a, b = runs()
+    cmp = compare(a, b)
+    # common cases: c1,c2,c3,c4,c5,n1 — 'gone' excluded from a, 'new' from b
+    assert cmp.common_summary_a is not None
+    assert cmp.common_summary_b is not None
+    assert cmp.common_summary_a.n_cases == 6
+    assert cmp.common_summary_b.n_cases == 6
+
+
+def test_compare_no_warning_when_sets_identical():
+    a, _ = runs()
+    text = format_comparison(compare(a, a))
+    assert "case sets differ" not in text
+
+
+def test_compare_exclusive_cases_show_verdicts():
+    """only_a/only_b sections include per-case verdicts, not just ids."""
+    a, b = runs()
+    text = format_comparison(compare(a, b))
+    # gone is in A only, judge=J() -> pass
+    assert "only in run-001 (1):" in text
+    assert "  gone: pass" in text
+    # new is in B only, judge=J() -> pass
+    assert "only in run-002 (1):" in text
+    assert "  new: pass" in text
+
+
+def test_compare_exclusive_error_case_shows_error_verdict():
+    """an error-only exclusive case shows 'error' as verdict."""
+    a, b = runs()
+    # inject an errored case that's only in a
+    a_with_errored_exclusive = make_run(
+        "run-001x",
+        CONFIG,
+        list(a.cases) + [case("erronly", error="boom")],
+    )
+    cmp = compare(a_with_errored_exclusive, b)
+    text = format_comparison(cmp)
+    assert "erronly: error" in text
 
 
 def test_cli(tmp_path, capsys):

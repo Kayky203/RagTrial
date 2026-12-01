@@ -260,6 +260,31 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejected:** custom `div` with `aria-modal` and manual focus management (more code, more
   edge cases).
 
+### Eval fixes: compare deltas on common cases; per-case cached flag; `--no-cache`
+
+#### `compare.py` deltas over common cases only
+- **Decision:** `format_comparison` now uses summaries recomputed from the cases present in BOTH
+  runs (via `Comparison.common_summary_a/b`). When case sets differ, a note is printed and exclusive
+  cases are listed with their per-case verdict (pass / fail: ... / error).
+- **Why:** when run A has N cases and run B has M cases, using the full summary makes the delta
+  depend on which cases exist, not on whether answers improved. A case added to B that is an easy
+  pass inflates B's rate; a removed hard case deflates A's. Restricting to common cases makes the
+  delta answer "did answers change for the same questions?".
+- **Rejected:** always requiring identical case sets (too strict; runs can legitimately differ if
+  the dataset evolved); showing both full and common stats (too noisy for the CLI output).
+
+#### Per-case `cached` flag + `avg_latency_ms` excludes cache hits
+- **Decision:** `Case.cached: bool = False` records whether the LLM answer was served from the
+  disk cache. `stats().avg_latency_ms` now filters out cached cases (and null-latency error cases).
+  `--no-cache` on `evals/run.py` bypasses the disk cache read for answer calls only (embeds and
+  judge calls are unaffected).
+- **Why:** a cache hit costs ~1 ms (a disk read); including it in the latency average masked the
+  true API latency. With caching enabled, a second run of the same dataset shows near-zero latency
+  — `avg_latency_ms = null` when every answer came from cache makes this explicit. `--no-cache`
+  lets you measure real API latency without discarding cached data for future runs.
+- **Rejected:** disabling the whole cache for latency runs (wastes quota); a separate latency
+  metric alongside a cached-inclusive one (more schema fields with limited benefit).
+
 ### `useAsync` custom hook; no data-fetching library
 - **Why:** the dashboard fetches at most two JSON files per view (index + run); 15 lines cover
   the full lifecycle (key-based cancellation of stale responses, loading/error/ok states)

@@ -10,6 +10,7 @@ export interface Case {
   must_include_missing: string[];
   judge: Judge | null;
   latency_ms: number | null;
+  cached: boolean;
   error: string | null;
 }
 

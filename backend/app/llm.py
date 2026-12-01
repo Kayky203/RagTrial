@@ -21,6 +21,7 @@ DAILY_QUOTA_DELAY_S = 300  # a 429 asking to wait longer than this is treated as
 
 
 _waits = threading.local()
+_cache_hits = threading.local()
 
 
 def waited_s() -> float:
@@ -29,6 +30,11 @@ def waited_s() -> float:
     callers diff it around a block to exclude throttling from measured latency.
     """
     return getattr(_waits, "s", 0.0)
+
+
+def last_was_cached() -> bool:
+    """true if the most recent generate() call on this thread was served from the disk cache."""
+    return getattr(_cache_hits, "hit", False)
 
 
 class QuotaExhausted(Exception):
@@ -172,6 +178,8 @@ class LLM:
         temperature: float = 0.0,
         model: str | None = None,
         json_mode: bool = False,
+        *,
+        no_cache: bool = False,
     ) -> str:
         model = model or self.answer_model
         key = self.cache.key(
@@ -182,8 +190,10 @@ class LLM:
             temperature=temperature,
             json_mode=json_mode,
         )
-        if (hit := self.cache.get(key)) is not None:
+        if not no_cache and (hit := self.cache.get(key)) is not None:
+            _cache_hits.hit = True
             return hit
+        _cache_hits.hit = False
 
         config = types.GenerateContentConfig(
             system_instruction=system,
@@ -236,8 +246,10 @@ def generate(
     temperature: float = 0.0,
     model: str | None = None,
     json_mode: bool = False,
+    *,
+    no_cache: bool = False,
 ) -> str:
-    return default_llm().generate(prompt, system, temperature, model, json_mode)
+    return default_llm().generate(prompt, system, temperature, model, json_mode, no_cache=no_cache)
 
 
 def embed(texts: list[str]) -> list[list[float]]:

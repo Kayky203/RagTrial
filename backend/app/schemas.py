@@ -50,6 +50,7 @@ class Case(Strict):
     must_include_missing: list[str] = []  # deterministic check, judge skipped if non-empty
     judge: Judge | None = None  # null when the case errored
     latency_ms: float | None = Field(default=None, ge=0)  # null when rag errored
+    cached: bool = False  # true when the answer was served from the llm disk cache
     error: str | None = None
 
 
@@ -114,7 +115,9 @@ def stats(cases: list[Case]) -> Stats:
         passed = sum(_passed(case, c) for case in applicable)
         rates[c] = round(passed / len(applicable), 4) if applicable else None
 
-    latencies = [c.latency_ms for c in cases if c.latency_ms is not None]
+    # cached calls are near-instant disk reads; excluding them gives true api latency.
+    # null when every non-errored case was cached (or when there are no non-errored cases).
+    latencies = [c.latency_ms for c in cases if c.latency_ms is not None and not c.cached]
     n_errors = sum(c.error is not None for c in cases)
     return Stats(
         n_cases=len(cases),
