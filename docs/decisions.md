@@ -202,3 +202,16 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Why:** declarative React API, built-in responsive container and tooltips; split into its
   own chunk so app code stays small.
 - **Rejected:** hand-rolled SVG (more code for axes/tooltips); heavier libs (echarts, plotly).
+
+### Native `<dialog>` for the case detail drawer
+- **Why:** focus trap, Esc to close and backdrop click come for free; no JS needed to manage
+  focus or block scroll.
+- **Rejected:** custom `div` with `aria-modal` and manual focus management (more code, more
+  edge cases).
+
+### `useAsync` custom hook; no data-fetching library
+- **Why:** the dashboard fetches at most two JSON files per view (index + run); 15 lines cover
+  the full lifecycle (key-based cancellation of stale responses, loading/error/ok states)
+  without an extra dependency.
+- **Rejected:** SWR / React Query (heavy for read-only static files with no cache invalidation
+  or mutation needs).
