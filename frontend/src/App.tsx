@@ -3,10 +3,12 @@ import { Empty, ErrorState, Loading } from './components/States'
 import { loadIndex, useAsync } from './lib/data'
 import { href, useRoute, type View } from './lib/route'
 import { Cases } from './views/Cases'
+import { Chat } from './views/Chat'
 import { Compare } from './views/Compare'
 import { Overview } from './views/Overview'
 
 const NAV: { view: View; label: string }[] = [
+  { view: 'chat', label: 'Chat' },
   { view: 'overview', label: 'Visão geral' },
   { view: 'compare', label: 'Comparar' },
   { view: 'cases', label: 'Casos' },
@@ -86,6 +88,7 @@ export default function App() {
             </p>
           </Empty>
         )}
+        {route.view === 'chat' && <Chat />}
         {index.status === 'ok' && index.data.runs.length > 0 && (
           <>
             {route.view === 'overview' && <Overview runs={index.data.runs} />}

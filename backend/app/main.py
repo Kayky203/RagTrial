@@ -1,25 +1,189 @@
 """http api. run: uv run uvicorn app.main:app --reload"""
 
-from fastapi import FastAPI, HTTPException
+import os
+import threading
+import time
+from collections import deque
+from datetime import UTC, datetime, timedelta
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from google.genai import errors
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app import rag
+from app.config import Settings, get_settings
 from app.llm import QuotaExhausted
+
+# cors origins are read at import time so the middleware is in place before any request.
+# using os.getenv directly avoids requiring all required settings in tests.
+_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 
 app = FastAPI(title="project_evals")
 
+if _origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+
+
+# --- rate limiting ---
+
+
+class _IpLimiter:
+    """sliding-window per-IP rate limiter."""
+
+    def __init__(self) -> None:
+        self._windows: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def check(self, ip: str, rpm: int) -> int | None:
+        """returns None if allowed; seconds to wait if limited."""
+        if rpm <= 0:
+            return None
+        now = time.monotonic()
+        with self._lock:
+            dq = self._windows.setdefault(ip, deque())
+            while dq and now - dq[0] >= 60:
+                dq.popleft()
+            if len(dq) >= rpm:
+                return max(1, int(60 - (now - dq[0])) + 1)
+            dq.append(now)
+            return None
+
+    def reset(self) -> None:
+        with self._lock:
+            self._windows.clear()
+
+
+class _DailyCap:
+    """global daily request cap, resets at UTC midnight."""
+
+    def __init__(self) -> None:
+        self._count = 0
+        self._day = ""
+        self._lock = threading.Lock()
+
+    def check(self, cap: int) -> bool:
+        """returns True if request is allowed; increments counter if so."""
+        if cap <= 0:
+            return True
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        with self._lock:
+            if self._day != today:
+                self._day, self._count = today, 0
+            if self._count >= cap:
+                return False
+            self._count += 1
+            return True
+
+    def reset(self) -> None:
+        with self._lock:
+            self._count = 0
+            self._day = ""
+
+
+_ip_limiter = _IpLimiter()
+_daily_cap = _DailyCap()
+
+
+def _until_midnight() -> int:
+    now = datetime.now(UTC)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return max(1, int((midnight - now).total_seconds()))
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+# --- schemas ---
+
 
 class ChatRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=2000)
+    question: str = Field(max_length=500)
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def _strip(cls, v: object) -> object:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("question")
+    @classmethod
+    def _nonempty(cls, v: str) -> str:
+        if not v:
+            raise ValueError("pergunta não pode ser vazia")
+        return v
 
 
-@app.post("/chat", response_model=rag.RagResult)
-def chat(req: ChatRequest) -> rag.RagResult:
+class ContextItem(BaseModel):
+    text: str
+    score: float
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    contexts: list[ContextItem]
+    answer_model: str
+    latency_ms: float
+
+
+# --- endpoints ---
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/chat", response_model=ChatResponse)
+def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)):  # noqa: B008
     # sync def: fastapi runs it in a threadpool, llm calls are blocking
+
+    ip = _client_ip(request)
+    if (wait := _ip_limiter.check(ip, s.chat_rpm)) is not None:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(wait)},
+            content={"error": "muitas requisições", "retry_after": wait},
+        )
+
+    if not _daily_cap.check(s.chat_daily_cap):
+        secs = _until_midnight()
+        return JSONResponse(
+            status_code=503,
+            headers={"Retry-After": str(secs)},
+            content={"error": "serviço temporariamente indisponível", "retry_after": secs},
+        )
+
+    t0 = time.perf_counter()
     try:
-        return rag.answer(req.question.strip())
-    except QuotaExhausted as e:
-        raise HTTPException(status_code=429, detail="cota diária do modelo esgotada") from e
+        result = rag.answer(req.question)
+    except QuotaExhausted:
+        secs = _until_midnight()
+        return JSONResponse(
+            status_code=503,
+            headers={"Retry-After": str(secs)},
+            content={"error": "serviço temporariamente indisponível", "retry_after": secs},
+        )
     except errors.APIError as e:
-        raise HTTPException(status_code=502, detail=f"erro no modelo: {e.code}") from e
+        if e.code == 429 or e.code >= 500:
+            return JSONResponse(
+                status_code=503,
+                content={"error": "serviço temporariamente indisponível", "retry_after": 60},
+            )
+        # unexpected 4xx (not 429): map to 502, never forward error details
+        return JSONResponse(status_code=502, content={"error": "erro no modelo"})
+
+    latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+    return ChatResponse(
+        answer=result.answer,
+        contexts=[ContextItem(text=c.text, score=c.score) for c in result.contexts],
+        answer_model=s.answer_model,
+        latency_ms=latency_ms,
+    )

@@ -68,7 +68,7 @@ def run_case(
         # exclude rate-limiter / backoff sleep: latency = time actually spent working
         elapsed = (clock() - t0) - (waited() - w0)
         latency = round(max(elapsed, 0.0) * 1000, 1)
-        answer, contexts = res.answer, list(res.contexts)
+        answer, contexts = res.answer, [c.text for c in res.contexts]
 
         missing = missing_terms(answer, dc.must_include)
         if missing:

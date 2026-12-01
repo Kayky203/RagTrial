@@ -6,7 +6,7 @@ import pytest
 
 from app import rag
 from app.llm import LLM, QuotaExhausted
-from app.rag import RagResult
+from app.rag import ContextItem, RagResult
 from app.schemas import Judge, Run, RunConfig, RunIndex
 from evals import run as run_mod
 from evals.dataset import DatasetCase
@@ -38,7 +38,8 @@ def dc(id="f1", category="fact", must_include=()):
 def fake_answer(question):
     if "boom" in question:
         raise RuntimeError("rag down")
-    return RagResult(answer=f"answer to {question}, in 2021", contexts=["ctx"])
+    ctx = [ContextItem(text="ctx", score=0.9)]
+    return RagResult(answer=f"answer to {question}, in 2021", contexts=ctx)
 
 
 class FakeJudge:
@@ -241,7 +242,7 @@ def test_resume_only_touches_errored(env):
 
     def fixed_answer(q):
         asked.append(q)
-        return RagResult(answer="recovered 2021", contexts=["ctx"])
+        return RagResult(answer="recovered 2021", contexts=[ContextItem(text="ctx", score=0.9)])
 
     run = resume(
         "r",
@@ -437,7 +438,7 @@ def test_effective_config_drives_rag(env, monkeypatch):
 
     def fake_rag_answer(question, **kw):
         seen.append(kw)
-        return RagResult(answer="a 2021", contexts=["c"])
+        return RagResult(answer="a 2021", contexts=[ContextItem(text="c", score=0.8)])
 
     monkeypatch.setattr(rag, "answer", fake_rag_answer)
     ds, sources, results = env
