@@ -15,6 +15,7 @@ _TEST_SETTINGS = dict(
     embed_model="test-embed",
     chat_rpm=100,  # effectively unlimited
     chat_daily_cap=0,  # disabled
+    cors_origins=[],  # disabled; CORS tests set this explicitly
 )
 
 
@@ -22,9 +23,14 @@ _TEST_SETTINGS = dict(
 def _reset_limiters():
     main._ip_limiter.reset()
     main._daily_cap.reset()
+    # reset middleware so CORS tests start clean and don't bleed into each other
+    main.app.user_middleware.clear()
+    main.app.middleware_stack = None
     yield
     main._ip_limiter.reset()
     main._daily_cap.reset()
+    main.app.user_middleware.clear()
+    main.app.middleware_stack = None
 
 
 @pytest.fixture
@@ -177,3 +183,88 @@ def test_settings_reject_empty_model_names():
             judge_model="j",
             embed_model="e",
         )
+
+
+# --- cors settings parsing ---
+
+
+def test_settings_cors_from_env_file(tmp_path):
+    # verifies that pydantic-settings reads CORS_ORIGINS from .env (not os.getenv)
+    env = tmp_path / ".env"
+    env.write_text(
+        "GEMINI_API_KEY=k\nANSWER_MODEL=a\nJUDGE_MODEL=j\nEMBED_MODEL=e\n"
+        "CORS_ORIGINS=https://example.com,https://www.example.com\n"
+    )
+    s = Settings(_env_file=str(env))
+    assert s.cors_origins == ["https://example.com", "https://www.example.com"]
+
+
+def test_settings_cors_json_list_from_env_file(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text(
+        "GEMINI_API_KEY=k\nANSWER_MODEL=a\nJUDGE_MODEL=j\nEMBED_MODEL=e\n"
+        'CORS_ORIGINS=["https://a.example","https://b.example"]\n'
+    )
+    s = Settings(_env_file=str(env))
+    assert s.cors_origins == ["https://a.example", "https://b.example"]
+
+
+def test_settings_cors_empty_string_gives_empty_list():
+    s = Settings(**{**_TEST_SETTINGS, "cors_origins": ""})
+    assert s.cors_origins == []
+
+
+def test_settings_cors_dev_defaults():
+    # when cors_origins is absent, Field default kicks in -> dev origins
+    env_fields = {k: v for k, v in _TEST_SETTINGS.items() if k != "cors_origins"}
+    s = Settings(**env_fields)
+    assert "localhost:5173" in s.cors_origins[0]
+
+
+# --- cors middleware ---
+
+
+def _add_cors(origins: list[str]) -> None:
+    """add CORSMiddleware directly (middleware_stack is None after _reset_limiters)."""
+    from fastapi.middleware.cors import CORSMiddleware
+
+    main.app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+
+
+def test_cors_allowed_origin():
+    _add_cors(["http://allowed.example"])
+    c = TestClient(main.app)
+    r = c.get("/health", headers={"Origin": "http://allowed.example"})
+    assert r.headers.get("access-control-allow-origin") == "http://allowed.example"
+
+
+def test_cors_disallowed_origin():
+    _add_cors(["http://allowed.example"])
+    c = TestClient(main.app)
+    r = c.get("/health", headers={"Origin": "http://nope.example"})
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_cors_preflight():
+    _add_cors(["http://allowed.example"])
+    c = TestClient(main.app)
+    r = c.options(
+        "/health",
+        headers={
+            "Origin": "http://allowed.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert r.headers.get("access-control-allow-origin") == "http://allowed.example"
+
+
+def test_cors_no_origins_configured():
+    # _reset_limiters cleared user_middleware -> no CORS middleware -> no header
+    c = TestClient(main.app)
+    r = c.get("/health", headers={"Origin": "http://anywhere.example"})
+    assert "access-control-allow-origin" not in r.headers

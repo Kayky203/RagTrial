@@ -228,12 +228,23 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejected:** forwarding `e.message` from `APIError` (leaks internal details); using 502
   for quota exhaustion (502 means gateway error, not quota; 503 is correct for "try again later").
 
-### CORS origins from `CORS_ORIGINS` env, read with `os.getenv` at import time
-- **Why:** middleware must be added before the first request; `get_settings()` requires all
-  required fields (API key, model names) which are absent in tests. Reading CORS directly from
-  `os.getenv` avoids that validation and keeps `CORS_ORIGINS` optional.
-- **Rejected:** reading CORS through pydantic-settings (breaks tests that don't set all env
-  vars); a startup event / lifespan (adds complexity for one env var).
+### CORS origins via `get_cors_origins_at_startup()` (pydantic-settings, no `os.getenv`)
+- **Why (bug fixed):** the original `os.getenv("CORS_ORIGINS")` read the OS environment only;
+  pydantic-settings loads `.env` into model fields but does NOT inject them into `os.environ`,
+  so a value set only in `.env` was silently ignored and origins were always empty.
+  Fix: `get_cors_origins_at_startup()` uses a minimal `BaseSettings` subclass (no required
+  fields) to read `CORS_ORIGINS` from env / `.env`. `Settings` also exposes `cors_origins` as a
+  property (via `cors_origins_raw: str` with `validation_alias="cors_origins"`) so the same
+  parsing logic is reachable from the full settings object.
+  `cors_origins_raw` is `str` (not `list[str]`) to prevent pydantic-settings from attempting
+  JSON-parsing on comma-separated values, which raises `SettingsError`.
+  Middleware is added at import time (before the first ASGI call); Starlette 1.10 raises
+  `RuntimeError` if `add_middleware` is called inside a lifespan (the middleware stack is built
+  when the lifespan event fires, before user code runs).
+  Dev defaults (`localhost:5173`) apply when `CORS_ORIGINS` is absent.
+- **Rejected:** `os.getenv` (doesn't read `.env`); lifespan-based `add_middleware` (breaks in
+  Starlette 1.10 — stack is built before lifespan user code runs); `list[str]` field type
+  (pydantic-settings JSON-parses it and fails on comma-separated strings).
 
 ### Chat view demo mode: health-check `/health`, serve from `demo-chat.json` if unavailable
 - **Why:** the dashboard is a static page deployable to GitHub Pages with no server; without
