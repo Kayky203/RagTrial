@@ -25,9 +25,14 @@ NO_ANSWER = "Não sei: essa informação não está nos documentos sobre o Kayky
 BULLET = re.compile(r"^\s*([-*•]|\d+[.)])\s")
 
 
+class ContextItem(BaseModel):
+    text: str
+    score: float
+
+
 class RagResult(BaseModel):
     answer: str
-    contexts: list[str]
+    contexts: list[ContextItem]
 
 
 def is_header(line: str) -> bool:
@@ -213,12 +218,16 @@ def answer(
 ) -> RagResult:
     if index is None:
         index = get_index(chunk_strategy, chunk_size)
-    chunks = [c for c, _ in retrieve(question, index, top_k, embed)]
-    if not chunks:
+    chunks_scored = retrieve(question, index, top_k, embed)
+    if not chunks_scored:
         return RagResult(answer=NO_ANSWER, contexts=[])  # nothing indexed, skip the llm
 
+    chunks = [c for c, _ in chunks_scored]
     generate = generate or llm.generate
     text = generate(
         build_prompt(question, chunks), system=system_prompt(prompt_version), temperature=0.0
     )
-    return RagResult(answer=text.strip() or NO_ANSWER, contexts=[c.text for c in chunks])
+    return RagResult(
+        answer=text.strip() or NO_ANSWER,
+        contexts=[ContextItem(text=c.text, score=round(score, 4)) for c, score in chunks_scored],
+    )

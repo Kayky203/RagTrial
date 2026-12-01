@@ -203,7 +203,47 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   own chunk so app code stays small.
 - **Rejected:** hand-rolled SVG (more code for axes/tooltips); heavier libs (echarts, plotly).
 
-### Native `<dialog>` for the case detail drawer
+## Public chat UI
+
+### Response schema adds `contexts[{text, score}]`, `answer_model`, `latency_ms`
+- **Why:** the UI shows which chunks were retrieved (and how relevant), which model answered,
+  and how fast — without those fields the client can't distinguish a demo answer from a live one
+  or surface retrieval quality. `ContextItem` replaces `str` in `RagResult.contexts`; the eval
+  runner was updated to extract `.text` from each item so `Case.contexts: list[str]` is unchanged.
+- **Rejected:** a separate `/chat/details` endpoint (another round-trip); keeping contexts as
+  strings (the score is cheap to pass and needed by the UI to show confidence).
+
+### Per-IP sliding-window rate limit + global daily cap (in-memory)
+- **Why:** protects the free-tier Gemini quota from one client burning it; in-memory is enough
+  for a single-process deploy, no Redis needed. Per-IP limit returns 429 + `Retry-After`; daily
+  cap and upstream quota exhaustion return 503 + `Retry-After` (service unavailable, not the
+  client's fault). Both counters reset automatically (IP window: 60 s; cap: UTC midnight).
+- **Rejected:** a middleware (harder to unit-test with `Depends`-based settings override);
+  Redis (overkill for a single process, adds a dependency).
+
+### Upstream 429 / 5xx mapped to 503 `{error, retry_after}`; never forward raw API errors
+- **Why:** Gemini error messages can contain quota IDs, project names, or other internal
+  details. 503 "service temporarily unavailable" is accurate and leaks nothing. The 429 path
+  (per-IP) stays 429 to let clients distinguish "you are too fast" from "backend is down".
+- **Rejected:** forwarding `e.message` from `APIError` (leaks internal details); using 502
+  for quota exhaustion (502 means gateway error, not quota; 503 is correct for "try again later").
+
+### CORS origins from `CORS_ORIGINS` env, read with `os.getenv` at import time
+- **Why:** middleware must be added before the first request; `get_settings()` requires all
+  required fields (API key, model names) which are absent in tests. Reading CORS directly from
+  `os.getenv` avoids that validation and keeps `CORS_ORIGINS` optional.
+- **Rejected:** reading CORS through pydantic-settings (breaks tests that don't set all env
+  vars); a startup event / lifespan (adds complexity for one env var).
+
+### Chat view demo mode: health-check `/health`, serve from `demo-chat.json` if unavailable
+- **Why:** the dashboard is a static page deployable to GitHub Pages with no server; without
+  demo mode it would show a blank chat with an error. `sync-data` generates `demo-chat.json`
+  from the latest eval run so the demo answers are real pipeline outputs, not invented text.
+  The UI shows a "modo demo" banner so the user knows they are not hitting the live model.
+- **Rejected:** hard-coding a sample Q&A (invented content, not representative);
+  disabling the chat tab when no server is configured (unhelpful for a portfolio site).
+
+### `<dialog>` native element for the case detail drawer
 - **Why:** focus trap, Esc to close and backdrop click come for free; no JS needed to manage
   focus or block scroll.
 - **Rejected:** custom `div` with `aria-modal` and manual focus management (more code, more

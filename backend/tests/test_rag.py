@@ -205,9 +205,9 @@ def test_answer_returns_contexts_in_rank_order(index):
     gen = FakeGenerate("Ele usa React.")
     res = rag.answer("react?", index=index, top_k=2, embed=fake_embed, generate=gen)
     assert res.answer == "Ele usa React."
-    assert res.contexts[0].startswith("FRONT")
+    assert res.contexts[0].text.startswith("FRONT")
     assert len(res.contexts) == 2
-    assert all(c in [ch.text for ch in index.chunks] for c in res.contexts)
+    assert all(c.text in [ch.text for ch in index.chunks] for c in res.contexts)
 
 
 def test_answer_prompt_and_params(index):
