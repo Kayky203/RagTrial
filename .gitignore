@@ -16,10 +16,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# eval outputs (keep folder)
-evals/results/*
-!evals/results/.gitkeep
-!evals/results/sample.json
+# eval results are versioned (evidence + dashboard data source)
 
 # llm disk cache
 .cache/

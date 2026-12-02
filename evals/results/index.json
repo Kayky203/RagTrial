@@ -1,0 +1,319 @@
+{
+  "runs": [
+    {
+      "id": "run-005",
+      "timestamp": "2026-12-02T00:17:20.110291Z",
+      "config": {
+        "answer_model": "gemini-3.1-flash-lite",
+        "judge_model": "gemini-3.5-flash-lite",
+        "prompt_version": "answer_v2",
+        "judge_prompt_version": "judge_v1",
+        "chunk_strategy": "section",
+        "chunk_size": 500,
+        "top_k": 8
+      },
+      "summary": {
+        "n_cases": 26,
+        "n_errors": 0,
+        "n_judged": 26,
+        "pass_rate": {
+          "correctness": 1.0,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": null,
+        "by_category": {
+          "fact": {
+            "n_cases": 10,
+            "n_errors": 0,
+            "n_judged": 10,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "synthesis": {
+            "n_cases": 11,
+            "n_errors": 0,
+            "n_judged": 11,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "no_answer": {
+            "n_cases": 5,
+            "n_errors": 0,
+            "n_judged": 5,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": 1.0
+            },
+            "avg_latency_ms": null
+          }
+        }
+      }
+    },
+    {
+      "id": "run-004",
+      "timestamp": "2026-12-02T00:17:19.611592Z",
+      "config": {
+        "answer_model": "gemini-3.1-flash-lite",
+        "judge_model": "gemini-3.5-flash-lite",
+        "prompt_version": "answer_v1",
+        "judge_prompt_version": "judge_v1",
+        "chunk_strategy": "section",
+        "chunk_size": 500,
+        "top_k": 8
+      },
+      "summary": {
+        "n_cases": 26,
+        "n_errors": 0,
+        "n_judged": 26,
+        "pass_rate": {
+          "correctness": 0.9615,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": null,
+        "by_category": {
+          "fact": {
+            "n_cases": 10,
+            "n_errors": 0,
+            "n_judged": 10,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "synthesis": {
+            "n_cases": 11,
+            "n_errors": 0,
+            "n_judged": 11,
+            "pass_rate": {
+              "correctness": 0.9091,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "no_answer": {
+            "n_cases": 5,
+            "n_errors": 0,
+            "n_judged": 5,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": 1.0
+            },
+            "avg_latency_ms": null
+          }
+        }
+      }
+    },
+    {
+      "id": "run-003",
+      "timestamp": "2026-12-02T00:16:16.893709Z",
+      "config": {
+        "answer_model": "gemini-3.1-flash-lite",
+        "judge_model": "gemini-3.5-flash-lite",
+        "prompt_version": "answer_v1",
+        "judge_prompt_version": "judge_v1",
+        "chunk_strategy": "section",
+        "chunk_size": 500,
+        "top_k": 6
+      },
+      "summary": {
+        "n_cases": 26,
+        "n_errors": 0,
+        "n_judged": 26,
+        "pass_rate": {
+          "correctness": 0.9615,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": null,
+        "by_category": {
+          "fact": {
+            "n_cases": 10,
+            "n_errors": 0,
+            "n_judged": 10,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "synthesis": {
+            "n_cases": 11,
+            "n_errors": 0,
+            "n_judged": 11,
+            "pass_rate": {
+              "correctness": 0.9091,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "no_answer": {
+            "n_cases": 5,
+            "n_errors": 0,
+            "n_judged": 5,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": 1.0
+            },
+            "avg_latency_ms": null
+          }
+        }
+      }
+    },
+    {
+      "id": "run-002",
+      "timestamp": "2026-12-02T00:16:16.410977Z",
+      "config": {
+        "answer_model": "gemini-3.1-flash-lite",
+        "judge_model": "gemini-3.5-flash-lite",
+        "prompt_version": "answer_v1",
+        "judge_prompt_version": "judge_v1",
+        "chunk_strategy": "section",
+        "chunk_size": 500,
+        "top_k": 6
+      },
+      "summary": {
+        "n_cases": 26,
+        "n_errors": 0,
+        "n_judged": 26,
+        "pass_rate": {
+          "correctness": 0.9615,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": null,
+        "by_category": {
+          "fact": {
+            "n_cases": 10,
+            "n_errors": 0,
+            "n_judged": 10,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "synthesis": {
+            "n_cases": 11,
+            "n_errors": 0,
+            "n_judged": 11,
+            "pass_rate": {
+              "correctness": 0.9091,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "no_answer": {
+            "n_cases": 5,
+            "n_errors": 0,
+            "n_judged": 5,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": 1.0
+            },
+            "avg_latency_ms": null
+          }
+        }
+      }
+    },
+    {
+      "id": "run-001",
+      "timestamp": "2026-12-02T00:16:14.948074Z",
+      "config": {
+        "answer_model": "gemini-3.1-flash-lite",
+        "judge_model": "gemini-3.5-flash-lite",
+        "prompt_version": "answer_v1",
+        "judge_prompt_version": "judge_v1",
+        "chunk_strategy": "section",
+        "chunk_size": 500,
+        "top_k": 4
+      },
+      "summary": {
+        "n_cases": 26,
+        "n_errors": 0,
+        "n_judged": 26,
+        "pass_rate": {
+          "correctness": 0.8846,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": 898.3,
+        "by_category": {
+          "fact": {
+            "n_cases": 10,
+            "n_errors": 0,
+            "n_judged": 10,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": null
+          },
+          "synthesis": {
+            "n_cases": 11,
+            "n_errors": 0,
+            "n_judged": 11,
+            "pass_rate": {
+              "correctness": 0.7273,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": 898.3
+          },
+          "no_answer": {
+            "n_cases": 5,
+            "n_errors": 0,
+            "n_judged": 5,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": 1.0
+            },
+            "avg_latency_ms": null
+          }
+        }
+      }
+    }
+  ]
+}

@@ -285,6 +285,19 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejected:** disabling the whole cache for latency runs (wastes quota); a separate latency
   metric alongside a cached-inclusive one (more schema fields with limited benefit).
 
+### Resultados de evals versionados no repositório
+- **Decisão:** `evals/results/*.json` (index, runs, sample) são rastreados pelo git.
+  `.gitignore` não ignora mais esse diretório.
+- **Por quê:** os arquivos de resultado são a evidência primária do projeto (qual modelo, qual
+  prompt, qual top_k gerou qual taxa de acerto) e a fonte de dados do dashboard estático.
+  Sem versionamento, um resultado antigo se perde ao reexecutar; o histórico de runs fica fora
+  do repositório e qualquer pessoa que clone o projeto não consegue abrir o dashboard.
+  Os arquivos são pequenos (JSON de texto, dezenas de KB), não contêm segredos e mudam
+  raramente — o custo de rastreá-los é irrisório.
+- **Rejeitado:** manter os resultados fora do git e copiá-los manualmente (dificulta reprodução
+  e colaboração); usar um artefato externo como DVC ou S3 (dependência extra desnecessária para
+  o tamanho do projeto).
+
 ### Desacordo do juiz em s05 — expected corrigido; calibração humana necessária
 - **Decisão:** o campo `expected` de s05 ("O que ele fez com busca semântica?") foi alterado de
   "Na Click Jobs, implementou busca semântica com embeddings na plataforma de recrutamento." para
