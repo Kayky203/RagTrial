@@ -285,6 +285,19 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejected:** disabling the whole cache for latency runs (wastes quota); a separate latency
   metric alongside a cached-inclusive one (more schema fields with limited benefit).
 
+### `answer_v2.md`: regra extra para perguntas de resumo/visão geral
+- **Decision:** `answer_v2.md` herda todas as regras de `answer_v1.md` e acrescenta: para
+  perguntas de resumo ou visão geral, citar todos os empregadores, projetos e clientes presentes
+  no contexto sem omitir nenhum.
+- **Why:** nos casos de categoria `synthesis` ("liste empresas", "resuma a experiência"), o modelo
+  às vezes omite itens ao resumir. Uma regra explícita na versão v2 do prompt corrige isso sem
+  alterar o comportamento das perguntas factuais (v1 permanece o default).
+  A versão do prompt é registrada em `RunConfig.prompt_version`, então runs com v1 e v2 são
+  comparáveis via `evals/compare.py`.
+- **Rejected:** editar `answer_v1.md` (quebraria o princípio de não editar versões existentes;
+  invalidaria comparações com runs anteriores); prompt separado por categoria (mais complexo,
+  exige lógica de seleção no runner).
+
 ### `useAsync` custom hook; no data-fetching library
 - **Why:** the dashboard fetches at most two JSON files per view (index + run); 15 lines cover
   the full lifecycle (key-based cancellation of stale responses, loading/error/ok states)
