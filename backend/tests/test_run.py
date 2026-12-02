@@ -433,6 +433,17 @@ def test_bad_overrides_rejected(env, overrides, match):
         go(env, overrides=overrides)
 
 
+def test_answer_v2_prompt_loads_and_version_recorded(env):
+    """answer_v2.md exists and --prompt-version answer_v2 is stored in the run config."""
+    from app.rag import PROMPTS_DIR
+
+    assert (PROMPTS_DIR / "answer_v2.md").exists(), "answer_v2.md must exist"
+    run = go(env, overrides={"prompt_version": "answer_v2"})
+    assert run.config.prompt_version == "answer_v2"
+    saved = Run.model_validate_json((env[2] / "t1.json").read_text())
+    assert saved.config.prompt_version == "answer_v2"
+
+
 def test_effective_config_drives_rag(env, monkeypatch):
     seen = []
 
