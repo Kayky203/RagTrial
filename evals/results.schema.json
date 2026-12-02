@@ -34,7 +34,17 @@
         "must_include_missing": {
           "default": [],
           "items": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
           },
           "title": "Must Include Missing",
           "type": "array"
@@ -267,6 +277,11 @@
           "default": "",
           "title": "Corpus Hash",
           "type": "string"
+        },
+        "dataset_version": {
+          "default": "",
+          "title": "Dataset Version",
+          "type": "string"
         }
       },
       "required": [
@@ -277,7 +292,8 @@
         "chunk_strategy",
         "chunk_size",
         "top_k",
-        "corpus_hash"
+        "corpus_hash",
+        "dataset_version"
       ],
       "title": "RunConfig",
       "type": "object"

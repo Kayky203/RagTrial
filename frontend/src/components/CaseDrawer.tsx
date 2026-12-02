@@ -66,12 +66,15 @@ export function CaseDrawer({ c, onClose }: { c: Case | null; onClose: () => void
               {c.must_include_missing.length > 0 && (
                 <p>
                   Termos obrigatórios ausentes:{' '}
-                  {c.must_include_missing.map((t, i) => (
-                    <span key={t}>
-                      {i > 0 && ', '}
-                      <code>{t}</code>
-                    </span>
-                  ))}
+                  {c.must_include_missing.map((t, i) => {
+                    const label = Array.isArray(t) ? '[' + t.join(' | ') + ']' : t
+                    return (
+                      <span key={label}>
+                        {i > 0 && ', '}
+                        <code>{label}</code>
+                      </span>
+                    )
+                  })}
                 </p>
               )}
               {c.judge && <p className="prose">{c.judge.reason}</p>}

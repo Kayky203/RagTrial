@@ -382,3 +382,19 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   para leitores externos (recrutadores), sem mudar o comportamento das perguntas factuais simples.
 - **Rejeitado:** alterar `answer_v2.md` (quebraria a imutabilidade das versões e invalidaria comparações);
   pós-processamento da resposta no backend (adiciona latência e ponto de falha sem controle de qualidade).
+
+### `must_include` aceita alternativas (dataset v3)
+- **Decisão:** cada item de `must_include` pode ser uma string (backward-compatible) ou uma lista de
+  strings alternativas (qualquer-um-dos). Um item de lista passa se qualquer alternativa aparecer na
+  resposta (match case/accent-insensitivo). `normalize()` em `dataset.py` agora também remove acentos
+  via NFKD. `dataset_version: str = ""` adicionado a `RunConfig` (calculado como constante `"v3"` em
+  todos os novos runs; `""` em runs antigos). `schemas.py` atualizado: `must_include_missing:
+  list[str | list[str]]`. Regenerados: `results.schema.json`, `index.schema.json`, `frontend/src/types.ts`.
+  `CaseDrawer.tsx` atualizado para renderizar itens de lista como `[a | b]`.
+- **Por quê:** run-006 gerou regressão falsa no caso f06 porque o modelo respondeu "março de 2025" em
+  vez de "03/2025". O match literal exigia exatamente o formato do curriculo.md (numérico); formulações
+  escritas por extenso são igualmente corretas. A alternativa any-of preserva o rigor do teste sem
+  rejeitar respostas semanticamente corretas.
+- **Rejeitado:** remover must_include de f06 (perde verificação determinística para datas, que são fatos
+  críticos); ampliar o expected para incluir todas as variantes (redundante e frágil); match por regex
+  (mais poderoso do que necessário, dificulta leitura do dataset).

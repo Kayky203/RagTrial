@@ -9,7 +9,8 @@
     "chunk_strategy": "section",
     "chunk_size": 500,
     "top_k": 4,
-    "corpus_hash": ""
+    "corpus_hash": "",
+    "dataset_version": ""
   },
   "cases": [
     {

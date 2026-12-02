@@ -2,7 +2,15 @@ import json
 
 import pytest
 
-from evals.dataset import DATASET_PATH, DatasetError, load, missing_terms, validate
+from evals.dataset import (
+    DATASET_PATH,
+    DATASET_VERSION,
+    DatasetError,
+    load,
+    missing_terms,
+    normalize,
+    validate,
+)
 from evals.validate_dataset import main
 
 
@@ -69,7 +77,7 @@ def test_source_required_except_no_answer(tmp_path, sources):
 
 def test_must_include_must_be_in_expected(tmp_path, sources):
     _, errors = validate(write(tmp_path, good(must_include=["2021", "2019"])), sources)
-    assert errors == ["line 1: must_include term '2019' not in expected"]
+    assert errors == ["line 1: must_include '2019' not in expected"]
 
 
 def test_load_raises_on_errors(tmp_path, sources):
@@ -77,9 +85,108 @@ def test_load_raises_on_errors(tmp_path, sources):
         load(write(tmp_path, good(), good()), sources)
 
 
-def test_missing_terms_normalizes_case_and_whitespace():
+def test_missing_terms_str_backward_compat():
     assert missing_terms("Joined  ACME in\n2021", ["acme in 2021", "2019"]) == ["2019"]
     assert missing_terms("anything", []) == []
+
+
+def test_normalize_accent_insensitive():
+    assert normalize("março") == normalize("marco")
+    assert normalize("intermediário") == normalize("intermediario")
+    assert normalize("São Paulo") == normalize("Sao Paulo")
+
+
+def test_normalize_case_insensitive():
+    assert normalize("ACME") == normalize("acme")
+
+
+def test_missing_terms_anyof_passes_on_first_alternative():
+    result = missing_terms("the date is 03/2025", [["03/2025", "março de 2025", "mar/2025"]])
+    assert result == []
+
+
+def test_missing_terms_anyof_passes_on_second_alternative():
+    result = missing_terms("em março de 2025 ele", [["03/2025", "março de 2025", "mar/2025"]])
+    assert result == []
+
+
+def test_missing_terms_anyof_fails_when_none_found():
+    result = missing_terms("em 2025 ele começou", [["03/2025", "março de 2025", "mar/2025"]])
+    assert result == [["03/2025", "março de 2025", "mar/2025"]]
+
+
+def test_missing_terms_anyof_accent_insensitive():
+    # "marco de 2025" (no accent) should match the alternative "março de 2025"
+    result = missing_terms("em marco de 2025", [["03/2025", "março de 2025"]])
+    assert result == []
+
+
+def test_dataset_case_accepts_str_items():
+    case = {
+        "id": "x",
+        "category": "fact",
+        "question": "q",
+        "expected": "e",
+        "source": "cv.md",
+        "must_include": ["MySQL"],
+    }
+    from evals.dataset import DatasetCase
+
+    dc = DatasetCase.model_validate(case)
+    assert dc.must_include == ["MySQL"]
+
+
+def test_dataset_case_accepts_list_items():
+    case = {
+        "id": "x",
+        "category": "fact",
+        "question": "q",
+        "expected": "e",
+        "source": "cv.md",
+        "must_include": [["03/2025", "março de 2025"]],
+    }
+    from evals.dataset import DatasetCase
+
+    dc = DatasetCase.model_validate(case)
+    assert dc.must_include == [["03/2025", "março de 2025"]]
+
+
+def test_dataset_case_accepts_mixed_items():
+    case = {
+        "id": "x",
+        "category": "fact",
+        "question": "q",
+        "expected": "03/2025 click jobs",
+        "source": "cv.md",
+        "must_include": ["click jobs", ["03/2025", "março de 2025"]],
+    }
+    from evals.dataset import DatasetCase
+
+    dc = DatasetCase.model_validate(case)
+    assert len(dc.must_include) == 2
+    assert dc.must_include[0] == "click jobs"
+    assert dc.must_include[1] == ["03/2025", "março de 2025"]
+
+
+def test_validator_accepts_anyof_when_one_alternative_in_expected(tmp_path, sources):
+    # expected contains "03/2025" — one alternative matches; no error expected
+    row = good(
+        expected="joined in 03/2025 and left in 2026",
+        must_include=[["03/2025", "março de 2025"]],
+    )
+    _, errors = validate(write(tmp_path, row), sources)
+    assert errors == []
+
+
+def test_validator_rejects_anyof_when_no_alternative_in_expected(tmp_path, sources):
+    row = good(must_include=[["2019", "jan/2019"]])
+    _, errors = validate(write(tmp_path, row), sources)
+    assert len(errors) == 1
+    assert "[2019 | jan/2019]" in errors[0]
+
+
+def test_dataset_version_constant():
+    assert DATASET_VERSION == "v3"
 
 
 def test_cli_reports_counts_and_exit_code(tmp_path, sources, capsys):

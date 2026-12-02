@@ -30,6 +30,7 @@ class RunConfig(Strict):
     chunk_size: int = Field(gt=0)  # max chars per chunk
     top_k: int = Field(gt=0)
     corpus_hash: str = ""  # sha-256[:16] of sources + chunk strategy; "" = unknown (old runs)
+    dataset_version: str = ""  # dataset schema version; "" = unknown (old runs)
 
 
 class Judge(Strict):
@@ -48,7 +49,8 @@ class Case(Strict):
     expected: str
     answer: str = ""
     contexts: list[str] = []
-    must_include_missing: list[str] = []  # deterministic check, judge skipped if non-empty
+    # deterministic check; judge skipped if non-empty
+    must_include_missing: list[str | list[str]] = []
     judge: Judge | None = None  # null when the case errored
     latency_ms: float | None = Field(default=None, ge=0)  # null when rag errored
     cached: bool = False  # true when the answer was served from the llm disk cache

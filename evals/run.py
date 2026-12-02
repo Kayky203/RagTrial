@@ -33,6 +33,7 @@ from app.schemas import (
 )
 from evals.dataset import (
     DATASET_PATH,
+    DATASET_VERSION,
     SOURCES_DIR,
     DatasetCase,
     DatasetError,
@@ -74,13 +75,20 @@ def run_case(
 
         missing = missing_terms(answer, dc.must_include)
         if missing:
+
+            def _fmt(item):
+                return "[" + " | ".join(item) + "]" if isinstance(item, list) else item
+
             # cheap deterministic fail, skip the judge call
             verdict = Judge(
                 correctness=False,
                 faithfulness=None,
                 relevance=None,
                 refusal_ok=None,
-                reason=f"deterministic: answer missing required terms: {', '.join(missing)}",
+                reason=(
+                    "deterministic: answer missing required terms: "
+                    + ", ".join(_fmt(i) for i in missing)
+                ),
             )
         else:
             verdict = judge_fn(
@@ -346,10 +354,12 @@ def execute(
     if not NAME_RE.match(name) or name in RESERVED_NAMES:
         raise ValueError(f"invalid run name {name!r}")
     config = apply_overrides(config or default_config(), overrides)
-    if not config.corpus_hash:
-        config = config.model_copy(
-            update={"corpus_hash": rag.corpus_hash(sources_dir, config.chunk_strategy)}
-        )
+    config = config.model_copy(
+        update={
+            "corpus_hash": rag.corpus_hash(sources_dir, config.chunk_strategy),
+            "dataset_version": DATASET_VERSION,
+        }
+    )
     cases = select(load(dataset_path, sources_dir), category, limit)
     if not cases:
         raise ValueError("no cases selected")
@@ -379,12 +389,13 @@ def resume(
     old = Run.model_validate_json(path.read_text())
 
     # rag settings are replayed from the stored config; env-derived ones must still match
-    # corpus_hash is a derived/computed field: excluded from the env-change check
+    # corpus_hash and dataset_version are computed/versioned fields: excluded from env-change check
+    _RESUME_SKIP = {"corpus_hash", "dataset_version"}
     current = config or default_config()
     changed = [
         k
         for k, v in current.model_dump().items()
-        if k not in OVERRIDABLE and k != "corpus_hash" and getattr(old.config, k) != v
+        if k not in OVERRIDABLE and k not in _RESUME_SKIP and getattr(old.config, k) != v
     ]
     if changed:
         raise ValueError(
