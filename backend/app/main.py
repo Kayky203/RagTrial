@@ -169,7 +169,7 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
 
     t0 = time.perf_counter()
     try:
-        result = rag.answer(req.question)
+        result = rag.answer(req.question, top_k=s.rag_top_k, prompt_version=s.rag_prompt_version)
     except QuotaExhausted:
         secs = _until_midnight()
         return JSONResponse(
