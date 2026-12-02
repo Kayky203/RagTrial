@@ -110,6 +110,11 @@
           "exclusiveMinimum": 0,
           "title": "Top K",
           "type": "integer"
+        },
+        "corpus_hash": {
+          "default": "",
+          "title": "Corpus Hash",
+          "type": "string"
         }
       },
       "required": [
@@ -119,7 +124,8 @@
         "judge_prompt_version",
         "chunk_strategy",
         "chunk_size",
-        "top_k"
+        "top_k",
+        "corpus_hash"
       ],
       "title": "RunConfig",
       "type": "object"

@@ -29,6 +29,7 @@ class RunConfig(Strict):
     chunk_strategy: ChunkStrategy
     chunk_size: int = Field(gt=0)  # max chars per chunk
     top_k: int = Field(gt=0)
+    corpus_hash: str = ""  # sha-256[:16] of sources + chunk strategy; "" = unknown (old runs)
 
 
 class Judge(Strict):

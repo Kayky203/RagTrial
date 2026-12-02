@@ -1,5 +1,7 @@
 """rag pipeline: load sources -> chunk -> embed -> cosine top_k -> answer from context only."""
 
+import hashlib
+import json
 import math
 import re
 import threading
@@ -113,6 +115,46 @@ def chunk(text: str, strategy: ChunkStrategy = CHUNK_STRATEGY, size: int = CHUNK
     raise ValueError(f"unknown chunk strategy {strategy!r}")
 
 
+def chunk_by_heading(text: str) -> list[str]:
+    """one chunk per ## section; preamble and --- separators are dropped.
+
+    chunk text = "Projeto: <title>\\n<body>" where body is the full text under the heading.
+    """
+    chunks = []
+    title: str | None = None
+    body_lines: list[str] = []
+
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if title is not None:
+                body = "\n".join(body_lines).strip()
+                if body:
+                    chunks.append(f"Projeto: {title}\n{body}")
+            title = line[3:].strip()
+            body_lines = []
+        elif line.strip() == "---":
+            continue  # horizontal separator between sections, not content
+        elif title is not None:
+            body_lines.append(line)
+        # lines before the first ## are preamble: ignored
+
+    if title is not None:
+        body = "\n".join(body_lines).strip()
+        if body:
+            chunks.append(f"Projeto: {title}\n{body}")
+
+    return chunks
+
+
+def chunk_source(
+    text: str, strategy: ChunkStrategy = CHUNK_STRATEGY, size: int = CHUNK_SIZE
+) -> list[str]:
+    """dispatch: ## -structured sources use chunk_by_heading; others use chunk()."""
+    if any(line.startswith("## ") for line in text.splitlines()):
+        return chunk_by_heading(text)
+    return chunk(text, strategy, size)
+
+
 # --- index ---
 
 EmbedFn = Callable[[list[str]], list[list[float]]]
@@ -135,6 +177,17 @@ def load_sources(sources_dir: Path = SOURCES_DIR) -> list[tuple[str, str]]:
     return [(p.name, p.read_text()) for p in sorted(sources_dir.glob("*.md"))]
 
 
+def corpus_hash(sources_dir: Path = SOURCES_DIR, strategy: ChunkStrategy = CHUNK_STRATEGY) -> str:
+    """sha-256 of sorted source texts + chunk strategy; first 16 hex chars."""
+    sources = load_sources(sources_dir)
+    raw = json.dumps(
+        {"sources": dict(sorted(sources)), "strategy": strategy},
+        sort_keys=True,
+        ensure_ascii=False,
+    ).encode()
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
 def build_index(
     sources_dir: Path = SOURCES_DIR,
     strategy: ChunkStrategy = CHUNK_STRATEGY,
@@ -145,7 +198,7 @@ def build_index(
     chunks = [
         Chunk(text=c, source=name)
         for name, text in load_sources(sources_dir)
-        for c in chunk(text, strategy, size)
+        for c in chunk_source(text, strategy, size)
     ]
     vectors = embed([c.text for c in chunks]) if chunks else []
     return Index(chunks=chunks, vectors=vectors)

@@ -27,6 +27,7 @@ const CONFIG: RunConfig = {
   chunk_strategy: 'section',
   chunk_size: 500,
   top_k: 4,
+  corpus_hash: '',
 }
 
 const J = (c = true, f: boolean | null = true, r: boolean | null = true, refusal: boolean | null = null): Judge => ({
@@ -48,6 +49,7 @@ function mk(id: string, judge: Judge | null, category: Category = 'fact', error:
     must_include_missing: [],
     judge,
     latency_ms: latency,
+    cached: false,
     error,
   }
 }

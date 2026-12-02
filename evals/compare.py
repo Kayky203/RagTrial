@@ -111,6 +111,10 @@ def format_comparison(cmp: Comparison) -> str:
     a, b = cmp.a, cmp.b
     out = [f"{a.id} -> {b.id}"]
 
+    ha, hb = a.config.corpus_hash, b.config.corpus_hash
+    if ha and hb and ha != hb:
+        out.append("\nwarn: corpus changed between runs (sources or chunk strategy differ)")
+
     if cmp.config_diff:
         out.append("\nconfig:")
         out += [f"  {k}: {va} -> {vb}" for k, (va, vb) in cmp.config_diff.items()]
