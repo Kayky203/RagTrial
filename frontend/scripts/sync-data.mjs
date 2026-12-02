@@ -29,7 +29,8 @@ console.log(`copied ${files.length} file(s) to public/data: ${files.join(', ')}`
 // generate demo-chat.json from the latest run (question, answer, contexts as scored items)
 const index = JSON.parse(readFileSync(`${dst}index.json`, 'utf8'))
 if (index.runs.length > 0) {
-  const latestId = index.runs[0].id // newest first
+  const numId = (id) => { const m = id.match(/(\d+)$/); return m ? parseInt(m[1], 10) : 0 }
+  const latestId = index.runs.reduce((best, r) => numId(r.id) > numId(best.id) ? r : best).id
   const run = JSON.parse(readFileSync(`${dst}${latestId}.json`, 'utf8'))
   const demoCases = run.cases
     .filter((c) => c.answer)
