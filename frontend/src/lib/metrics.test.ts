@@ -28,6 +28,7 @@ const CONFIG: RunConfig = {
   chunk_size: 500,
   top_k: 4,
   corpus_hash: '',
+  dataset_version: '',
 }
 
 const J = (c = true, f: boolean | null = true, r: boolean | null = true, refusal: boolean | null = null): Judge => ({

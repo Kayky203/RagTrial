@@ -1,5 +1,6 @@
 """eval dataset schema (one DatasetCase per line of dataset.jsonl) + validation."""
 
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Annotated
@@ -11,6 +12,11 @@ from app.schemas import Category
 ROOT = Path(__file__).resolve().parents[1]
 DATASET_PATH = ROOT / "evals" / "dataset.jsonl"
 SOURCES_DIR = ROOT / "backend" / "data" / "sources"
+DATASET_VERSION = "v3"
+
+# a must_include item is either a plain string or a list of alternatives (any-of)
+_MustIncludeStr = Annotated[str, Field(min_length=1)]
+MustIncludeItem = _MustIncludeStr | Annotated[list[_MustIncludeStr], Field(min_length=1)]
 
 
 class DatasetCase(BaseModel):
@@ -21,8 +27,9 @@ class DatasetCase(BaseModel):
     question: str = Field(min_length=1)
     expected: str = Field(min_length=1)
     source: str | None = None  # file name in backend/data/sources/, none for no_answer
-    # key facts/dates the answer must contain; checked before the judge
-    must_include: list[Annotated[str, Field(min_length=1)]] = []
+    # key facts/dates the answer must contain; checked before the judge.
+    # each item is a string (literal) or a list of alternatives (any-of).
+    must_include: list[MustIncludeItem] = []
 
     @model_validator(mode="after")
     def _source_required(self):
@@ -36,13 +43,27 @@ class DatasetError(Exception):
 
 
 def normalize(text: str) -> str:
-    return " ".join(text.lower().split())
+    """lowercase, strip accents (NFKD), collapse whitespace."""
+    nfkd = unicodedata.normalize("NFKD", text.lower())
+    return " ".join("".join(c for c in nfkd if not unicodedata.combining(c)).split())
 
 
-def missing_terms(text: str, terms: list[str]) -> list[str]:
-    """terms not found in text (case-insensitive, whitespace-normalized substring)."""
+def missing_terms(text: str, terms: list[MustIncludeItem]) -> list[MustIncludeItem]:
+    """items not satisfied in text (case/accent-insensitive substring match).
+
+    for str items: the term must appear in text.
+    for list items: at least one alternative must appear in text (any-of).
+    """
     haystack = normalize(text)
-    return [t for t in terms if normalize(t) not in haystack]
+    missing = []
+    for item in terms:
+        if isinstance(item, list):
+            if not any(normalize(alt) in haystack for alt in item):
+                missing.append(item)
+        else:
+            if normalize(item) not in haystack:
+                missing.append(item)
+    return missing
 
 
 def _fmt(e: ValidationError) -> str:
@@ -81,8 +102,9 @@ def validate(
             if not src.is_relative_to(sources_root) or not src.is_file():
                 errors.append(f"line {n}: source {case.source!r} not found in {sources_dir}")
 
-        for term in missing_terms(case.expected, case.must_include):
-            errors.append(f"line {n}: must_include term {term!r} not in expected")
+        for item in missing_terms(case.expected, case.must_include):
+            label = "[" + " | ".join(item) + "]" if isinstance(item, list) else item
+            errors.append(f"line {n}: must_include {label!r} not in expected")
 
         cases.append(case)
 

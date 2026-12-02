@@ -7,7 +7,7 @@ export interface Case {
   expected: string;
   answer: string;
   contexts: string[];
-  must_include_missing: string[];
+  must_include_missing: (string | string[])[];
   judge: Judge | null;
   latency_ms: number | null;
   cached: boolean;
@@ -48,6 +48,7 @@ export interface RunConfig {
   chunk_size: number;
   top_k: number;
   corpus_hash: string;
+  dataset_version: string;
 }
 
 export interface RunIndex {
