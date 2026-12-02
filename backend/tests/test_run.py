@@ -436,6 +436,20 @@ def test_bad_overrides_rejected(env, overrides, match):
         go(env, overrides=overrides)
 
 
+def test_default_top_k_is_12():
+    """Settings.rag_top_k defaults to 12 (the new system default)."""
+    from app.config import Settings
+
+    s = Settings(
+        _env_file=None,
+        gemini_api_key="k",
+        answer_model="a",
+        judge_model="j",
+        embed_model="e",
+    )
+    assert s.rag_top_k == 12
+
+
 def test_answer_v2_prompt_loads_and_version_recorded(env):
     """answer_v2.md exists and --prompt-version answer_v2 is stored in the run config."""
     from app.rag import PROMPTS_DIR

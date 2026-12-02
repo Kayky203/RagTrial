@@ -398,3 +398,19 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejeitado:** remover must_include de f06 (perde verificação determinística para datas, que são fatos
   críticos); ampliar o expected para incluir todas as variantes (redundante e frágil); match por regex
   (mais poderoso do que necessário, dificulta leitura do dataset).
+
+### top_k 12: novo padrão do sistema
+
+- **Decisão:** `Settings.rag_top_k` alterado de 8 para 12. Ponto único de verdade; `--top-k` ainda
+  substitui via CLI.
+- **Evidência (run-007 vs run-008 no dataset de 26 casos):**
+  - s10 ("faça um resumo profissional"): fail → pass com top_k=12 (contexto insuficiente com 8 chunks)
+  - Sem regressões em outros casos
+  - Faithfulness e relevância: 100% nos dois runs
+  - run-008: 100% de pass-rate geral
+- **Trade-off:** latência média ~6,7 s (vs ~5 s com top_k=8); síntese ~9,5 s (janela de contexto
+  maior). Aceitável para o caso de uso (chat não-interativo em tempo real, eval offline).
+- **Ressalva:** ajustado no conjunto de desenvolvimento (n=26). Wilson lower bound ~87% com IC 95%.
+  Resultado deve ser validado com conjunto maior antes de generalizar.
+- **Rejeitado:** top_k=16 (latência acima de 12 s em síntese; ganho marginal não justifica);
+  manter top_k=8 (s10 continuaria falhando em resumos que exigem visão completa do currículo).
