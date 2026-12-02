@@ -292,11 +292,11 @@ def default_config() -> RunConfig:
     return RunConfig(
         answer_model=s.answer_model,
         judge_model=s.judge_model,
-        prompt_version=rag.PROMPT_VERSION,
+        prompt_version=s.rag_prompt_version,
         judge_prompt_version=JUDGE_PROMPT_VERSION,
         chunk_strategy=rag.CHUNK_STRATEGY,
         chunk_size=rag.CHUNK_SIZE,
-        top_k=rag.TOP_K,
+        top_k=s.rag_top_k,
     )
 
 

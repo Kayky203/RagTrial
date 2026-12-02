@@ -285,6 +285,31 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejected:** disabling the whole cache for latency runs (wastes quota); a separate latency
   metric alongside a cached-inclusive one (more schema fields with limited benefit).
 
+### Desacordo do juiz em s05 — expected corrigido; calibração humana necessária
+- **Decisão:** o campo `expected` de s05 ("O que ele fez com busca semântica?") foi alterado de
+  "Na Click Jobs, implementou busca semântica com embeddings na plataforma de recrutamento." para
+  "Na Click Jobs, a reescrita da página principal da plataforma de recrutamento incluiu busca
+  semântica com embeddings." — refletindo a frase real da fonte (`curriculo.md`).
+- **Por quê:** nos runs 001–005 o juiz reprovava respostas corretas do modelo em s05. A análise
+  mostrou que o `expected` original era uma paráfrase mais curta que a fonte; o juiz (que compara
+  com o `expected`) cobrava a reescrita da página, mas o `expected` não a mencionava, gerando
+  desacordo sistemático. A correção torna o `expected` fiel à fonte e remove a ambiguidade.
+- **Lição:** o LLM-juiz precisa de calibração humana periódica: um `expected` impreciso produz
+  falsos negativos silenciosos que contaminam as métricas de qualidade. Revisar casos com
+  discrepância recorrente entre runs é parte do ciclo de manutenção do dataset.
+
+### Defaults RAG: top_k=8 e answer_v2 escolhidos após runs 001–005
+- **Decisão:** `Settings.rag_top_k = 8` e `Settings.rag_prompt_version = "answer_v2"` tornaram-se
+  os defaults do sistema, usados por `/chat` e pelo runner de evals quando não há override de CLI.
+  Configuráveis via `RAG_TOP_K` e `RAG_PROMPT_VERSION` em `.env`.
+- **Por quê:** os runs 001–005 mostraram que top_k=8 aumenta recall sem custo de latência
+  perceptível (casos no_answer continuaram corretos) e answer_v2 reduziu omissões em perguntas de
+  síntese. Registrar os defaults em `Settings` garante que `/chat` e evals usem o mesmo
+  comportamento automaticamente, sem depender de flags manuais a cada execução.
+- **Rejeitado:** alterar `rag.TOP_K` e `rag.PROMPT_VERSION` diretamente (constantes de módulo não
+  são configuráveis via env; afetariam testes que dependem dos valores originais);
+  exigir flags explícitas em cada run (dificulta reprodutibilidade e garante erros de omissão).
+
 ### `answer_v2.md`: regra extra para perguntas de resumo/visão geral
 - **Decision:** `answer_v2.md` herda todas as regras de `answer_v1.md` e acrescenta: para
   perguntas de resumo ou visão geral, citar todos os empregadores, projetos e clientes presentes

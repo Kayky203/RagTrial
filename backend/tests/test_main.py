@@ -40,7 +40,7 @@ def client():
     main.app.dependency_overrides.clear()
 
 
-def _ok_answer(q):
+def _ok_answer(q, **_):
     return RagResult(answer="oi", contexts=[ContextItem(text="ctx", score=0.9)])
 
 
@@ -56,7 +56,7 @@ def test_health(client):
 def test_chat_success(client, monkeypatch):
     seen = []
 
-    def fake_answer(q):
+    def fake_answer(q, **_):
         seen.append(q)
         return _ok_answer(q)
 
@@ -92,7 +92,7 @@ def test_chat_max_500_chars(client, monkeypatch):
 
 
 def test_chat_upstream_429_is_503(client, monkeypatch):
-    def boom(q):
+    def boom(q, **_):
         raise errors.APIError(429, {})
 
     monkeypatch.setattr(rag, "answer", boom)
@@ -106,7 +106,7 @@ def test_chat_upstream_429_is_503(client, monkeypatch):
 
 
 def test_chat_upstream_5xx_is_503(client, monkeypatch):
-    def boom(q):
+    def boom(q, **_):
         raise errors.APIError(503, {})
 
     monkeypatch.setattr(rag, "answer", boom)
@@ -116,7 +116,7 @@ def test_chat_upstream_5xx_is_503(client, monkeypatch):
 
 
 def test_chat_daily_quota_is_503(client, monkeypatch):
-    def boom(q):
+    def boom(q, **_):
         raise QuotaExhausted("daily quota exhausted")
 
     monkeypatch.setattr(rag, "answer", boom)
@@ -127,7 +127,7 @@ def test_chat_daily_quota_is_503(client, monkeypatch):
 
 
 def test_chat_unexpected_4xx_is_502(client, monkeypatch):
-    def boom(q):
+    def boom(q, **_):
         raise errors.APIError(400, {})
 
     monkeypatch.setattr(rag, "answer", boom)
