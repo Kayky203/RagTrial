@@ -346,6 +346,10 @@ def execute(
     if not NAME_RE.match(name) or name in RESERVED_NAMES:
         raise ValueError(f"invalid run name {name!r}")
     config = apply_overrides(config or default_config(), overrides)
+    if not config.corpus_hash:
+        config = config.model_copy(
+            update={"corpus_hash": rag.corpus_hash(sources_dir, config.chunk_strategy)}
+        )
     cases = select(load(dataset_path, sources_dir), category, limit)
     if not cases:
         raise ValueError("no cases selected")
@@ -375,11 +379,12 @@ def resume(
     old = Run.model_validate_json(path.read_text())
 
     # rag settings are replayed from the stored config; env-derived ones must still match
+    # corpus_hash is a derived/computed field: excluded from the env-change check
     current = config or default_config()
     changed = [
         k
         for k, v in current.model_dump().items()
-        if k not in OVERRIDABLE and getattr(old.config, k) != v
+        if k not in OVERRIDABLE and k != "corpus_hash" and getattr(old.config, k) != v
     ]
     if changed:
         raise ValueError(

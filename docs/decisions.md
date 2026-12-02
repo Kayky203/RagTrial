@@ -342,3 +342,43 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   without an extra dependency.
 - **Rejected:** SWR / React Query (heavy for read-only static files with no cache invalidation
   or mutation needs).
+
+### corpus update: `projetos.md` + chunker por cabeçalho, `corpus_hash`, `answer_v3`
+
+#### `projetos.md` e chunker por `## ` heading
+- **Decisão:** adicionado `backend/data/sources/projetos.md` com seções `## ` e separadores `---`,
+  escrito em primeira pessoa. Novo `chunk_by_heading(text)` em `rag.py`: cada `## <Título>` vira
+  um chunk prefixado com "Projeto: <Título>"; linhas `---` e preamble antes do primeiro `## ` são
+  descartados; o corpo de cada seção não é fragmentado por linhas em branco. `chunk_source()`
+  despacha automaticamente: arquivos com `## ` usam `chunk_by_heading`, demais usam `chunk()`.
+  `build_index` chama `chunk_source` em vez de `chunk`.
+- **Por quê:** `curriculo.md` usa cabeçalhos em MAIÚSCULAS e blocos separados por linha em branco
+  (uma empresa por bloco); `projetos.md` tem uma seção por empresa/projeto com texto contínuo.
+  Manter os dois comportamentos separados evita fragmentar as seções de projeto em chunks pequenos
+  sem contexto suficiente.
+- **Rejeitado:** estratégia única parametrizada (exigiria lógica condicional por arquivo dentro da
+  função de chunking, misturando responsabilidades); detecção por nome de arquivo (frágil ao renomear).
+
+#### `corpus_hash` em `RunConfig`
+- **Decisão:** `RunConfig` ganha o campo `corpus_hash: str = ""` (SHA-256[:16] das fontes + estratégia
+  de chunking). Calculado em `execute()` antes de salvar o run. `compare.py` emite aviso visível
+  quando os dois hashes são diferentes e não vazios. Runs antigos (sem hash) são carregados com
+  `corpus_hash=""` e não disparam o aviso.
+- **Por quê:** sem rastrear o corpus, comparar run-001 (apenas curriculo.md) com um run pós-adição
+  de projetos.md não faz sentido — as diferenças de qualidade podem vir do corpus, não do prompt.
+  O aviso alerta o analista sem bloquear o fluxo.
+- **Rejeitado:** hash do índice em memória (calculado de forma preguiçosa, não salvo no JSON);
+  campo separado fora de `RunConfig` (dificulta leitura no dashboard e exportação para index.json).
+
+#### `answer_v3.md`: fonte em primeira pessoa, resposta sempre em terceira pessoa + prosa de resumo
+- **Decisão:** `answer_v3.md` herda as regras de `answer_v2.md` e acrescenta: (a) a fonte é escrita
+  em primeira pessoa pelo próprio Kayky — sempre responder na terceira pessoa; (b) resumos em prosa
+  natural (um parágrafo curto por empregador/projeto: o que foi construído, tecnologia, resultado),
+  sem listar competências nem "não tem experiência" a não ser que seja perguntado, e nunca inventar
+  números ausentes do contexto. Não é o default do sistema.
+- **Por quê:** `projetos.md` é escrito em primeira pessoa ("Trabalhei..."); sem a regra (a), o modelo
+  pode espelhar a primeira pessoa do contexto e responder "Trabalhei na Click Jobs...", o que é
+  incorreto para um assistente sobre Kayky. A regra (b) melhora a densidade informativa dos resumos
+  para leitores externos (recrutadores), sem mudar o comportamento das perguntas factuais simples.
+- **Rejeitado:** alterar `answer_v2.md` (quebraria a imutabilidade das versões e invalidaria comparações);
+  pós-processamento da resposta no backend (adiciona latência e ponto de falha sem controle de qualidade).

@@ -1,23 +1,28 @@
-from pathlib import Path
-
 import pytest
 
 from app import rag
 from app.rag import (
     NO_ANSWER,
+    SOURCES_DIR,
     Chunk,
     Index,
     _blocks,
     build_index,
     chunk,
+    chunk_by_heading,
     chunk_by_section,
     chunk_by_size,
+    chunk_source,
     cosine,
     is_header,
     retrieve,
 )
 
-SOURCES = sorted((Path(__file__).resolve().parents[1] / "data" / "sources").glob("*"))
+SOURCES = sorted(SOURCES_DIR.glob("*.md"))
+# only files that use chunk_by_section (no ## headings)
+SECTION_SOURCES = [
+    p for p in SOURCES if not any(ln.startswith("## ") for ln in p.read_text().splitlines())
+]
 
 # synthetic cv-like text: structure only, no real facts
 DOC = """\
@@ -128,7 +133,7 @@ def test_chunk_dispatch_and_default():
         chunk(DOC, "nope")  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("path", SOURCES, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", SECTION_SOURCES, ids=lambda p: p.name)
 def test_real_sources_never_split_a_block(path):
     text = path.read_text()
     chunks = chunk_by_section(text)
@@ -136,6 +141,71 @@ def test_real_sources_never_split_a_block(path):
         assert any(block in c for c in chunks), block[:60]
     hits = [c for c in chunks if "NÃO TEM EXPERIÊNCIA" in c]
     assert len(hits) <= 1
+
+
+# --- chunk_by_heading (projetos.md style) ---
+
+PROJ_DOC = """\
+Parágrafo de introdução que deve ser ignorado.
+
+## Empresa Alpha
+
+Trabalhei na Empresa Alpha de 2020 a 2021.
+Fiz a tarefa alpha um.
+
+---
+
+## Empresa Beta
+
+Trabalhei na Empresa Beta de 2022 a 2023.
+Fiz a tarefa beta um e beta dois.
+
+---
+"""
+
+
+def test_chunk_by_heading_basic():
+    chunks = chunk_by_heading(PROJ_DOC)
+    assert len(chunks) == 2
+    assert chunks[0].startswith("Projeto: Empresa Alpha\n")
+    assert "Fiz a tarefa alpha um." in chunks[0]
+    assert chunks[1].startswith("Projeto: Empresa Beta\n")
+    assert "Fiz a tarefa beta um e beta dois." in chunks[1]
+
+
+def test_chunk_by_heading_preamble_ignored():
+    chunks = chunk_by_heading(PROJ_DOC)
+    for c in chunks:
+        assert "Parágrafo de introdução" not in c
+
+
+def test_chunk_by_heading_separators_dropped():
+    chunks = chunk_by_heading(PROJ_DOC)
+    for c in chunks:
+        assert "---" not in c
+
+
+def test_chunk_by_heading_heading_kept_with_body():
+    # heading and body must be in the same chunk, not split
+    chunks = chunk_by_heading(PROJ_DOC)
+    alpha = next(c for c in chunks if "Empresa Alpha" in c)
+    assert "tarefa alpha" in alpha  # body is in the same chunk as the heading
+
+
+def test_chunk_source_dispatches_to_heading_for_h2_text():
+    chunks = chunk_source(PROJ_DOC)
+    assert all(c.startswith("Projeto: ") for c in chunks)
+
+
+def test_chunk_source_dispatches_to_section_for_caps_text():
+    chunks = chunk_source(DOC)
+    assert chunks == chunk_by_section(DOC)
+
+
+def test_curriculo_chunks_unchanged():
+    curriculo = next(p for p in SECTION_SOURCES if p.name == "curriculo.md")
+    text = curriculo.read_text()
+    assert chunk_source(text) == chunk_by_section(text)
 
 
 # --- retrieval + answer (mocked llm) ---

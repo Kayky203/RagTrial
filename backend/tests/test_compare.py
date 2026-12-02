@@ -133,6 +133,38 @@ def test_compare_exclusive_error_case_shows_error_verdict():
     assert "erronly: error" in text
 
 
+def test_corpus_hash_warning_when_hashes_differ():
+    a, _ = runs()
+    b_new_corpus = make_run(
+        "run-002b",
+        CONFIG.model_copy(update={"corpus_hash": "aabbccdd11223344"}),
+        list(a.cases),
+    )
+    a_with_hash = make_run(
+        "run-001b",
+        CONFIG.model_copy(update={"corpus_hash": "0011223344556677"}),
+        list(a.cases),
+    )
+    text = format_comparison(compare(a_with_hash, b_new_corpus))
+    assert "warn: corpus changed" in text
+
+
+def test_no_corpus_hash_warning_when_hashes_match():
+    a, _ = runs()
+    same_hash = "0011223344556677"
+    ra = make_run("run-001c", CONFIG.model_copy(update={"corpus_hash": same_hash}), list(a.cases))
+    rb = make_run("run-002c", CONFIG.model_copy(update={"corpus_hash": same_hash}), list(a.cases))
+    text = format_comparison(compare(ra, rb))
+    assert "warn: corpus changed" not in text
+
+
+def test_no_corpus_hash_warning_when_hash_empty():
+    # old runs without corpus_hash (empty string) should not trigger the warning
+    a, _ = runs()
+    text = format_comparison(compare(a, a))
+    assert "warn: corpus changed" not in text
+
+
 def test_cli(tmp_path, capsys):
     a, b = runs()
     write_run(a, tmp_path)

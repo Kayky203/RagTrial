@@ -25,7 +25,10 @@ export function stats(cases: Case[]): Stats {
     const passed = applicable.filter((c) => c.judge?.[k] === true).length
     pass_rate[k] = applicable.length ? round(passed / applicable.length, 4) : null
   }
-  const latencies = cases.map((c) => c.latency_ms).filter((l): l is number => l !== null)
+  const latencies = cases
+    .filter((c) => !c.cached)
+    .map((c) => c.latency_ms)
+    .filter((l): l is number => l !== null)
   const n_errors = cases.filter((c) => c.error !== null).length
   return {
     n_cases: cases.length,

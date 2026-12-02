@@ -47,6 +47,7 @@ export interface RunConfig {
   chunk_strategy: "section" | "size";
   chunk_size: number;
   top_k: number;
+  corpus_hash: string;
 }
 
 export interface RunIndex {

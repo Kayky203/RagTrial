@@ -416,7 +416,10 @@ def test_overrides_recorded_in_config(env):
 
 def test_none_overrides_keep_defaults(env):
     run = go(env, overrides={"top_k": None, "chunk_strategy": None, "prompt_version": None})
-    assert run.config == CONFIG
+    # corpus_hash is computed at run time; only check the overridable fields are unchanged
+    for field in ("top_k", "chunk_strategy", "prompt_version"):
+        assert getattr(run.config, field) == getattr(CONFIG, field)
+    assert run.config.corpus_hash  # was computed from tmp sources
 
 
 @pytest.mark.parametrize(
