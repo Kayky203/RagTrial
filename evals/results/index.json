@@ -1,6 +1,70 @@
 {
   "runs": [
     {
+      "id": "run-006",
+      "timestamp": "2026-12-02T01:00:25.793436Z",
+      "config": {
+        "answer_model": "gemini-3.1-flash-lite",
+        "judge_model": "gemini-3.5-flash-lite",
+        "prompt_version": "answer_v2",
+        "judge_prompt_version": "judge_v1",
+        "chunk_strategy": "section",
+        "chunk_size": 500,
+        "top_k": 8,
+        "corpus_hash": "0c0cb3b44ba97ccb"
+      },
+      "summary": {
+        "n_cases": 26,
+        "n_errors": 0,
+        "n_judged": 26,
+        "pass_rate": {
+          "correctness": 0.9231,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": 6981.9,
+        "by_category": {
+          "fact": {
+            "n_cases": 10,
+            "n_errors": 0,
+            "n_judged": 10,
+            "pass_rate": {
+              "correctness": 0.9,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": 3947.2
+          },
+          "synthesis": {
+            "n_cases": 11,
+            "n_errors": 0,
+            "n_judged": 11,
+            "pass_rate": {
+              "correctness": 0.9091,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": 10465.9
+          },
+          "no_answer": {
+            "n_cases": 5,
+            "n_errors": 0,
+            "n_judged": 5,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": 1.0
+            },
+            "avg_latency_ms": 4228.9
+          }
+        }
+      }
+    },
+    {
       "id": "run-005",
       "timestamp": "2026-12-02T00:17:20.110291Z",
       "config": {
@@ -10,7 +74,8 @@
         "judge_prompt_version": "judge_v1",
         "chunk_strategy": "section",
         "chunk_size": 500,
-        "top_k": 8
+        "top_k": 8,
+        "corpus_hash": ""
       },
       "summary": {
         "n_cases": 26,
@@ -73,7 +138,8 @@
         "judge_prompt_version": "judge_v1",
         "chunk_strategy": "section",
         "chunk_size": 500,
-        "top_k": 8
+        "top_k": 8,
+        "corpus_hash": ""
       },
       "summary": {
         "n_cases": 26,
@@ -136,7 +202,8 @@
         "judge_prompt_version": "judge_v1",
         "chunk_strategy": "section",
         "chunk_size": 500,
-        "top_k": 6
+        "top_k": 6,
+        "corpus_hash": ""
       },
       "summary": {
         "n_cases": 26,
@@ -199,7 +266,8 @@
         "judge_prompt_version": "judge_v1",
         "chunk_strategy": "section",
         "chunk_size": 500,
-        "top_k": 6
+        "top_k": 6,
+        "corpus_hash": ""
       },
       "summary": {
         "n_cases": 26,
@@ -262,7 +330,8 @@
         "judge_prompt_version": "judge_v1",
         "chunk_strategy": "section",
         "chunk_size": 500,
-        "top_k": 4
+        "top_k": 4,
+        "corpus_hash": ""
       },
       "summary": {
         "n_cases": 26,
