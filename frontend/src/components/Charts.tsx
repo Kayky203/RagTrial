@@ -1,56 +1,21 @@
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  Legend,
+  LabelList,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
-import { CRITERION_LABEL, SERIES_COLOR } from '../lib/format'
-import { CRITERIA, type Criterion, type RatePoint } from '../lib/metrics'
+import type { CorrectnessTrendPoint } from '../lib/metrics'
 
 const TICKS = [0, 25, 50, 75, 100]
-const fmtPct = (v: unknown) => (typeof v === 'number' ? `${v.toFixed(1)}%` : '–')
-
-interface TooltipItem {
-  dataKey?: unknown
-  value?: unknown
-}
-
-function RateTooltip(props: {
-  active?: boolean
-  payload?: ReadonlyArray<TooltipItem>
-  label?: unknown
-  labelFormat: (l: string) => string
-}) {
-  const { active, payload, label, labelFormat } = props
-  if (!active || !payload?.length) return null
-  return (
-    <div className="chart-tooltip">
-      <strong>{labelFormat(String(label))}</strong>
-      <ul>
-        {payload.map((p) => {
-          const k = p.dataKey as keyof typeof CRITERION_LABEL
-          return (
-            <li key={k}>
-              <span className="swatch" style={{ background: SERIES_COLOR[k] }} aria-hidden="true" />
-              <span>{CRITERION_LABEL[k]}</span>
-              <span>{fmtPct(p.value)}</span>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
-  )
-}
 
 const axisProps = {
   stroke: 'var(--axis)',
-  tick: { fill: 'var(--text-2)', fontSize: 12 },
+  tick: { fill: 'var(--text-2)', fontSize: 11 },
   tickLine: false,
 } as const
 
@@ -61,114 +26,39 @@ function yAxis() {
       ticks={TICKS}
       tickFormatter={(v: number) => `${v}%`}
       axisLine={false}
-      width={44}
+      width={40}
       {...axisProps}
     />
   )
 }
 
-/** legend in fixed series order (recharts sorts by name); swatch carries color, text stays ink */
-const legend = (keys: readonly Criterion[]) => (
-  <Legend
-    content={() => (
-      <ul className="legend">
-        {keys.map((k) => (
-          <li key={k}>
-            <span className="swatch" style={{ background: SERIES_COLOR[k] }} aria-hidden="true" />
-            {CRITERION_LABEL[k]}
-          </li>
-        ))}
-      </ul>
-    )}
-  />
-)
+type TooltipPayload = { payload?: CorrectnessTrendPoint }
 
-/** criteria present anywhere in the data (refusal_ok is absent without no_answer cases) */
-const presentCriteria = (data: RatePoint[]) => CRITERIA.filter((k) => data.some((d) => d[k] !== null))
-
-export function CategoryBars({ data, labelFormat }: { data: RatePoint[]; labelFormat: (l: string) => string }) {
-  const keys = presentCriteria(data)
-  return (
-    <figure>
-      <div className="chart" role="img" aria-label="Taxa de aprovação por critério em cada categoria">
-        <ResponsiveContainer>
-          <BarChart data={data} barGap={2} barCategoryGap="24%" margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--grid)" />
-            <XAxis dataKey="label" tickFormatter={labelFormat} {...axisProps} />
-            {yAxis()}
-            <Tooltip
-              cursor={{ fill: 'var(--surface-2)' }}
-              content={(p) => <RateTooltip {...p} labelFormat={labelFormat} />}
-            />
-            {legend(keys)}
-            {keys.map((k) => (
-              <Bar
-                key={k}
-                dataKey={k}
-                name={CRITERION_LABEL[k]}
-                fill={SERIES_COLOR[k]}
-                radius={[4, 4, 0, 0]}
-                maxBarSize={24}
-                isAnimationActive={false}
-              />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <RateTable data={data} first="Categoria" labelFormat={labelFormat} keys={keys} />
-    </figure>
-  )
-}
-
-export function TrendChart({ data }: { data: RatePoint[] }) {
-  const keys = presentCriteria(data)
-  const id = (l: string) => l
-  return (
-    <figure>
-      <div className="chart" role="img" aria-label="Taxa de aprovação por critério ao longo dos runs">
-        <ResponsiveContainer>
-          <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--grid)" />
-            <XAxis dataKey="label" {...axisProps} padding={{ left: 16, right: 16 }} />
-            {yAxis()}
-            <Tooltip
-              cursor={{ stroke: 'var(--axis)' }}
-              content={(p) => <RateTooltip {...p} labelFormat={id} />}
-            />
-            {legend(keys)}
-            {keys.map((k) => (
-              <Line
-                key={k}
-                type="linear"
-                dataKey={k}
-                name={CRITERION_LABEL[k]}
-                stroke={SERIES_COLOR[k]}
-                strokeWidth={2}
-                dot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)', fill: SERIES_COLOR[k] }}
-                activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--surface)', fill: SERIES_COLOR[k] }}
-                connectNulls
-                isAnimationActive={false}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <RateTable data={data} first="Run" labelFormat={id} keys={keys} />
-    </figure>
-  )
-}
-
-function RateTable({
-  data,
-  first,
-  labelFormat,
-  keys,
-}: {
-  data: RatePoint[]
-  first: string
-  labelFormat: (l: string) => string
-  keys: readonly Criterion[]
+function CorrectnessTrendTooltip(props: {
+  active?: boolean
+  payload?: ReadonlyArray<TooltipPayload>
 }) {
+  const { active, payload } = props
+  if (!active || !payload?.length) return null
+  const d = payload[0].payload
+  if (!d) return null
+  return (
+    <div className="chart-tooltip">
+      <strong className="mono">{d.runId}</strong>
+      <div style={{ marginTop: 2 }}>
+        {d.pct !== null ? `${d.pct.toFixed(1)}%` : '–'}{' '}
+        <span style={{ color: 'var(--text-2)', fontSize: '0.8em' }}>({d.klabel})</span>
+      </div>
+      {d.configDiff !== 'primeiro run' && d.configDiff !== 'sem mudanças' && (
+        <pre style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap', fontSize: '0.75rem', color: 'var(--text-2)' }}>
+          {d.configDiff}
+        </pre>
+      )}
+    </div>
+  )
+}
+
+function CorrectnessTrendTable({ data }: { data: CorrectnessTrendPoint[] }) {
   return (
     <details className="as-table">
       <summary>Ver como tabela</summary>
@@ -176,28 +66,86 @@ function RateTable({
         <table>
           <thead>
             <tr>
-              <th scope="col">{first}</th>
-              {keys.map((k) => (
-                <th key={k} scope="col" className="num">
-                  {CRITERION_LABEL[k]}
-                </th>
-              ))}
+              <th scope="col">Run</th>
+              <th scope="col">Mudança</th>
+              <th scope="col" className="num">
+                Correção
+              </th>
+              <th scope="col" className="num">
+                k/n
+              </th>
             </tr>
           </thead>
           <tbody>
             {data.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{labelFormat(d.label)}</th>
-                {keys.map((k) => (
-                  <td key={k} className="num">
-                    {fmtPct(d[k])}
-                  </td>
-                ))}
+              <tr key={d.runId}>
+                <th scope="row" className="mono">
+                  {d.runId}
+                </th>
+                <td>{d.label !== d.runId ? d.label : '–'}</td>
+                <td className="num">{d.pct !== null ? `${d.pct.toFixed(1)}%` : '–'}</td>
+                <td className="num">{d.klabel}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </details>
+  )
+}
+
+export function CorrectnessTrendChart({ data }: { data: CorrectnessTrendPoint[] }) {
+  const labelMap = Object.fromEntries(data.map((d) => [d.runId, d.label]))
+  const changePoints = data.filter((d) => d.markerChange)
+  return (
+    <figure>
+      <div className="chart" role="img" aria-label="Correção por run">
+        <ResponsiveContainer>
+          <LineChart data={data} margin={{ top: 24, right: 24, left: 0, bottom: 20 }}>
+            <CartesianGrid vertical={false} stroke="var(--grid)" />
+            <XAxis
+              dataKey="runId"
+              tickFormatter={(id: string) => labelMap[id] ?? id}
+              padding={{ left: 24, right: 24 }}
+              angle={-25}
+              textAnchor="end"
+              height={52}
+              {...axisProps}
+            />
+            {yAxis()}
+            <Tooltip
+              cursor={{ stroke: 'var(--axis)' }}
+              content={(p) => <CorrectnessTrendTooltip {...p} />}
+            />
+            {changePoints.map((d) => (
+              <ReferenceLine
+                key={d.runId}
+                x={d.runId}
+                stroke="var(--warn)"
+                strokeDasharray="4 2"
+                strokeWidth={1.5}
+              />
+            ))}
+            <Line
+              type="linear"
+              dataKey="pct"
+              stroke="var(--series-1)"
+              strokeWidth={2}
+              dot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)', fill: 'var(--series-1)' }}
+              activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--surface)', fill: 'var(--series-1)' }}
+              connectNulls
+              isAnimationActive={false}
+            >
+              <LabelList
+                dataKey="klabel"
+                position="top"
+                style={{ fontSize: 10, fill: 'var(--text-2)' }}
+              />
+            </Line>
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <CorrectnessTrendTable data={data} />
+    </figure>
   )
 }

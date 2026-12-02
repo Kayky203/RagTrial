@@ -186,6 +186,26 @@ figure { margin: 0; }
 details.as-table { margin-top: 8px; }
 details.as-table summary { cursor: pointer; color: var(--text-2); font-size: 0.85rem; }
 
+/* category rows (overview) */
+.cat-rows { display: grid; gap: 10px; }
+.cat-row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.cat-row-label { font-weight: 600; font-size: 0.9rem; flex: 1; }
+.cat-row-score { font-size: 0.85rem; color: var(--text-2); }
+.cat-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.cat-badge { font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
+.cat-badge.pass { background: color-mix(in srgb, var(--good) 12%, transparent); border-color: color-mix(in srgb, var(--good) 40%, transparent); color: var(--good-text); }
+.cat-badge.fail { background: color-mix(in srgb, var(--bad) 12%, transparent); border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad-text); }
+.cat-bar-track { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.cat-bar-fill { height: 100%; background: var(--series-1); border-radius: 999px; }
+
+/* failed cases list (overview) */
+.fail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fail-item { border-bottom: 1px solid var(--grid); padding-bottom: 10px; display: grid; gap: 2px; }
+.fail-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.fail-id { font-size: 0.85rem; }
+.fail-question { margin: 0; font-size: 0.85rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fail-reason { margin: 0; font-size: 0.8rem; color: var(--bad-text); }
+
 /* lists */
 .flip-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }

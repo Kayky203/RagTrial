@@ -61,7 +61,11 @@ export function verdict(c: Case, k: Criterion): Verdict {
 }
 
 export function caseFailed(c: Case): boolean {
-  return c.error !== null || CRITERIA.some((k) => c.judge?.[k] === false)
+  return (
+    c.error !== null ||
+    c.must_include_missing.length > 0 ||
+    CRITERIA.some((k) => c.judge?.[k] === false)
+  )
 }
 
 // --- compare ---
@@ -189,4 +193,81 @@ function ratesPct(p: PassRate): Record<Criterion, number | null> {
     relevance: toPct(p.relevance),
     refusal_ok: toPct(p.refusal_ok),
   }
+}
+
+// --- latest run + correctness trend ---
+
+/** extract trailing number from "run-008" → 8; non-numeric ids fall back to 0 */
+export function runNumericId(id: string): number {
+  const m = id.match(/(\d+)$/)
+  return m ? parseInt(m[1], 10) : 0
+}
+
+/** latest run by highest numeric id suffix; ties broken by index order */
+export function latestRun(runs: RunIndexEntry[]): RunIndexEntry {
+  return [...runs].reduce((best, r) => (runNumericId(r.id) > runNumericId(best.id) ? r : best))
+}
+
+export interface CorrectnessTrendPoint {
+  runId: string
+  label: string      // x-tick: short config-change label vs previous run
+  pct: number | null // correctness % (0-100)
+  klabel: string     // "k/n" annotation
+  configDiff: string // full config diff text for tooltip
+  markerChange: boolean // dataset_version or corpus_hash changed
+}
+
+const TREND_KEYS: (keyof RunConfig)[] = [
+  'top_k', 'prompt_version', 'corpus_hash', 'chunk_strategy', 'dataset_version',
+]
+
+function configTickLabel(prevCfg: RunConfig | null, cfg: RunConfig, runId: string): string {
+  if (!prevCfg) return runId
+  const diffs = configDiff(prevCfg, cfg).filter((d) => (TREND_KEYS as (keyof RunConfig)[]).includes(d.key))
+  if (!diffs.length) return runId
+  return diffs
+    .map((d) => {
+      if (d.key === 'top_k') return `k=${String(d.b)}`
+      if (d.key === 'prompt_version') return String(d.b)
+      if (d.key === 'chunk_strategy') return `cs=${String(d.b)}`
+      if (d.key === 'dataset_version') return `ds=${String(d.b) || '?'}`
+      if (d.key === 'corpus_hash') return 'corpus↑'
+      return `${String(d.key)}↑`
+    })
+    .join(', ')
+}
+
+function configDiffText(prevCfg: RunConfig | null, cfg: RunConfig): string {
+  if (!prevCfg) return 'primeiro run'
+  const diffs = configDiff(prevCfg, cfg)
+  if (!diffs.length) return 'sem mudanças'
+  return diffs.map((d) => `${String(d.key)}: ${String(d.a)} → ${String(d.b)}`).join('\n')
+}
+
+/** one point per run, oldest first by numeric id; fallback to timestamp */
+export function correctnessTrendData(runs: RunIndexEntry[]): CorrectnessTrendPoint[] {
+  const sorted = [...runs].sort((a, b) => {
+    const na = runNumericId(a.id), nb = runNumericId(b.id)
+    return na !== nb ? na - nb : a.timestamp.localeCompare(b.timestamp)
+  })
+  return sorted.map((r, i) => {
+    const prev = i > 0 ? sorted[i - 1] : null
+    const pctVal = r.summary.pass_rate.correctness
+    const n = r.summary.n_judged
+    const k = pctVal !== null ? Math.round(pctVal * n) : null
+    const prevCfg = prev?.config ?? null
+    const markerChange =
+      prev !== null &&
+      ((prevCfg!.dataset_version || '') !== (r.config.dataset_version || '') ||
+        (!!(prevCfg!.corpus_hash && r.config.corpus_hash) &&
+          prevCfg!.corpus_hash !== r.config.corpus_hash))
+    return {
+      runId: r.id,
+      label: configTickLabel(prevCfg, r.config, r.id),
+      pct: pctVal !== null ? round(pctVal * 100, 1) : null,
+      klabel: k !== null ? `${k}/${n}` : '–',
+      configDiff: configDiffText(prevCfg, r.config),
+      markerChange,
+    }
+  })
 }
