@@ -29,6 +29,7 @@ const CONFIG: RunConfig = {
   top_k: 4,
   corpus_id: 'kayky',
   corpus_hash: '',
+  pdf_extract_mode: 'layout',
   dataset_version: '',
 }
 

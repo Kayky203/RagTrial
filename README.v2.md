@@ -173,6 +173,81 @@ project_evals/
 
 ---
 
+## ➕ Adicionando um novo corpus
+
+Siga os passos abaixo para adicionar um corpus diferente do `kayky` (ex.: uma empresa, produto ou
+projeto).
+
+### 1. Crie a estrutura de diretórios
+
+```
+backend/data/<corpus_id>/
+  corpus.json          # metadados do corpus (obrigatório)
+  sources/             # arquivos-fonte para indexação
+    documento.md       # arquivos Markdown são suportados nativamente
+    catalogo.pdf       # arquivos PDF são indexados página a página
+```
+
+### 2. Preencha o `corpus.json`
+
+Todos os campos abaixo são obrigatórios:
+
+```json
+{
+  "id": "<corpus_id>",
+  "name": "Nome legível do corpus",
+  "description": "Descrição curta para exibição no seletor de corpora.",
+  "subject": "o assunto principal (ex.: 'a Vitta Distribuidora' ou 'João Silva')",
+  "suggested_questions": [
+    "Pergunta sugerida 1?",
+    "Pergunta sugerida 2?"
+  ]
+}
+```
+
+O campo `no_answer` é opcional; se omitido, é gerado automaticamente como
+`"Não sei: essa informação não está nos documentos sobre <subject>."`.
+
+### 3. Adicione os fontes
+
+Coloque os arquivos `.md` ou `.pdf` em `backend/data/<corpus_id>/sources/`.
+Cada arquivo PDF é indexado **por página** — uma página vira um ou mais chunks
+prefixados com `[arquivo.pdf p.<N>]`.
+
+Para inspecionar os chunks gerados:
+
+```bash
+uv run --project backend python scripts/show_chunks.py --corpus <corpus_id>
+```
+
+### 4. Crie o dataset de avaliação (opcional)
+
+```bash
+# cada linha é um caso JSON; veja evals/datasets/kayky.jsonl como referência
+evals/datasets/<corpus_id>.jsonl
+```
+
+Valide o dataset:
+
+```bash
+uv run --project backend python -m evals.validate_dataset --corpus <corpus_id>
+```
+
+### 5. Teste o corpus
+
+```bash
+# rodar o backend e testar via /chat com corpus_id=<corpus_id>
+uv run uvicorn app.main:app --reload   # em backend/
+```
+
+### 6. Execute as evals (opcional)
+
+```bash
+uv run --project backend python -m evals.run --name run-001 --corpus <corpus_id>
+```
+
+---
+
 ## ⚙️ Como funciona
 
 ```mermaid

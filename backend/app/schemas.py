@@ -31,6 +31,7 @@ class RunConfig(Strict):
     top_k: int = Field(gt=0)
     corpus_id: str = "kayky"  # which corpus was used; "kayky" = default/legacy
     corpus_hash: str = ""  # sha-256[:16] of sources + chunk strategy; "" = unknown (old runs)
+    pdf_extract_mode: str = "layout"  # pypdf extraction_mode for pdf sources
     dataset_version: str = ""  # dataset schema version; "" = unknown (old runs)
 
 

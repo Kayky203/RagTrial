@@ -346,6 +346,7 @@ def rag_answer_fn(config: RunConfig, *, no_cache: bool = False) -> AnswerFn:
             chunk_strategy=config.chunk_strategy,
             chunk_size=config.chunk_size,
             prompt_version=config.prompt_version,
+            pdf_extract_mode=config.pdf_extract_mode,
             no_cache=no_cache,
         )
 
@@ -377,7 +378,9 @@ def execute(
     config = config.model_copy(
         update={
             "corpus_id": corpus_id,
-            "corpus_hash": rag._corpus_hash_from_dir(eff_sources, config.chunk_strategy),
+            "corpus_hash": rag._corpus_hash_from_dir(
+                eff_sources, config.chunk_strategy, config.pdf_extract_mode
+            ),
             "dataset_version": DATASET_VERSION,
         }
     )
@@ -417,8 +420,8 @@ def resume(
     eff_dataset = dataset_path or corpus_dataset_path(run_corpus)
 
     # rag settings are replayed from the stored config; env-derived ones must still match
-    # corpus_id, corpus_hash and dataset_version are corpus/computed fields: excluded
-    _RESUME_SKIP = {"corpus_id", "corpus_hash", "dataset_version"}
+    # corpus_id, corpus_hash, pdf_extract_mode, dataset_version are corpus/computed: excluded
+    _RESUME_SKIP = {"corpus_id", "corpus_hash", "pdf_extract_mode", "dataset_version"}
     current = config or default_config(run_corpus)
     changed = [
         k

@@ -49,6 +49,7 @@ export interface RunConfig {
   top_k: number;
   corpus_id: string;
   corpus_hash: string;
+  pdf_extract_mode: string;
   dataset_version: string;
 }
 

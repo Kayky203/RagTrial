@@ -34,6 +34,8 @@ BULLET = re.compile(r"^\s*([-*•]|\d+[.)])\s")
 class ContextItem(BaseModel):
     text: str
     score: float
+    source: str = ""
+    page: int | None = None
 
 
 class RagResult(BaseModel):
@@ -165,10 +167,14 @@ EmbedFn = Callable[[list[str]], list[list[float]]]
 GenerateFn = Callable[..., str]
 
 
+PDF_EXTRACT_MODE = "layout"
+
+
 @dataclass(frozen=True)
 class Chunk:
     text: str
     source: str  # file name
+    page: int | None = None  # page number for pdf sources; None for md
 
 
 @dataclass(frozen=True)
@@ -177,27 +183,93 @@ class Index:
     vectors: list[list[float]]
 
 
+def _extract_pdf_pages(path: Path, extract_mode: str = PDF_EXTRACT_MODE) -> list[tuple[int, str]]:
+    """returns list of (1-based page number, page text). falls back to plain if layout empty."""
+    import pypdf  # local import: pypdf is optional for md-only corpora
+
+    pages = []
+    with pypdf.PdfReader(path) as reader:
+        for i, page in enumerate(reader.pages, 1):
+            try:
+                text = page.extract_text(extraction_mode=extract_mode) or ""
+            except Exception:
+                text = ""
+            if not text.strip() and extract_mode != "plain":
+                try:
+                    text = page.extract_text(extraction_mode="plain") or ""
+                except Exception:
+                    text = ""
+            pages.append((i, text))
+    return pages
+
+
+def _chunk_pdf_page(text: str, file: str, page_num: int, chunk_size: int) -> list[str]:
+    """one chunk per page; split on blank lines if page exceeds chunk_size."""
+    prefix = f"[{file} p.{page_num}] "
+    full = prefix + text.strip()
+    if len(full) <= chunk_size or not text.strip():
+        return [full] if text.strip() else []
+    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+    result, cur = [], []
+    for para in paragraphs:
+        trial = prefix + "\n\n".join(cur + [para])
+        if cur and len(trial) > chunk_size:
+            result.append(prefix + "\n\n".join(cur))
+            cur = [para]
+        else:
+            cur.append(para)
+    if cur:
+        result.append(prefix + "\n\n".join(cur))
+    return result
+
+
 def load_sources(sources_dir: Path) -> list[tuple[str, str]]:
+    """returns (filename, text) for .md files only. used for corpus_hash of md-only corpora."""
     return [(p.name, p.read_text()) for p in sorted(sources_dir.glob("*.md"))]
+
+
+def _load_all_text(sources_dir: Path, pdf_extract_mode: str = PDF_EXTRACT_MODE) -> dict[str, str]:
+    """returns {filename: full_text} for all .md and .pdf sources. used for hash."""
+    sources: dict[str, str] = {}
+    for p in sorted(sources_dir.glob("*.md")):
+        sources[p.name] = p.read_text()
+    for p in sorted(sources_dir.glob("*.pdf")):
+        pages = _extract_pdf_pages(p, pdf_extract_mode)
+        sources[p.name] = "\n\n".join(text for _, text in pages)
+    return sources
 
 
 def _corpus_sources_dir(corpus_id: str) -> Path:
     return CORPORA_DIR / corpus_id / "sources"
 
 
-def _corpus_hash_from_dir(sources_dir: Path, strategy: ChunkStrategy) -> str:
-    """sha-256 of sorted source texts + chunk strategy; first 16 hex chars."""
-    sources = load_sources(sources_dir)
-    raw = json.dumps(
-        {"sources": dict(sorted(sources)), "strategy": strategy},
-        sort_keys=True,
-        ensure_ascii=False,
-    ).encode()
+def _corpus_hash_from_dir(
+    sources_dir: Path,
+    strategy: ChunkStrategy,
+    pdf_extract_mode: str = PDF_EXTRACT_MODE,
+) -> str:
+    """sha-256 of sorted source texts + strategy (+ pdf_extract_mode when PDFs present)."""
+    has_pdf = any(sources_dir.glob("*.pdf"))
+    if has_pdf:
+        all_text = _load_all_text(sources_dir, pdf_extract_mode)
+        data: dict = {
+            "sources": dict(sorted(all_text.items())),
+            "strategy": strategy,
+            "pdf_extract_mode": pdf_extract_mode,
+        }
+    else:
+        md_sources = load_sources(sources_dir)
+        data = {"sources": dict(sorted(md_sources)), "strategy": strategy}
+    raw = json.dumps(data, sort_keys=True, ensure_ascii=False).encode()
     return hashlib.sha256(raw).hexdigest()[:16]
 
 
-def corpus_hash(corpus_id: str = DEFAULT_CORPUS, strategy: ChunkStrategy = CHUNK_STRATEGY) -> str:
-    return _corpus_hash_from_dir(_corpus_sources_dir(corpus_id), strategy)
+def corpus_hash(
+    corpus_id: str = DEFAULT_CORPUS,
+    strategy: ChunkStrategy = CHUNK_STRATEGY,
+    pdf_extract_mode: str = PDF_EXTRACT_MODE,
+) -> str:
+    return _corpus_hash_from_dir(_corpus_sources_dir(corpus_id), strategy, pdf_extract_mode)
 
 
 def build_index(
@@ -205,18 +277,22 @@ def build_index(
     strategy: ChunkStrategy = CHUNK_STRATEGY,
     size: int = CHUNK_SIZE,
     embed: EmbedFn | None = None,
+    pdf_extract_mode: str = PDF_EXTRACT_MODE,
 ) -> Index:
     embed = embed or llm.embed
-    chunks = [
-        Chunk(text=c, source=name)
-        for name, text in load_sources(sources_dir)
-        for c in chunk_source(text, strategy, size)
-    ]
+    chunks: list[Chunk] = []
+    for p in sorted(sources_dir.glob("*.md")):
+        for c in chunk_source(p.read_text(), strategy, size):
+            chunks.append(Chunk(text=c, source=p.name))
+    for p in sorted(sources_dir.glob("*.pdf")):
+        for page_num, page_text in _extract_pdf_pages(p, pdf_extract_mode):
+            for c in _chunk_pdf_page(page_text, p.name, page_num, size):
+                chunks.append(Chunk(text=c, source=p.name, page=page_num))
     vectors = embed([c.text for c in chunks]) if chunks else []
     return Index(chunks=chunks, vectors=vectors)
 
 
-_indexes: dict[tuple[str, str, int], Index] = {}
+_indexes: dict[tuple[str, str, int, str], Index] = {}
 _index_lock = threading.Lock()
 
 
@@ -224,14 +300,18 @@ def get_index(
     corpus_id: str = DEFAULT_CORPUS,
     strategy: ChunkStrategy = CHUNK_STRATEGY,
     size: int = CHUNK_SIZE,
+    pdf_extract_mode: str = PDF_EXTRACT_MODE,
 ) -> Index:
-    """built once per (corpus_id, strategy, size), on first use."""
-    key = (corpus_id, strategy, size)
+    """built once per (corpus_id, strategy, size, pdf_extract_mode), on first use."""
+    key = (corpus_id, strategy, size, pdf_extract_mode)
     if key not in _indexes:
         with _index_lock:
             if key not in _indexes:
                 _indexes[key] = build_index(
-                    _corpus_sources_dir(corpus_id), strategy=strategy, size=size
+                    _corpus_sources_dir(corpus_id),
+                    strategy=strategy,
+                    size=size,
+                    pdf_extract_mode=pdf_extract_mode,
                 )
     return _indexes[key]
 
@@ -293,12 +373,13 @@ def answer(
     chunk_strategy: ChunkStrategy = CHUNK_STRATEGY,
     chunk_size: int = CHUNK_SIZE,
     prompt_version: str = PROMPT_VERSION,
+    pdf_extract_mode: str = PDF_EXTRACT_MODE,
     embed: EmbedFn | None = None,
     generate: GenerateFn | None = None,
     no_cache: bool = False,
 ) -> RagResult:
     if index is None:
-        index = get_index(corpus_id, chunk_strategy, chunk_size)
+        index = get_index(corpus_id, chunk_strategy, chunk_size, pdf_extract_mode)
     chunks_scored = retrieve(question, index, top_k, embed)
 
     meta = get_corpus_meta(corpus_id)
@@ -323,6 +404,9 @@ def answer(
         cached = False
     return RagResult(
         answer=text.strip() or effective_no_answer,
-        contexts=[ContextItem(text=c.text, score=round(score, 4)) for c, score in chunks_scored],
+        contexts=[
+            ContextItem(text=c.text, score=round(score, 4), source=c.source, page=c.page)
+            for c, score in chunks_scored
+        ],
         cached=cached,
     )

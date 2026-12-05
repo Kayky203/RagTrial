@@ -3,6 +3,8 @@
 export interface ChatContext {
   text: string
   score: number
+  source?: string
+  page?: number | null
 }
 
 export interface ChatResponse {
