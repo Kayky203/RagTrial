@@ -13,7 +13,13 @@ from google.genai import errors
 from pydantic import BaseModel, Field, field_validator
 
 from app import rag
-from app.config import Settings, get_cors_origins_at_startup, get_settings
+from app.config import (
+    Settings,
+    get_corpora,
+    get_corpus_meta,
+    get_cors_origins_at_startup,
+    get_settings,
+)
 from app.llm import QuotaExhausted
 
 logger = logging.getLogger(__name__)
@@ -113,6 +119,7 @@ def _client_ip(request: Request) -> str:
 
 class ChatRequest(BaseModel):
     question: str = Field(max_length=500)
+    corpus_id: str | None = None  # validated against discovered corpora; None = use default
 
     @field_validator("question", mode="before")
     @classmethod
@@ -139,6 +146,13 @@ class ChatResponse(BaseModel):
     latency_ms: float
 
 
+class CorpusInfo(BaseModel):
+    id: str
+    name: str
+    description: str
+    suggested_questions: list[str]
+
+
 # --- endpoints ---
 
 
@@ -147,9 +161,42 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/corpora", response_model=list[CorpusInfo])
+def list_corpora() -> list[CorpusInfo]:
+    result = []
+    for cid in get_corpora():
+        meta = get_corpus_meta(cid)
+        if meta:
+            result.append(
+                CorpusInfo(
+                    id=meta.id,
+                    name=meta.name,
+                    description=meta.description,
+                    suggested_questions=meta.suggested_questions,
+                )
+            )
+    return result
+
+
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)):  # noqa: B008
     # sync def: fastapi runs it in a threadpool, llm calls are blocking
+
+    # validate corpus_id if provided
+    corpus_id = req.corpus_id or s.default_corpus
+    if corpus_id not in get_corpora():
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": [
+                    {
+                        "loc": ["body", "corpus_id"],
+                        "msg": f"corpus {corpus_id!r} not found",
+                        "type": "value_error",
+                    }
+                ]
+            },
+        )
 
     ip = _client_ip(request)
     if (wait := _ip_limiter.check(ip, s.chat_rpm)) is not None:
@@ -169,7 +216,12 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
 
     t0 = time.perf_counter()
     try:
-        result = rag.answer(req.question, top_k=s.rag_top_k, prompt_version=s.rag_prompt_version)
+        result = rag.answer(
+            req.question,
+            corpus_id=corpus_id,
+            top_k=s.rag_top_k,
+            prompt_version=s.rag_prompt_version,
+        )
     except QuotaExhausted:
         secs = _until_midnight()
         return JSONResponse(

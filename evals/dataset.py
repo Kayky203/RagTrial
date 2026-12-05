@@ -10,9 +10,23 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from app.schemas import Category
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASET_PATH = ROOT / "evals" / "dataset.jsonl"
-SOURCES_DIR = ROOT / "backend" / "data" / "sources"
+DATASETS_DIR = ROOT / "evals" / "datasets"
+CORPORA_DIR = ROOT / "backend" / "data" / "corpora"
+DEFAULT_CORPUS = "kayky"
 DATASET_VERSION = "v3"
+
+# default paths for the kayky corpus (backward compat)
+DATASET_PATH = DATASETS_DIR / f"{DEFAULT_CORPUS}.jsonl"
+SOURCES_DIR = CORPORA_DIR / DEFAULT_CORPUS / "sources"
+
+
+def corpus_dataset_path(corpus_id: str) -> Path:
+    return DATASETS_DIR / f"{corpus_id}.jsonl"
+
+
+def corpus_sources_dir(corpus_id: str) -> Path:
+    return CORPORA_DIR / corpus_id / "sources"
+
 
 # a must_include item is either a plain string or a list of alternatives (any-of)
 _MustIncludeStr = Annotated[str, Field(min_length=1)]

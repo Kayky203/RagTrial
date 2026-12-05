@@ -27,6 +27,7 @@ const CONFIG: RunConfig = {
   chunk_strategy: 'section',
   chunk_size: 500,
   top_k: 4,
+  corpus_id: 'kayky',
   corpus_hash: '',
   dataset_version: '',
 }

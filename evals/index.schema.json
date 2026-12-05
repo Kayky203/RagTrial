@@ -111,6 +111,11 @@
           "title": "Top K",
           "type": "integer"
         },
+        "corpus_id": {
+          "default": "kayky",
+          "title": "Corpus Id",
+          "type": "string"
+        },
         "corpus_hash": {
           "default": "",
           "title": "Corpus Hash",
@@ -130,6 +135,7 @@
         "chunk_strategy",
         "chunk_size",
         "top_k",
+        "corpus_id",
         "corpus_hash",
         "dataset_version"
       ],

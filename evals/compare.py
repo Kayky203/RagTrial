@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.schemas import CRITERIA, Case, Run, Stats, Summary, summarize
-from evals.run import RESULTS_DIR, load_run
+from evals.dataset import DEFAULT_CORPUS
+from evals.run import corpus_results_dir, load_run
 
 
 @dataclass
@@ -111,6 +112,9 @@ def format_comparison(cmp: Comparison) -> str:
     a, b = cmp.a, cmp.b
     out = [f"{a.id} -> {b.id}"]
 
+    ia, ib = a.config.corpus_id, b.config.corpus_id
+    if ia != ib:
+        out.append(f"\nwarn: comparing runs from different corpora ({ia!r} vs {ib!r})")
     ha, hb = a.config.corpus_hash, b.config.corpus_hash
     if ha and hb and ha != hb:
         out.append("\nwarn: corpus changed between runs (sources or chunk strategy differ)")
@@ -169,9 +173,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("a", help="baseline run name")
     p.add_argument("b", help="candidate run name")
+    p.add_argument(
+        "--corpus",
+        default=DEFAULT_CORPUS,
+        help=f"corpus id for results dir (default {DEFAULT_CORPUS})",
+    )
     p.add_argument("--results", type=Path, default=None, help=argparse.SUPPRESS)
     args = p.parse_args(argv)
-    results = args.results or RESULTS_DIR
+    results = args.results or corpus_results_dir(args.corpus)
 
     runs = []
     for name in (args.a, args.b):

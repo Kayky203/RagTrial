@@ -1,6 +1,7 @@
 """settings from env / root .env. model names are never hardcoded."""
 
 import json
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,6 +9,35 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
+CORPORA_DIR = ROOT / "backend" / "data" / "corpora"
+
+
+@dataclass(frozen=True)
+class CorpusMeta:
+    id: str
+    name: str
+    description: str
+    suggested_questions: list[str]
+
+
+def get_corpora() -> list[str]:
+    """returns sorted list of discovered corpus ids."""
+    if not CORPORA_DIR.is_dir():
+        return []
+    return sorted(p.name for p in CORPORA_DIR.iterdir() if p.is_dir())
+
+
+def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
+    path = CORPORA_DIR / corpus_id / "corpus.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    return CorpusMeta(
+        id=data.get("id", corpus_id),
+        name=data.get("name", corpus_id),
+        description=data.get("description", ""),
+        suggested_questions=data.get("suggested_questions", []),
+    )
 
 
 def _parse_cors_raw(raw: str) -> list[str]:
@@ -34,6 +64,7 @@ class Settings(BaseSettings):
 
     rag_top_k: int = 12  # chunks retrieved for /chat and default eval runs
     rag_prompt_version: str = "answer_v2"  # answer prompt for /chat and default eval runs
+    default_corpus: str = "kayky"  # corpus used by /chat when none is specified
 
     chat_rpm: int = 30  # per-IP requests per minute for /chat; 0 = disabled
     chat_daily_cap: int = 0  # global daily cap for /chat; 0 = disabled

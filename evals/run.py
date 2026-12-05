@@ -32,20 +32,27 @@ from app.schemas import (
     summarize,
 )
 from evals.dataset import (
-    DATASET_PATH,
     DATASET_VERSION,
-    SOURCES_DIR,
+    DEFAULT_CORPUS,
     DatasetCase,
     DatasetError,
+    corpus_dataset_path,
     load,
     missing_terms,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS_DIR = ROOT / "evals" / "results"
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 # sample.json is a schema fixture, not a real run: never indexed
 RESERVED_NAMES = {"index", "sample"}
+
+
+def corpus_results_dir(corpus_id: str = DEFAULT_CORPUS) -> Path:
+    return ROOT / "evals" / "results" / corpus_id
+
+
+# default results dir for the default corpus
+RESULTS_DIR = corpus_results_dir(DEFAULT_CORPUS)
 
 AnswerFn = Callable[[str], object]  # returns something with .answer and .contexts
 JudgeFn = Callable[..., Judge]
@@ -191,11 +198,12 @@ def run_eval(
     return make_run(name, config, run_cases(name, cases, answer_fn, judge_fn, log))
 
 
-def write_run(run: Run, results_dir: Path = RESULTS_DIR) -> Path:
-    results_dir.mkdir(parents=True, exist_ok=True)
+def write_run(run: Run, results_dir: Path | None = None) -> Path:
+    eff_results = results_dir or corpus_results_dir(run.config.corpus_id)
+    eff_results.mkdir(parents=True, exist_ok=True)
     data = run.model_dump_json(indent=2)
     Run.model_validate_json(data)  # round-trip check before writing
-    path = results_dir / f"{run.id}.json"
+    path = eff_results / f"{run.id}.json"
     path.write_text(data + "\n")
     return path
 
@@ -213,10 +221,15 @@ def load_run(path: Path) -> tuple[Run, bool]:
     return run, stored != run.summary.model_dump(mode="json")
 
 
-def rebuild_index(results_dir: Path = RESULTS_DIR, log: Callable[[str], None] = print) -> RunIndex:
-    """regenerates index.json from every results/<name>.json; refreshes stale run summaries."""
+def rebuild_index(
+    results_dir: Path | None = None,
+    corpus_id: str = DEFAULT_CORPUS,
+    log: Callable[[str], None] = print,
+) -> RunIndex:
+    """regenerates index.json from every results/<corpus_id>/<name>.json."""
+    eff_results = results_dir or corpus_results_dir(corpus_id)
     entries = []
-    for path in sorted(results_dir.glob("*.json")):
+    for path in sorted(eff_results.glob("*.json")):
         if path.stem in RESERVED_NAMES:
             continue
         try:
@@ -228,7 +241,7 @@ def rebuild_index(results_dir: Path = RESULTS_DIR, log: Callable[[str], None] = 
             log(f"skipping {path.name}: id {run.id!r} doesn't match file name")
             continue
         if stale:
-            write_run(run, results_dir)
+            write_run(run, eff_results)
             log(f"refreshed summary in {path.name}")
         entries.append(
             RunIndexEntry(
@@ -237,15 +250,16 @@ def rebuild_index(results_dir: Path = RESULTS_DIR, log: Callable[[str], None] = 
         )
     entries.sort(key=lambda r: r.timestamp, reverse=True)
     index = RunIndex(runs=entries)
-    (results_dir / "index.json").write_text(index.model_dump_json(indent=2) + "\n")
+    (eff_results / "index.json").write_text(index.model_dump_json(indent=2) + "\n")
     log(f"rebuilt index.json: {len(entries)} run(s)")
     return index
 
 
 def update_index(
-    run: Run, results_dir: Path = RESULTS_DIR, log: Callable[[str], None] = print
+    run: Run, results_dir: Path | None = None, log: Callable[[str], None] = print
 ) -> Path:
-    path = results_dir / "index.json"
+    eff_results = results_dir or corpus_results_dir(run.config.corpus_id)
+    path = eff_results / "index.json"
     try:
         index = (
             RunIndex.model_validate_json(path.read_text()) if path.exists() else RunIndex(runs=[])
@@ -254,7 +268,7 @@ def update_index(
         # e.g. legacy entries missing a newer summary field. the run file is already written,
         # so a rebuild picks it up
         log(f"index.json invalid ({str(e).splitlines()[0]}), rebuilding from run files")
-        rebuild_index(results_dir, log)
+        rebuild_index(eff_results, log=log)
         return path
     entry = RunIndexEntry(
         id=run.id, timestamp=run.timestamp, config=run.config, summary=run.summary
@@ -292,7 +306,7 @@ def format_table(run: Run) -> str:
     return "\n".join("  ".join(v.ljust(w) for v, w in zip(r, widths, strict=True)) for r in lines)
 
 
-def default_config() -> RunConfig:
+def default_config(corpus_id: str = DEFAULT_CORPUS) -> RunConfig:
     from app.config import get_settings
     from app.judge import JUDGE_PROMPT_VERSION
 
@@ -305,6 +319,7 @@ def default_config() -> RunConfig:
         chunk_strategy=rag.CHUNK_STRATEGY,
         chunk_size=rag.CHUNK_SIZE,
         top_k=s.rag_top_k,
+        corpus_id=corpus_id,
     )
 
 
@@ -326,6 +341,7 @@ def rag_answer_fn(config: RunConfig, *, no_cache: bool = False) -> AnswerFn:
     def answer(question: str) -> rag.RagResult:
         return rag.answer(
             question,
+            corpus_id=config.corpus_id,
             top_k=config.top_k,
             chunk_strategy=config.chunk_strategy,
             chunk_size=config.chunk_size,
@@ -341,10 +357,11 @@ def execute(
     limit: int | None = None,
     category: Category | None = None,
     *,
+    corpus_id: str = DEFAULT_CORPUS,
     no_cache: bool = False,
-    dataset_path: Path = DATASET_PATH,
-    sources_dir: Path = SOURCES_DIR,
-    results_dir: Path = RESULTS_DIR,
+    dataset_path: Path | None = None,
+    sources_dir: Path | None = None,
+    results_dir: Path | None = None,
     answer_fn: AnswerFn | None = None,
     judge_fn: JudgeFn | None = None,
     config: RunConfig | None = None,
@@ -353,28 +370,33 @@ def execute(
 ) -> Run:
     if not NAME_RE.match(name) or name in RESERVED_NAMES:
         raise ValueError(f"invalid run name {name!r}")
-    config = apply_overrides(config or default_config(), overrides)
+    eff_sources = sources_dir or rag._corpus_sources_dir(corpus_id)
+    eff_dataset = dataset_path or corpus_dataset_path(corpus_id)
+    eff_results = results_dir or corpus_results_dir(corpus_id)
+    config = apply_overrides(config or default_config(corpus_id), overrides)
     config = config.model_copy(
         update={
-            "corpus_hash": rag.corpus_hash(sources_dir, config.chunk_strategy),
+            "corpus_id": corpus_id,
+            "corpus_hash": rag._corpus_hash_from_dir(eff_sources, config.chunk_strategy),
             "dataset_version": DATASET_VERSION,
         }
     )
-    cases = select(load(dataset_path, sources_dir), category, limit)
+    cases = select(load(eff_dataset, eff_sources), category, limit)
     if not cases:
         raise ValueError("no cases selected")
 
     answer_fn, judge_fn = _deps(answer_fn, judge_fn, config, no_cache=no_cache)
     run = run_eval(name, cases, config, answer_fn, judge_fn, log)
-    return _save(run, results_dir, log)
+    return _save(run, eff_results, log)
 
 
 def resume(
     name: str,
     *,
-    dataset_path: Path = DATASET_PATH,
-    sources_dir: Path = SOURCES_DIR,
-    results_dir: Path = RESULTS_DIR,
+    corpus_id: str = DEFAULT_CORPUS,
+    dataset_path: Path | None = None,
+    sources_dir: Path | None = None,
+    results_dir: Path | None = None,
     answer_fn: AnswerFn | None = None,
     judge_fn: JudgeFn | None = None,
     config: RunConfig | None = None,
@@ -383,15 +405,21 @@ def resume(
     """reruns only the errored cases of an existing run; other cases are kept as-is."""
     if not NAME_RE.match(name) or name in RESERVED_NAMES:
         raise ValueError(f"invalid run name {name!r}")
-    path = results_dir / f"{name}.json"
+    eff_results = results_dir or corpus_results_dir(corpus_id)
+    path = eff_results / f"{name}.json"
     if not path.exists():
         raise ValueError(f"no run to resume at {path}")
     old = Run.model_validate_json(path.read_text())
 
+    # derive corpus from stored run; override overrides this
+    run_corpus = old.config.corpus_id
+    eff_sources = sources_dir or rag._corpus_sources_dir(run_corpus)
+    eff_dataset = dataset_path or corpus_dataset_path(run_corpus)
+
     # rag settings are replayed from the stored config; env-derived ones must still match
-    # corpus_hash and dataset_version are computed/versioned fields: excluded from env-change check
-    _RESUME_SKIP = {"corpus_hash", "dataset_version"}
-    current = config or default_config()
+    # corpus_id, corpus_hash and dataset_version are corpus/computed fields: excluded
+    _RESUME_SKIP = {"corpus_id", "corpus_hash", "dataset_version"}
+    current = config or default_config(run_corpus)
     changed = [
         k
         for k, v in current.model_dump().items()
@@ -407,7 +435,7 @@ def resume(
         log(f"run {name!r} has no errored cases, nothing to resume")
         return old
 
-    by_id = {dc.id: dc for dc in load(dataset_path, sources_dir)}
+    by_id = {dc.id: dc for dc in load(eff_dataset, eff_sources)}
     gone = [i for i in errored if i not in by_id]
     if gone:
         log(f"not in dataset anymore, left as errored: {', '.join(gone)}")
@@ -417,7 +445,7 @@ def resume(
     answer_fn, judge_fn = _deps(answer_fn, judge_fn, old.config)
     redone = {c.id: c for c in run_cases(name, todo, answer_fn, judge_fn, log)}
     cases = [redone.get(c.id, c) for c in old.cases]
-    return _save(make_run(name, old.config, cases), results_dir, log)
+    return _save(make_run(name, old.config, cases), eff_results, log)
 
 
 def _deps(
@@ -454,6 +482,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="regenerate index.json from all results/*.json (recomputes summaries)",
     )
+    p.add_argument(
+        "--corpus",
+        default=DEFAULT_CORPUS,
+        help=f"corpus id (default {DEFAULT_CORPUS}); must exist in backend/data/corpora/",
+    )
     p.add_argument("--limit", type=int)
     p.add_argument("--category", type=Category, choices=list(Category))
     p.add_argument("--top-k", type=int, help=f"chunks retrieved (default {rag.TOP_K})")
@@ -476,17 +509,22 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.rebuild_index:
-        for r in rebuild_index(RESULTS_DIR).runs:
+        for r in rebuild_index(corpus_id=args.corpus).runs:
             print(f"  {r.id}  {r.timestamp:%Y-%m-%d %H:%M}  n={r.summary.n_cases}")
         return 0
 
     try:
         if args.resume:
-            run = resume(args.resume)
+            run = resume(args.resume, corpus_id=args.corpus)
         else:
             name = args.name or f"run-{datetime.now(UTC):%Y%m%d-%H%M%S}"
             run = execute(
-                name, args.limit, args.category, overrides=overrides, no_cache=args.no_cache
+                name,
+                args.limit,
+                args.category,
+                corpus_id=args.corpus,
+                overrides=overrides,
+                no_cache=args.no_cache,
             )
     except (DatasetError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)

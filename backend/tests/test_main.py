@@ -268,3 +268,35 @@ def test_cors_no_origins_configured():
     c = TestClient(main.app)
     r = c.get("/health", headers={"Origin": "http://anywhere.example"})
     assert "access-control-allow-origin" not in r.headers
+
+
+# --- corpus endpoints ---
+
+
+def test_chat_default_corpus_works(client, monkeypatch):
+    monkeypatch.setattr(rag, "answer", _ok_answer)
+    r = client.post("/chat", json={"question": "quem é kayky?"})
+    assert r.status_code == 200
+
+
+def test_chat_explicit_corpus_valid(client, monkeypatch):
+    monkeypatch.setattr(rag, "answer", _ok_answer)
+    r = client.post("/chat", json={"question": "q", "corpus_id": "kayky"})
+    assert r.status_code == 200
+
+
+def test_chat_unknown_corpus_422(client):
+    r = client.post("/chat", json={"question": "q", "corpus_id": "nope"})
+    assert r.status_code == 422
+    data = r.json()
+    assert any("corpus_id" in str(e) for e in data.get("detail", []))
+
+
+def test_get_corpora(client):
+    r = client.get("/corpora")
+    assert r.status_code == 200
+    corpora = r.json()
+    assert isinstance(corpora, list)
+    assert any(c["id"] == "kayky" for c in corpora)
+    kayky = next(c for c in corpora if c["id"] == "kayky")
+    assert "name" in kayky and "description" in kayky and "suggested_questions" in kayky
