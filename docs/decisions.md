@@ -445,3 +445,22 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
 - **Rejeitado:** um par `answer_vN_<corpus>.md` / `judge_vN_<corpus>.md` por corpus (proliferação
   de arquivos; mudança de rubrica obriga duplicação); subject como campo de `Settings` / env
   (impossibilitaria múltiplos corpora simultâneos na mesma instância).
+
+---
+
+## Ingestão de PDF (pypdf, extraction_mode="layout")
+
+- **Decisão:** usar `pypdf` para extração de texto de PDFs, com `extraction_mode="layout"` como
+  padrão e fallback automático para `"plain"` quando o modo layout retorna texto vazio. Chunk =
+  uma página; prefixo `[<arquivo> p.<N>]` no texto do chunk para rastreabilidade.
+- **Por que:** corpora empresariais frequentemente incluem tabelas em PDF (catálogos, contratos).
+  O modo layout mantém linhas de tabela intactas numa única linha, evitando que pypdf quebre
+  células em linhas separadas e perca o alinhamento. Fallback para plain garante que PDFs sem
+  layout estruturado (texto corrido) ainda sejam indexados.
+- **Por que corpus_hash inclui pdf_extract_mode apenas quando há PDFs:** corpora md-only
+  (como kayky) não mudam de hash ao adicionar o parâmetro — retrocompatibilidade com runs
+  anteriores. Hashes de corpora com PDF incluem o modo para que mudanças de extração
+  invalidem o cache corretamente.
+- **Rejeitado:** PDFMiner (mais pesado, sem fallback limpo); LangChain PDF loaders (dependência
+  desnecessária); chunk por parágrafo em vez de por página (perde a âncora de página, dificulta
+  citação de fonte).

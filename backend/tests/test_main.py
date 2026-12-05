@@ -65,7 +65,7 @@ def test_chat_success(client, monkeypatch):
     assert r.status_code == 200
     data = r.json()
     assert data["answer"] == "oi"
-    assert data["contexts"] == [{"text": "ctx", "score": 0.9}]
+    assert data["contexts"][0]["text"] == "ctx" and data["contexts"][0]["score"] == 0.9
     assert data["answer_model"] == "test-model"
     assert isinstance(data["latency_ms"], (int, float))
     assert seen == ["quem é o kayky?"]  # stripped before rag call

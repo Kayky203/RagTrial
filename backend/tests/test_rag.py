@@ -325,9 +325,9 @@ def test_index_built_once_lazily(monkeypatch):
         assert calls == []  # nothing at import / reset
         assert rag.get_index() is fake
         assert rag.get_index() is fake
-        assert calls == [{"strategy": "section", "size": 500}]
+        assert calls == [{"strategy": "section", "size": 500, "pdf_extract_mode": "layout"}]
         rag.get_index("kayky", "size", 200)  # different settings -> separate index
-        assert calls[-1] == {"strategy": "size", "size": 200}
+        assert calls[-1] == {"strategy": "size", "size": 200, "pdf_extract_mode": "layout"}
     finally:
         rag.reset_index()
 
@@ -398,3 +398,73 @@ def test_corpus_json_validation_missing_subject(tmp_path, monkeypatch):
 
     with pytest.raises(ValueError, match="missing required fields"):
         cfg.get_corpus_meta("bad")
+
+
+# --- pdf loading ---
+
+
+@pytest.fixture()
+def pdf_sources(tmp_path):
+    """temp dir with one .md and one 2-page .pdf with extractable text."""
+    pytest.importorskip("pypdf")
+    (tmp_path / "notes.md").write_text("nota markdown")
+    pdf_path = tmp_path / "doc.pdf"
+    try:
+        from reportlab.lib.pagesizes import A4
+        from reportlab.pdfgen import canvas as rl_canvas
+
+        c = rl_canvas.Canvas(str(pdf_path), pagesize=A4)
+        c.drawString(50, 750, "first page content")
+        c.showPage()
+        c.drawString(50, 750, "second page content")
+        c.showPage()
+        c.save()
+    except ImportError:
+        pytest.skip("reportlab not installed; needed to create text-bearing pdf fixture")
+    return tmp_path
+
+
+def test_pdf_chunks_carry_page_metadata(pdf_sources):
+    """build_index on a dir with a pdf produces chunks with page != None."""
+    index = build_index(pdf_sources, embed=fake_embed)
+    pdf_chunks = [c for c in index.chunks if c.source == "doc.pdf"]
+    assert pdf_chunks, "expected at least one chunk from doc.pdf"
+    assert all(c.page is not None for c in pdf_chunks)
+    assert all(c.page >= 1 for c in pdf_chunks)
+
+
+def test_pdf_chunk_prefix_format(pdf_sources):
+    """pdf chunk text starts with '[<file> p.<N>] '."""
+    index = build_index(pdf_sources, embed=fake_embed)
+    pdf_chunks = [c for c in index.chunks if c.source == "doc.pdf"]
+    for ck in pdf_chunks:
+        assert ck.text.startswith(f"[doc.pdf p.{ck.page}] "), ck.text[:60]
+
+
+def test_md_chunks_have_no_page(pdf_sources):
+    """md sources still produce chunks with page=None."""
+    index = build_index(pdf_sources, embed=fake_embed)
+    md_chunks = [c for c in index.chunks if c.source == "notes.md"]
+    assert md_chunks
+    assert all(c.page is None for c in md_chunks)
+
+
+def test_corpus_hash_unchanged_without_pdf(tmp_path):
+    """adding pdf_extract_mode param must not change hash for md-only corpora."""
+    (tmp_path / "a.md").write_text("content")
+    h1 = rag._corpus_hash_from_dir(tmp_path, "section")
+    h2 = rag._corpus_hash_from_dir(tmp_path, "section", "layout")
+    assert h1 == h2
+
+
+def test_corpus_hash_includes_mode_when_pdf_present(tmp_path):
+    """when pdfs are present, different modes produce different hashes."""
+    PdfWriter = pytest.importorskip("pypdf").PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=595, height=842)
+    with open(tmp_path / "x.pdf", "wb") as f:
+        writer.write(f)
+    h_layout = rag._corpus_hash_from_dir(tmp_path, "section", "layout")
+    h_plain = rag._corpus_hash_from_dir(tmp_path, "section", "plain")
+    assert h_layout != h_plain

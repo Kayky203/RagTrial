@@ -13,6 +13,7 @@
         "top_k": 12,
         "corpus_id": "kayky",
         "corpus_hash": "0c0cb3b44ba97ccb",
+        "pdf_extract_mode": "layout",
         "dataset_version": "v3"
       },
       "summary": {
@@ -79,6 +80,7 @@
         "top_k": 12,
         "corpus_id": "kayky",
         "corpus_hash": "0c0cb3b44ba97ccb",
+        "pdf_extract_mode": "layout",
         "dataset_version": "v3"
       },
       "summary": {
@@ -145,6 +147,7 @@
         "top_k": 8,
         "corpus_id": "kayky",
         "corpus_hash": "0c0cb3b44ba97ccb",
+        "pdf_extract_mode": "layout",
         "dataset_version": "v3"
       },
       "summary": {
@@ -211,6 +214,7 @@
         "top_k": 8,
         "corpus_id": "kayky",
         "corpus_hash": "0c0cb3b44ba97ccb",
+        "pdf_extract_mode": "layout",
         "dataset_version": ""
       },
       "summary": {
@@ -277,6 +281,7 @@
         "top_k": 8,
         "corpus_id": "kayky",
         "corpus_hash": "",
+        "pdf_extract_mode": "layout",
         "dataset_version": ""
       },
       "summary": {
@@ -343,6 +348,7 @@
         "top_k": 8,
         "corpus_id": "kayky",
         "corpus_hash": "",
+        "pdf_extract_mode": "layout",
         "dataset_version": ""
       },
       "summary": {
@@ -409,6 +415,7 @@
         "top_k": 6,
         "corpus_id": "kayky",
         "corpus_hash": "",
+        "pdf_extract_mode": "layout",
         "dataset_version": ""
       },
       "summary": {
@@ -475,6 +482,7 @@
         "top_k": 6,
         "corpus_id": "kayky",
         "corpus_hash": "",
+        "pdf_extract_mode": "layout",
         "dataset_version": ""
       },
       "summary": {
@@ -541,6 +549,7 @@
         "top_k": 4,
         "corpus_id": "kayky",
         "corpus_hash": "",
+        "pdf_extract_mode": "layout",
         "dataset_version": ""
       },
       "summary": {

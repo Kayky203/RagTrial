@@ -490,6 +490,7 @@ def test_effective_config_drives_rag(env, monkeypatch):
         "chunk_strategy": "size",
         "chunk_size": 500,
         "prompt_version": "answer_v1",
+        "pdf_extract_mode": "layout",
         "no_cache": False,
     }
     assert seen == [expected]

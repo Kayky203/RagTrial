@@ -121,6 +121,11 @@
           "title": "Corpus Hash",
           "type": "string"
         },
+        "pdf_extract_mode": {
+          "default": "layout",
+          "title": "Pdf Extract Mode",
+          "type": "string"
+        },
         "dataset_version": {
           "default": "",
           "title": "Dataset Version",
@@ -137,6 +142,7 @@
         "top_k",
         "corpus_id",
         "corpus_hash",
+        "pdf_extract_mode",
         "dataset_version"
       ],
       "title": "RunConfig",

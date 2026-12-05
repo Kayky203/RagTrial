@@ -31,7 +31,12 @@ function Sources({ contexts }: { contexts: ChatContext[] }) {
         {contexts.map((c, i) => (
           <li key={i}>
             <p className="prose">{c.text}</p>
-            <span className="sub score">score: {c.score.toFixed(2)}</span>
+            <span className="sub score">
+              {c.source && (
+                <>{c.source}{c.page != null ? `, p.${c.page}` : ''} · </>
+              )}
+              score: {c.score.toFixed(2)}
+            </span>
           </li>
         ))}
       </ol>

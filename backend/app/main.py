@@ -137,6 +137,8 @@ class ChatRequest(BaseModel):
 class ContextItem(BaseModel):
     text: str
     score: float
+    source: str = ""
+    page: int | None = None
 
 
 class ChatResponse(BaseModel):
@@ -243,7 +245,10 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)
     return ChatResponse(
         answer=result.answer,
-        contexts=[ContextItem(text=c.text, score=c.score) for c in result.contexts],
+        contexts=[
+            ContextItem(text=c.text, score=c.score, source=c.source, page=c.page)
+            for c in result.contexts
+        ],
         answer_model=s.answer_model,
         latency_ms=latency_ms,
     )
