@@ -30,8 +30,8 @@ class JudgeOutput(BaseModel):
     reason: str
 
 
-def load_rubric(version: str = JUDGE_PROMPT_VERSION) -> str:
-    return (PROMPTS_DIR / f"{version}.md").read_text()
+def load_rubric(version: str = JUDGE_PROMPT_VERSION, subject: str = "") -> str:
+    return (PROMPTS_DIR / f"{version}.md").read_text().replace("{{subject}}", subject)
 
 
 def parse(raw: str, category: Category) -> Judge:
@@ -62,11 +62,12 @@ def judge(
     generate: Callable[..., str] | None = None,
     model: str | None = None,
     prompt_version: str = JUDGE_PROMPT_VERSION,
+    subject: str = "",
 ) -> Judge:
     generate = generate or llm.generate
     model = model or get_settings().judge_model
     category = Category(category)
-    system = load_rubric(prompt_version)
+    system = load_rubric(prompt_version, subject=subject)
     case = json.dumps(
         {
             "category": category.value,

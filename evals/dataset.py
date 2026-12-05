@@ -11,7 +11,7 @@ from app.schemas import Category
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS_DIR = ROOT / "evals" / "datasets"
-CORPORA_DIR = ROOT / "backend" / "data" / "corpora"
+CORPORA_DIR = ROOT / "backend" / "data"
 DEFAULT_CORPUS = "kayky"
 DATASET_VERSION = "v3"
 

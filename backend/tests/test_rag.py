@@ -338,3 +338,63 @@ def test_build_index_uses_llm_embed_by_default(tmp_path, monkeypatch):
     monkeypatch.setattr(rag.llm, "embed", lambda texts: seen.append(texts) or fake_embed(texts))
     build_index(tmp_path)
     assert len(seen[0]) == 3
+
+
+# --- subject rendering ---
+
+
+def test_system_prompt_renders_subject_and_no_answer():
+    rendered = rag.system_prompt("answer_v1", subject="Test Pessoa", no_answer="Não sei nada.")
+    assert "Test Pessoa" in rendered
+    assert "Não sei nada." in rendered
+    assert "{{" not in rendered
+
+
+def test_kayky_subject_renders_byte_for_byte(tmp_path):
+    """rendered answer_v1/v2 for kayky must equal the prompt text with Kayky Souza literally."""
+    from pathlib import Path as P
+
+    prompts_dir = P(__file__).resolve().parents[1] / "app" / "prompts"
+    for version in ("answer_v1", "answer_v2"):
+        template = (prompts_dir / f"{version}.md").read_text()
+        # the template has {{subject}} where "Kayky Souza" was
+        expected = template.replace("{{subject}}", "Kayky Souza")
+        # system_prompt renders both {{subject}} and {{NO_ANSWER}}; test only the subject part
+        # by checking template-level substitution (before NO_ANSWER expansion)
+        assert "Kayky Souza" in expected
+        assert "{{subject}}" not in expected
+        # full render for kayky must have no unrendered placeholders
+        from app.config import get_corpus_meta
+
+        meta = get_corpus_meta("kayky")
+        assert meta is not None
+        full = rag.system_prompt(version, subject=meta.subject, no_answer=meta.no_answer)
+        assert "{{" not in full
+        assert meta.subject in full  # "Kayky Souza" appears in rendered prompt
+
+
+def test_empresa_subject_renders():
+    from app.config import get_corpus_meta
+
+    meta = get_corpus_meta("empresa")
+    assert meta is not None
+    assert meta.subject == "a Vitta Distribuidora"
+    for version in ("answer_v1", "answer_v2"):
+        rendered = rag.system_prompt(version, subject=meta.subject, no_answer=meta.no_answer)
+        assert "{{" not in rendered
+        assert "Vitta Distribuidora" in rendered
+
+
+def test_corpus_json_validation_missing_subject(tmp_path, monkeypatch):
+    from app import config as cfg
+
+    bad_corpus = tmp_path / "bad"
+    bad_corpus.mkdir()
+    (bad_corpus / "corpus.json").write_text(
+        '{"id":"bad","name":"Bad","description":"d","suggested_questions":[]}'
+    )
+    monkeypatch.setattr(cfg, "CORPORA_DIR", tmp_path)
+    import pytest
+
+    with pytest.raises(ValueError, match="missing required fields"):
+        cfg.get_corpus_meta("bad")

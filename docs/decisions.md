@@ -432,3 +432,16 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   Resultado deve ser validado com conjunto maior antes de generalizar.
 - **Rejeitado:** top_k=16 (latência acima de 12 s em síntese; ganho marginal não justifica);
   manter top_k=8 (s10 continuaria falhando em resumos que exigem visão completa do currículo).
+
+### Prompts agnósticos ao corpus via `{{subject}}` (em vez de um arquivo por corpus)
+
+- **Decisão:** `answer_v*/judge_v*` usam `{{subject}}` como único placeholder de nome; cada
+  `corpus.json` tem um campo `"subject"` obrigatório. Optionalmente, `"no_answer"` explicita a
+  mensagem de recusa (kayky preserva o texto exato para manter o cache LLM; outros corpora recebem
+  texto gerado do `subject`). Renderização ocorre em `system_prompt()` / `load_rubric()` no momento
+  do uso, não em carga.
+- **Por que:** um único template por versão de prompt, independente do corpus, é mais fácil de
+  manter e testar. Adicionar um novo corpus não exige criar novos arquivos de prompt.
+- **Rejeitado:** um par `answer_vN_<corpus>.md` / `judge_vN_<corpus>.md` por corpus (proliferação
+  de arquivos; mudança de rubrica obriga duplicação); subject como campo de `Settings` / env
+  (impossibilitaria múltiplos corpora simultâneos na mesma instância).
