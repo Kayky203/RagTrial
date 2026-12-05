@@ -2,6 +2,8 @@
   "id": "kayky",
   "name": "Kayky Souza",
   "description": "Experiência profissional, projetos e formação de Kayky Souza.",
+  "subject": "Kayky Souza",
+  "no_answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
   "suggested_questions": [
     "Quais empresas o Kayky trabalhou?",
     "Qual é a experiência do Kayky com Python?",

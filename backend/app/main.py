@@ -150,6 +150,7 @@ class CorpusInfo(BaseModel):
     id: str
     name: str
     description: str
+    subject: str
     suggested_questions: list[str]
 
 
@@ -172,6 +173,7 @@ def list_corpora() -> list[CorpusInfo]:
                     id=meta.id,
                     name=meta.name,
                     description=meta.description,
+                    subject=meta.subject,
                     suggested_questions=meta.suggested_questions,
                 )
             )

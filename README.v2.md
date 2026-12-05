@@ -221,6 +221,7 @@ def cosine(a: list[float], b: list[float]) -> float:
         return 0.0
     return sum(x * y for x, y in zip(a, b, strict=True)) / (na * nb)
 
+
 def retrieve(question, index, top_k=TOP_K, embed=None):
     embed = embed or llm.embed
     [q] = embed([question])

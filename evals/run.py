@@ -458,9 +458,15 @@ def _deps(
     if answer_fn is None:
         answer_fn = rag_answer_fn(config, no_cache=no_cache)
     if judge_fn is None:
+        from app.config import get_corpus_meta
         from app.judge import judge
 
-        judge_fn = judge
+        meta = get_corpus_meta(config.corpus_id)
+        subject = meta.subject if meta else ""
+
+        def judge_fn(**kw):  # type: ignore[misc]
+            return judge(**kw, subject=subject)
+
     return answer_fn, judge_fn
 
 
@@ -485,7 +491,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--corpus",
         default=DEFAULT_CORPUS,
-        help=f"corpus id (default {DEFAULT_CORPUS}); must exist in backend/data/corpora/",
+        help=f"corpus id (default {DEFAULT_CORPUS}); must exist in backend/data/",
     )
     p.add_argument("--limit", type=int)
     p.add_argument("--category", type=Category, choices=list(Category))

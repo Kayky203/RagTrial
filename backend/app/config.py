@@ -9,7 +9,7 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
-CORPORA_DIR = ROOT / "backend" / "data" / "corpora"
+CORPORA_DIR = ROOT / "backend" / "data"
 
 
 @dataclass(frozen=True)
@@ -17,14 +17,21 @@ class CorpusMeta:
     id: str
     name: str
     description: str
+    subject: str
+    no_answer: str
     suggested_questions: list[str]
+
+
+_REQUIRED_CORPUS_FIELDS = {"id", "name", "description", "subject", "suggested_questions"}
 
 
 def get_corpora() -> list[str]:
     """returns sorted list of discovered corpus ids."""
     if not CORPORA_DIR.is_dir():
         return []
-    return sorted(p.name for p in CORPORA_DIR.iterdir() if p.is_dir())
+    return sorted(
+        p.name for p in CORPORA_DIR.iterdir() if p.is_dir() and (p / "corpus.json").exists()
+    )
 
 
 def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
@@ -32,11 +39,23 @@ def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
     if not path.exists():
         return None
     data = json.loads(path.read_text())
+    missing = _REQUIRED_CORPUS_FIELDS - data.keys()
+    if missing:
+        raise ValueError(
+            f"corpus {corpus_id!r}: corpus.json missing required fields: {sorted(missing)}"
+        )
+    subject = data["subject"]
+    no_answer = data.get(
+        "no_answer",
+        f"Não sei: essa informação não está nos documentos sobre {subject}.",
+    )
     return CorpusMeta(
-        id=data.get("id", corpus_id),
-        name=data.get("name", corpus_id),
-        description=data.get("description", ""),
-        suggested_questions=data.get("suggested_questions", []),
+        id=data["id"],
+        name=data["name"],
+        description=data["description"],
+        subject=subject,
+        no_answer=no_answer,
+        suggested_questions=data["suggested_questions"],
     )
 
 

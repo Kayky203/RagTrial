@@ -12,6 +12,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from app import llm
+from app.config import get_corpus_meta
 from app.schemas import ChunkStrategy
 
 PROMPT_VERSION = "answer_v1"
@@ -21,7 +22,7 @@ CHUNK_OVERLAP = 50  # "size" strategy only
 TOP_K = 4
 DEFAULT_CORPUS = "kayky"
 
-CORPORA_DIR = Path(__file__).resolve().parents[1] / "data" / "corpora"
+CORPORA_DIR = Path(__file__).resolve().parents[1] / "data"
 # backward-compat: points to the default corpus sources
 SOURCES_DIR = CORPORA_DIR / DEFAULT_CORPUS / "sources"
 PROMPTS_DIR = Path(__file__).parent / "prompts"
@@ -267,8 +268,15 @@ def prompt_path(version: str) -> Path:
     return PROMPTS_DIR / f"{version}.md"
 
 
-def system_prompt(version: str = PROMPT_VERSION) -> str:
-    return prompt_path(version).read_text().replace("{{NO_ANSWER}}", NO_ANSWER)
+def system_prompt(
+    version: str = PROMPT_VERSION,
+    subject: str = "",
+    no_answer: str = "",
+) -> str:
+    text = prompt_path(version).read_text()
+    text = text.replace("{{NO_ANSWER}}", no_answer or NO_ANSWER)
+    text = text.replace("{{subject}}", subject)
+    return text
 
 
 def build_prompt(question: str, chunks: list[Chunk]) -> str:
@@ -292,25 +300,29 @@ def answer(
     if index is None:
         index = get_index(corpus_id, chunk_strategy, chunk_size)
     chunks_scored = retrieve(question, index, top_k, embed)
+
+    meta = get_corpus_meta(corpus_id)
+    subject = meta.subject if meta else ""
+    effective_no_answer = meta.no_answer if meta else NO_ANSWER
+
     if not chunks_scored:
-        return RagResult(answer=NO_ANSWER, contexts=[])  # nothing indexed, skip the llm
+        return RagResult(answer=effective_no_answer, contexts=[])
 
     chunks = [c for c, _ in chunks_scored]
+    sys = system_prompt(prompt_version, subject=subject, no_answer=effective_no_answer)
     if generate is None:
         text = llm.generate(
             build_prompt(question, chunks),
-            system=system_prompt(prompt_version),
+            system=sys,
             temperature=0.0,
             no_cache=no_cache,
         )
         cached = llm.last_was_cached()
     else:
-        text = generate(
-            build_prompt(question, chunks), system=system_prompt(prompt_version), temperature=0.0
-        )
+        text = generate(build_prompt(question, chunks), system=sys, temperature=0.0)
         cached = False
     return RagResult(
-        answer=text.strip() or NO_ANSWER,
+        answer=text.strip() or effective_no_answer,
         contexts=[ContextItem(text=c.text, score=round(score, 4)) for c, score in chunks_scored],
         cached=cached,
     )
