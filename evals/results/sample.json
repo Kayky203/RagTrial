@@ -10,7 +10,8 @@
     "chunk_size": 500,
     "top_k": 4,
     "corpus_hash": "",
-    "dataset_version": ""
+    "dataset_version": "",
+    "corpus_id": "kayky"
   },
   "cases": [
     {

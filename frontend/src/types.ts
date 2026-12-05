@@ -47,6 +47,7 @@ export interface RunConfig {
   chunk_strategy: "section" | "size";
   chunk_size: number;
   top_k: number;
+  corpus_id: string;
   corpus_hash: string;
   dataset_version: string;
 }

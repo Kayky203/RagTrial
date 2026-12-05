@@ -113,6 +113,7 @@ def cosine(a: list[float], b: list[float]) -> float:
         return 0.0
     return sum(x * y for x, y in zip(a, b, strict=True)) / (na * nb)
 
+
 def retrieve(question, index, top_k=TOP_K, embed=None):
     embed = embed or llm.embed
     [q] = embed([question])
@@ -178,7 +179,7 @@ class Judge(Strict):
 def missing_terms(text, terms):
     haystack = normalize(text)
     for item in terms:
-        if isinstance(item, list):        # any-of: basta uma alternativa
+        if isinstance(item, list):  # any-of: basta uma alternativa
             if not any(normalize(alt) in haystack for alt in item):
                 missing.append(item)
         else:

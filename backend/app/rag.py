@@ -19,8 +19,11 @@ CHUNK_STRATEGY: ChunkStrategy = "section"
 CHUNK_SIZE = 500  # max chars per chunk
 CHUNK_OVERLAP = 50  # "size" strategy only
 TOP_K = 4
+DEFAULT_CORPUS = "kayky"
 
-SOURCES_DIR = Path(__file__).resolve().parents[1] / "data" / "sources"
+CORPORA_DIR = Path(__file__).resolve().parents[1] / "data" / "corpora"
+# backward-compat: points to the default corpus sources
+SOURCES_DIR = CORPORA_DIR / DEFAULT_CORPUS / "sources"
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 NO_ANSWER = "Não sei: essa informação não está nos documentos sobre o Kayky."
 
@@ -173,11 +176,15 @@ class Index:
     vectors: list[list[float]]
 
 
-def load_sources(sources_dir: Path = SOURCES_DIR) -> list[tuple[str, str]]:
+def load_sources(sources_dir: Path) -> list[tuple[str, str]]:
     return [(p.name, p.read_text()) for p in sorted(sources_dir.glob("*.md"))]
 
 
-def corpus_hash(sources_dir: Path = SOURCES_DIR, strategy: ChunkStrategy = CHUNK_STRATEGY) -> str:
+def _corpus_sources_dir(corpus_id: str) -> Path:
+    return CORPORA_DIR / corpus_id / "sources"
+
+
+def _corpus_hash_from_dir(sources_dir: Path, strategy: ChunkStrategy) -> str:
     """sha-256 of sorted source texts + chunk strategy; first 16 hex chars."""
     sources = load_sources(sources_dir)
     raw = json.dumps(
@@ -188,8 +195,12 @@ def corpus_hash(sources_dir: Path = SOURCES_DIR, strategy: ChunkStrategy = CHUNK
     return hashlib.sha256(raw).hexdigest()[:16]
 
 
+def corpus_hash(corpus_id: str = DEFAULT_CORPUS, strategy: ChunkStrategy = CHUNK_STRATEGY) -> str:
+    return _corpus_hash_from_dir(_corpus_sources_dir(corpus_id), strategy)
+
+
 def build_index(
-    sources_dir: Path = SOURCES_DIR,
+    sources_dir: Path,
     strategy: ChunkStrategy = CHUNK_STRATEGY,
     size: int = CHUNK_SIZE,
     embed: EmbedFn | None = None,
@@ -204,17 +215,23 @@ def build_index(
     return Index(chunks=chunks, vectors=vectors)
 
 
-_indexes: dict[tuple[str, int], Index] = {}
+_indexes: dict[tuple[str, str, int], Index] = {}
 _index_lock = threading.Lock()
 
 
-def get_index(strategy: ChunkStrategy = CHUNK_STRATEGY, size: int = CHUNK_SIZE) -> Index:
-    """built once per (strategy, size), on first use."""
-    key = (strategy, size)
+def get_index(
+    corpus_id: str = DEFAULT_CORPUS,
+    strategy: ChunkStrategy = CHUNK_STRATEGY,
+    size: int = CHUNK_SIZE,
+) -> Index:
+    """built once per (corpus_id, strategy, size), on first use."""
+    key = (corpus_id, strategy, size)
     if key not in _indexes:
         with _index_lock:
             if key not in _indexes:
-                _indexes[key] = build_index(strategy=strategy, size=size)
+                _indexes[key] = build_index(
+                    _corpus_sources_dir(corpus_id), strategy=strategy, size=size
+                )
     return _indexes[key]
 
 
@@ -262,6 +279,7 @@ def build_prompt(question: str, chunks: list[Chunk]) -> str:
 def answer(
     question: str,
     *,
+    corpus_id: str = DEFAULT_CORPUS,
     index: Index | None = None,
     top_k: int = TOP_K,
     chunk_strategy: ChunkStrategy = CHUNK_STRATEGY,
@@ -272,7 +290,7 @@ def answer(
     no_cache: bool = False,
 ) -> RagResult:
     if index is None:
-        index = get_index(chunk_strategy, chunk_size)
+        index = get_index(corpus_id, chunk_strategy, chunk_size)
     chunks_scored = retrieve(question, index, top_k, embed)
     if not chunks_scored:
         return RagResult(answer=NO_ANSWER, contexts=[])  # nothing indexed, skip the llm

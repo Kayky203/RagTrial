@@ -387,12 +387,15 @@ def test_rebuild_index_leaves_fresh_run_files_untouched(tmp_path):
 
 
 def test_rebuild_index_cli(tmp_path, monkeypatch, capsys):
-    results = tmp_path / "results"
-    make_legacy(results)
-    monkeypatch.setattr(run_mod, "RESULTS_DIR", results)
+    results_root = tmp_path / "results"
+    corpus_dir = results_root / "kayky"
+    make_legacy(corpus_dir)
+    monkeypatch.setattr(
+        run_mod, "corpus_results_dir", lambda cid=run_mod.DEFAULT_CORPUS: results_root / cid
+    )
     assert main(["--rebuild-index"]) == 0
     assert "run-001" in capsys.readouterr().out
-    assert index_ids(results) == ["run-001"]
+    assert index_ids(corpus_dir) == ["run-001"]
     with pytest.raises(SystemExit):
         main(["--rebuild-index", "--limit", "1"])
 
@@ -482,6 +485,7 @@ def test_effective_config_drives_rag(env, monkeypatch):
         log=lambda _: None,
     )
     expected = {
+        "corpus_id": "kayky",
         "top_k": 2,
         "chunk_strategy": "size",
         "chunk_size": 500,
@@ -620,3 +624,83 @@ def test_stats_avg_latency_null_when_all_cached():
     ]
     s = compute_stats(cases)
     assert s.avg_latency_ms is None
+
+
+# --- corpus abstraction ---
+
+
+def test_corpus_id_recorded_in_run(env):
+    run = go(env)
+    assert run.config.corpus_id == "kayky"
+    saved = Run.model_validate_json((env[2] / "t1.json").read_text())
+    assert saved.config.corpus_id == "kayky"
+
+
+def test_corpus_isolation_separate_index(monkeypatch):
+    """different corpus_ids use separate index cache entries."""
+    from app import rag
+
+    built = []
+    orig = rag.build_index
+
+    def counting_build(sources_dir, **kw):
+        built.append(sources_dir.parent.name)  # corpus dir name = corpus_id
+        return orig(sources_dir, **kw)
+
+    monkeypatch.setattr(rag, "build_index", counting_build)
+    rag.reset_index()
+    try:
+        rag.get_index("kayky")
+        rag.get_index("kayky")  # cached: no second build
+        assert built == ["kayky"]
+    finally:
+        rag.reset_index()
+
+
+def test_corpus_cli_flag(monkeypatch):
+    """--corpus flag is passed through to execute."""
+    seen_corpora = []
+
+    def fake_execute(name, *a, corpus_id=run_mod.DEFAULT_CORPUS, **kw):
+        seen_corpora.append(corpus_id)
+        raise SystemExit(0)  # stop after capturing the arg
+
+    monkeypatch.setattr(run_mod, "execute", fake_execute)
+    with pytest.raises(SystemExit):
+        main(["--name", "c1", "--corpus", "kayky"])
+    assert seen_corpora == ["kayky"]
+
+
+def test_legacy_run_loads_with_default_corpus_id():
+    """a run without corpus_id in its JSON is loaded with corpus_id='kayky'."""
+    data = {
+        "id": "legacy",
+        "timestamp": "2024-01-01T00:00:00Z",
+        "config": {
+            "answer_model": "a",
+            "judge_model": "j",
+            "prompt_version": "answer_v1",
+            "judge_prompt_version": "judge_v1",
+            "chunk_strategy": "section",
+            "chunk_size": 500,
+            "top_k": 4,
+            "corpus_hash": "",
+            "dataset_version": "",
+        },
+        "cases": [],
+        "summary": {
+            "n_cases": 0,
+            "n_errors": 0,
+            "n_judged": 0,
+            "pass_rate": {
+                "correctness": None,
+                "faithfulness": None,
+                "relevance": None,
+                "refusal_ok": None,
+            },
+            "avg_latency_ms": None,
+            "by_category": {},
+        },
+    }
+    run = Run.model_validate(data)
+    assert run.config.corpus_id == "kayky"

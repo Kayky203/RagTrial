@@ -399,6 +399,24 @@ Short log: decision, why, alternative rejected. Newest at the bottom.
   críticos); ampliar o expected para incluir todas as variantes (redundante e frágil); match por regex
   (mais poderoso do que necessário, dificulta leitura do dataset).
 
+### abstração de corpus (kayky como corpus padrão)
+
+- **Decisão:** fontes movidas para `backend/data/corpora/<corpus_id>/sources/`; datasets para
+  `evals/datasets/<corpus_id>.jsonl`; resultados para `evals/results/<corpus_id>/`. Corpus atual
+  `kayky` mantém histórico via `git mv`. `RunConfig` ganha `corpus_id: str = "kayky"` (valor padrão
+  para runs legados). `corpus_hash` existente preservado: `kayky` gera `0c0cb3b44ba97ccb`, idêntico
+  ao run-008 — 26/26 casos inalterados. API: `POST /chat` aceita `corpus_id` opcional (422 se
+  desconhecido); `GET /corpora` lista ids + metadados de `corpus.json`. CLI: `--corpus` em
+  `evals/run.py`, `evals/compare.py`, `evals/validate_dataset.py` (padrão `kayky`). `compare.py`
+  emite aviso quando `corpus_id` difere entre runs. `sync-data.mjs` copia por corpus para
+  `public/data/<corpus_id>/`.
+- **Por quê:** permitir um segundo corpus sem mexer na lógica existente; isolamento total de índice,
+  dataset e resultados por corpus. O padrão `kayky` mantém compatibilidade retroativa: runs antigos
+  (sem `corpus_id` no JSON) são carregados com `corpus_id="kayky"` pelo valor default do pydantic.
+- **Rejeitado:** corpus como env var (não permite múltiplos corpora simultâneos na API); corpus como
+  subdiretório dentro do `sources/` existente (mistura arquivos de corpora distintos);
+  migration script separado (pydantic default torna a migração transparente no load).
+
 ### top_k 12: novo padrão do sistema
 
 - **Decisão:** `Settings.rag_top_k` alterado de 8 para 12. Ponto único de verdade; `--top-k` ainda
