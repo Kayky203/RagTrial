@@ -94,14 +94,7 @@ cd frontend && npm install && npm run sync-data && npm run dev
 - Node 20+ com npm
 - Chave de API do Google Gemini (plano gratuito funciona)
 
-### 1. Clone o repositório
-
-```bash
-git clone <url-do-repo>
-cd project_evals
-```
-
-### 2. Configure as variáveis de ambiente
+### 1. Configure as variáveis de ambiente
 
 ```bash
 cp .env.example .env
@@ -121,7 +114,7 @@ cp .env.example .env
 | `CORS_ORIGINS` | — | `http://localhost:5173` (dev) |
 | `VITE_API_URL` | — | URL da API; omitir = modo demo |
 
-### 3. Backend e frontend
+### 2. Backend e frontend
 
 > Veja os comandos em [⚡ Início rápido](#-início-rápido).
 
