@@ -14,27 +14,25 @@ interface Message {
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
 
-function Sources({ contexts }: { contexts: ChatContext[] }) {
-  if (!contexts.length) return null
+function SendIcon() {
   return (
-    <details className="sources">
-      <summary>Fontes ({contexts.length})</summary>
-      <ol className="contexts">
-        {contexts.map((c, i) => (
-          <li key={i}>
-            <p className="prose">{c.text}</p>
-            <span className="score sub">
-              {c.source && (
-                <span className="source-chip">
-                  {c.source}{c.page != null ? `, p.${c.page}` : ''}
-                </span>
-              )}{' '}
-              score: {c.score.toFixed(2)}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </details>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
+function SourceRefs({ contexts }: { contexts: ChatContext[] }) {
+  const sources = contexts.filter((c) => c.source)
+  if (!sources.length) return null
+  return (
+    <div className="source-refs" aria-label="Fontes">
+      {sources.map((c, i) => (
+        <span key={i} className="source-chip">
+          {c.source}{c.page != null ? `, p.${c.page}` : ''}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -55,11 +53,9 @@ interface ChatProps {
 }
 
 export function Chat({ corpusId, corpora, mode }: ChatProps) {
-  // per-corpus message history: keyed by corpusId
   const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>({})
   const messages = useMemo(() => messagesMap[corpusId] ?? [], [messagesMap, corpusId])
 
-  // per-corpus demo data: keyed by corpusId
   const [demoMap, setDemoMap] = useState<Record<string, DemoChat>>({})
   const demo = demoMap[corpusId] ?? null
 
@@ -68,12 +64,10 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
-  // reset input and scroll when corpus switches
   useEffect(() => {
     setInput('')
   }, [corpusId])
 
-  // load per-corpus demo-chat.json when in demo mode
   useEffect(() => {
     if (mode !== 'demo' || demoMap[corpusId]) return
     fetch(`${import.meta.env.BASE_URL}data/${corpusId}/demo-chat.json`)
@@ -147,15 +141,6 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
 
   return (
     <section className="panel panel--chat" aria-label={`Chat sobre ${corpusName}`}>
-      {mode === 'demo' && (
-        <div className="demo-banner" role="status">
-          <strong>modo demo</strong> — sem servidor; respostas do dataset de evals.
-        </div>
-      )}
-      <p className="chat-notice sub">
-        Sem memória: cada pergunta é independente — o contexto não é compartilhado entre mensagens.
-      </p>
-
       {messages.length === 0 && suggestions.length > 0 && (
         <div className="chat-suggestions" aria-label="Sugestões de perguntas">
           {suggestions.map((s) => (
@@ -179,16 +164,17 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
               <div className="message-bubble">{m.content}</div>
             ) : (
               <div className="message-bubble">
+                <span className="msg-label">Evals</span>
                 {m.error ? (
                   <span className="error-inline" role="alert">
                     {m.error}
                   </span>
                 ) : (
                   <>
-                    <p className="prose">{m.content}</p>
-                    {m.contexts && <Sources contexts={m.contexts} />}
+                    <p className="msg-answer">{m.content}</p>
+                    {m.contexts && <SourceRefs contexts={m.contexts} />}
                     {m.model && m.model !== 'demo' && (
-                      <span className="sub msg-meta">
+                      <span className="msg-meta">
                         {m.model} · {m.latency}ms
                       </span>
                     )}
@@ -201,6 +187,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
         {waiting && (
           <div className="message message-assistant" aria-live="assertive">
             <div className="message-bubble">
+              <span className="msg-label">Evals</span>
               <TypingDots />
             </div>
           </div>
@@ -218,7 +205,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             ref={inputRef}
             className="chat-textarea"
             value={input}
-            placeholder={`Faça uma pergunta sobre ${corpusName}…`}
+            placeholder={`Pergunte sobre os documentos de ${corpusName}…`}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -232,18 +219,27 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             aria-label="Sua pergunta"
           />
           <button
-            className="btn send-btn"
+            className="send-btn"
             onClick={() => void submit(input)}
             disabled={waiting || !input.trim()}
             aria-label="Enviar pergunta"
           >
-            {waiting ? '…' : 'Enviar'}
+            {waiting ? (
+              <span style={{ fontSize: 18, lineHeight: 1 }}>…</span>
+            ) : (
+              <SendIcon />
+            )}
           </button>
         </div>
         {messages.length > 0 && (
-          <button className="btn clear-btn" onClick={() => setMessages([])}>
+          <button className="clear-btn" onClick={() => setMessages([])}>
             Limpar conversa
           </button>
+        )}
+        {mode === 'demo' && (
+          <p className="demo-footnote">
+            Demonstração com dados fictícios. Nenhum PDF real é consultado.
+          </p>
         )}
       </div>
     </section>
