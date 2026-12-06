@@ -74,12 +74,12 @@ function CategoryRows({ summary }: { summary: Summary }) {
   )
 }
 
-export function Overview({ runs }: { runs: RunIndexEntry[] }) {
+export function Overview({ runs, corpusId }: { runs: RunIndexEntry[]; corpusId: string }) {
   const latest = useMemo(() => latestRun(runs), [runs])
   const s = latest.summary
   const c = latest.config
   const trendPts = useMemo(() => correctnessTrendData(runs), [runs])
-  const runState = useAsync(() => loadRun(latest.id), latest.id)
+  const runState = useAsync(() => loadRun(latest.id, corpusId), `${corpusId}/${latest.id}`)
 
   const failedCases = useMemo(() => {
     if (runState.status !== 'ok') return []
@@ -99,7 +99,7 @@ export function Overview({ runs }: { runs: RunIndexEntry[] }) {
               prompt {c.prompt_version} · juiz {c.judge_prompt_version}
             </span>
           </div>
-          <a href={href('cases', { run: latest.id })}>Ver casos →</a>
+          <a href={href('cases', { run: latest.id, corpus: corpusId })}>Ver casos →</a>
         </div>
         <div className="tiles">
           <StatTile label="Casos" value={String(s.n_cases)} />
@@ -162,7 +162,7 @@ export function Overview({ runs }: { runs: RunIndexEntry[] }) {
             <ul className="fail-list">
               {failedCases.map((fc) => (
                 <li key={fc.id} className="fail-item">
-                  <a href={href('cases', { run: latest.id, case: fc.id })} className="mono fail-id">
+                  <a href={href('cases', { run: latest.id, case: fc.id, corpus: corpusId })} className="mono fail-id">
                     {fc.id}
                   </a>
                   <p className="fail-question">{fc.question}</p>

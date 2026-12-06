@@ -5,7 +5,15 @@ import { compareRuns, configDiff, criterionDeltas, groupFlips, summarize, type F
 import { href, navigate } from '../lib/route'
 import type { Category, Run, RunIndexEntry } from '../types'
 
-export function Compare({ runs, params }: { runs: RunIndexEntry[]; params: URLSearchParams }) {
+export function Compare({
+  runs,
+  params,
+  corpusId,
+}: {
+  runs: RunIndexEntry[]
+  params: URLSearchParams
+  corpusId: string
+}) {
   if (runs.length < 2) {
     return (
       <section className="panel">
@@ -16,7 +24,8 @@ export function Compare({ runs, params }: { runs: RunIndexEntry[]; params: URLSe
   const ids = runs.map((r) => r.id)
   const a = ids.includes(params.get('a') ?? '') ? params.get('a')! : ids[1]
   const b = ids.includes(params.get('b') ?? '') ? params.get('b')! : ids[0]
-  const set = (next: { a?: string; b?: string }) => navigate('compare', { a, b, ...next })
+  const set = (next: { a?: string; b?: string }) =>
+    navigate('compare', { a, b, ...next, corpus: corpusId })
 
   return (
     <>
@@ -29,7 +38,7 @@ export function Compare({ runs, params }: { runs: RunIndexEntry[]; params: URLSe
           <RunSelect label="Candidato (B)" value={b} ids={ids} onChange={(v) => set({ b: v })} />
         </div>
       </section>
-      <CompareBody a={a} b={b} />
+      <CompareBody a={a} b={b} corpusId={corpusId} />
     </>
   )
 }
@@ -47,8 +56,11 @@ function RunSelect(props: { label: string; value: string; ids: string[]; onChang
   )
 }
 
-function CompareBody({ a, b }: { a: string; b: string }) {
-  const state = useAsync(() => Promise.all([loadRun(a), loadRun(b)]), `${a}|${b}`)
+function CompareBody({ a, b, corpusId }: { a: string; b: string; corpusId: string }) {
+  const state = useAsync(
+    () => Promise.all([loadRun(a, corpusId), loadRun(b, corpusId)]),
+    `${corpusId}/${a}|${b}`,
+  )
   if (state.status === 'loading') return <Loading />
   if (state.status === 'error') return <ErrorState message={state.error} />
   const [ra, rb] = state.data
@@ -59,10 +71,10 @@ function CompareBody({ a, b }: { a: string; b: string }) {
       </section>
     )
   }
-  return <CompareResult a={ra} b={rb} />
+  return <CompareResult a={ra} b={rb} corpusId={corpusId} />
 }
 
-function CompareResult({ a, b }: { a: Run; b: Run }) {
+function CompareResult({ a, b, corpusId }: { a: Run; b: Run; corpusId: string }) {
   // summaries recomputed from cases, like evals/compare.py
   const sa = summarize(a.cases)
   const sb = summarize(b.cases)
@@ -169,8 +181,8 @@ function CompareResult({ a, b }: { a: Run; b: Run }) {
       </section>
 
       <div className="grid-2">
-        <FlipPanel title="Falha → passa" flips={cmp.fixed} run={b.id} />
-        <FlipPanel title="Passa → falha" flips={cmp.broken} run={b.id} />
+        <FlipPanel title="Falha → passa" flips={cmp.fixed} run={b.id} corpusId={corpusId} />
+        <FlipPanel title="Passa → falha" flips={cmp.broken} run={b.id} corpusId={corpusId} />
       </div>
 
       {(cmp.errored.length > 0 || cmp.onlyA.length > 0 || cmp.onlyB.length > 0) && (
@@ -213,7 +225,17 @@ function Delta({ pp }: { pp: number | null }) {
   )
 }
 
-function FlipPanel({ title, flips, run }: { title: string; flips: Flip[]; run: string }) {
+function FlipPanel({
+  title,
+  flips,
+  run,
+  corpusId,
+}: {
+  title: string
+  flips: Flip[]
+  run: string
+  corpusId: string
+}) {
   const groups = groupFlips(flips)
   return (
     <section className="panel" aria-label={title}>
@@ -225,7 +247,7 @@ function FlipPanel({ title, flips, run }: { title: string; flips: Flip[]; run: s
         <ul className="flip-list">
           {groups.map((g) => (
             <li key={g.caseId}>
-              <a className="mono" href={href('cases', { run, case: g.caseId })}>
+              <a className="mono" href={href('cases', { run, case: g.caseId, corpus: corpusId })}>
                 {g.caseId}
               </a>
               : {g.criteria.map((k) => CRITERION_LABEL[k]).join(', ')}

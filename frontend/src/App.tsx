@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Empty, ErrorState, Loading } from './components/States'
-import { loadIndex, useAsync } from './lib/data'
-import { href, useRoute, type View } from './lib/route'
+import { checkHealth } from './lib/api'
+import type { CorpusMeta } from './lib/api'
+import { loadCorpora, loadIndex, useAsync } from './lib/data'
+import { href, navigate, useRoute, type View } from './lib/route'
 import { Cases } from './views/Cases'
 import { Chat } from './views/Chat'
 import { Compare } from './views/Compare'
@@ -13,6 +15,10 @@ const NAV: { view: View; label: string }[] = [
   { view: 'compare', label: 'Comparar' },
   { view: 'cases', label: 'Casos' },
 ]
+
+const BASE = import.meta.env.VITE_API_URL ?? ''
+
+export type Mode = 'loading' | 'live' | 'demo'
 
 type Theme = 'light' | 'dark' | null // null = follow the os
 
@@ -42,11 +48,53 @@ function useTheme(): [Theme, () => void] {
   return [theme, next]
 }
 
+function readStoredCorpus(): string {
+  try {
+    return localStorage.getItem('corpus') ?? 'kayky'
+  } catch {
+    return 'kayky'
+  }
+}
+
 export default function App() {
   const route = useRoute()
-  const index = useAsync(loadIndex, 'index')
   const [theme, nextTheme] = useTheme()
   const themeLabel = theme === 'light' ? 'claro' : theme === 'dark' ? 'escuro' : 'sistema'
+  const [mode, setMode] = useState<Mode>('loading')
+
+  const corpusParam = route.params.get('corpus')
+  const corpusId = useMemo(() => corpusParam ?? readStoredCorpus(), [corpusParam])
+
+  const corporaState = useAsync(loadCorpora, 'corpora')
+  const corpora: CorpusMeta[] = corporaState.status === 'ok' ? corporaState.data : []
+
+  const indexState = useAsync(() => loadIndex(corpusId), `index:${corpusId}`)
+
+  useEffect(() => {
+    if (!BASE) {
+      setMode('demo')
+      return
+    }
+    const ctrl = new AbortController()
+    const id = setTimeout(() => ctrl.abort(), 3000)
+    checkHealth(BASE, ctrl.signal).then((ok) => {
+      clearTimeout(id)
+      setMode(ok ? 'live' : 'demo')
+    })
+    return () => {
+      ctrl.abort()
+      clearTimeout(id)
+    }
+  }, [])
+
+  function selectCorpus(id: string) {
+    try {
+      localStorage.setItem('corpus', id)
+    } catch {
+      // storage unavailable
+    }
+    navigate(route.view, { corpus: id })
+  }
 
   return (
     <>
@@ -58,9 +106,30 @@ export default function App() {
           <div className="brand">
             Evals<small>RAG sobre a experiência do Kayky</small>
           </div>
+
+          {corpora.length > 1 && (
+            <div className="corpus-selector" role="tablist" aria-label="Corpus">
+              {corpora.map((c) => (
+                <button
+                  key={c.id}
+                  role="tab"
+                  className={`corpus-tab${corpusId === c.id ? ' active' : ''}`}
+                  aria-selected={corpusId === c.id}
+                  onClick={() => selectCorpus(c.id)}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+
           <nav className="nav" aria-label="Seções">
             {NAV.map((n) => (
-              <a key={n.view} href={href(n.view)} aria-current={route.view === n.view ? 'page' : undefined}>
+              <a
+                key={n.view}
+                href={href(n.view, { corpus: corpusId })}
+                aria-current={route.view === n.view ? 'page' : undefined}
+              >
                 {n.label}
               </a>
             ))}
@@ -71,29 +140,55 @@ export default function App() {
         </div>
       </header>
       <main id="main" tabIndex={-1}>
-        {index.status === 'loading' && <Loading label="Carregando runs…" />}
-        {index.status === 'error' && (
-          <ErrorState message={index.error}>
+        {route.view === 'chat' && (
+          <Chat corpusId={corpusId} corpora={corpora} mode={mode} />
+        )}
+        {route.view !== 'chat' && indexState.status === 'loading' && (
+          <Loading label="Carregando runs…" />
+        )}
+        {route.view !== 'chat' && indexState.status === 'error' && (
+          <ErrorState message={indexState.error}>
             <p>
               Gere os dados com <code>npm run sync-data</code> (copia <code>evals/results</code> para{' '}
               <code>public/data</code>).
             </p>
           </ErrorState>
         )}
-        {index.status === 'ok' && index.data.runs.length === 0 && (
-          <Empty title="Nenhum run ainda">
-            <p>
-              Rode <code>uv run --project backend python -m evals.run --name baseline</code> e depois{' '}
-              <code>npm run sync-data</code>.
-            </p>
-          </Empty>
-        )}
-        {route.view === 'chat' && <Chat />}
-        {index.status === 'ok' && index.data.runs.length > 0 && (
+        {route.view !== 'chat' && indexState.status === 'ok' && (
           <>
-            {route.view === 'overview' && <Overview runs={index.data.runs} />}
-            {route.view === 'compare' && <Compare runs={index.data.runs} params={route.params} />}
-            {route.view === 'cases' && <Cases runs={index.data.runs} params={route.params} />}
+            {indexState.data.runs.length === 0 && (
+              <Empty title="Nenhum run ainda">
+                <p>
+                  Rode{' '}
+                  <code>
+                    uv run --project backend python -m evals.run --name baseline --corpus{' '}
+                    {corpusId}
+                  </code>{' '}
+                  e depois <code>npm run sync-data</code>.
+                </p>
+              </Empty>
+            )}
+            {indexState.data.runs.length > 0 && (
+              <>
+                {route.view === 'overview' && (
+                  <Overview runs={indexState.data.runs} corpusId={corpusId} />
+                )}
+                {route.view === 'compare' && (
+                  <Compare
+                    runs={indexState.data.runs}
+                    params={route.params}
+                    corpusId={corpusId}
+                  />
+                )}
+                {route.view === 'cases' && (
+                  <Cases
+                    runs={indexState.data.runs}
+                    params={route.params}
+                    corpusId={corpusId}
+                  />
+                )}
+              </>
+            )}
           </>
         )}
       </main>

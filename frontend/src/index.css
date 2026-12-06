@@ -300,9 +300,25 @@ details.sources summary { cursor: pointer; font-size: 0.8rem; color: var(--text-
   .typing span { animation: none; }
 }
 
+/* corpus selector (segmented control) */
+.corpus-selector {
+  display: flex; gap: 2px; padding: 2px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+}
+.corpus-tab {
+  background: none; border: 0; padding: 5px 12px; border-radius: 6px;
+  cursor: pointer; font-size: 0.85rem; color: var(--text-2); white-space: nowrap;
+}
+.corpus-tab:hover { background: var(--grid); color: var(--text); }
+.corpus-tab.active {
+  background: var(--surface); color: var(--text); font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
 @media (max-width: 640px) {
   .brand small { display: none; }
   .nav { order: 3; flex-basis: 100%; }
+  .corpus-selector { order: 2; }
   .header-inner { justify-content: space-between; }
   .col-cat { display: none; }
   .badge .label-full { display: none; }
