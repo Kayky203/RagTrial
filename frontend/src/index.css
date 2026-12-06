@@ -376,6 +376,8 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
   white-space: pre-wrap; margin: 0; background: var(--surface-2);
   border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 14px;
 }
+/* markdown-rendered prose: same box, whitespace handled by html elements */
+.prose--md { white-space: normal; }
 .contexts { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
 .contexts li::marker { color: var(--text-2); }
 .error-box {
@@ -389,8 +391,32 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 }
 .legend li { display: flex; align-items: center; gap: 6px; }
 
+/* ── markdown content ────────────────────────────────────────────────────── */
+.md-content { font-size: 15px; }
+.md-content p { margin: 0 0 8px; }
+.md-content p:last-child { margin-bottom: 0; }
+.md-content ul,
+.md-content ol { padding-left: 20px; margin: 0 0 8px; }
+.md-content li + li { margin-top: 4px; }
+.md-content strong { font-weight: 600; }
+.md-content code {
+  background: var(--surface-2); border-radius: 6px;
+  padding: 1px 4px; font-size: 0.85em;
+}
+.md-content pre { overflow-x: auto; margin: 0 0 8px; }
+.md-content pre code { background: none; border-radius: 0; padding: 0; }
+.md-content table { border-collapse: collapse; width: 100%; margin: 0 0 8px; }
+.md-content th,
+.md-content td { border: 1px solid var(--card-border); padding: 4px 8px; text-align: left; }
+.md-content h1, .md-content h2, .md-content h3,
+.md-content h4, .md-content h5, .md-content h6 {
+  font-size: 16px; font-weight: 600; margin: 0 0 8px; line-height: 1.3;
+}
+
 /* ── chat card ───────────────────────────────────────────────────────────── */
 .panel--chat {
+  /* justify-self:center makes grid centering explicit; margin-inline:auto covers non-grid */
+  justify-self: center;
   max-width: var(--chat-w); width: 100%; margin-inline: auto;
   border-radius: 28px; padding: 32px;
   height: min(640px, calc(100vh - 180px));
@@ -434,8 +460,8 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
   display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px;
   color: var(--text); /* always body text, never green */
 }
-/* answer text */
-.msg-answer { font-size: 15px; margin: 0; white-space: pre-wrap; }
+/* answer text — contains <MarkdownContent>, block wrapper */
+.msg-answer { font-size: 15px; margin: 0; }
 .msg-meta   { font-size: 0.75rem; margin-top: 6px; display: block; color: var(--text-2); }
 .error-inline { font-size: 0.9rem; }
 
