@@ -1,0 +1,71 @@
+{
+  "runs": [
+    {
+      "id": "run-001",
+      "timestamp": "2026-12-06T13:42:51.991599Z",
+      "config": {
+        "answer_model": "gemini-3.1-flash-lite",
+        "judge_model": "gemini-3.5-flash-lite",
+        "prompt_version": "answer_v2",
+        "judge_prompt_version": "judge_v1",
+        "chunk_strategy": "section",
+        "chunk_size": 500,
+        "top_k": 12,
+        "corpus_id": "empresa",
+        "corpus_hash": "39ecff9ca186cf64",
+        "pdf_extract_mode": "layout",
+        "dataset_version": "v3"
+      },
+      "summary": {
+        "n_cases": 22,
+        "n_errors": 0,
+        "n_judged": 22,
+        "pass_rate": {
+          "correctness": 0.9545,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": 4014.9,
+        "by_category": {
+          "fact": {
+            "n_cases": 12,
+            "n_errors": 0,
+            "n_judged": 12,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": 4579.7
+          },
+          "synthesis": {
+            "n_cases": 6,
+            "n_errors": 0,
+            "n_judged": 6,
+            "pass_rate": {
+              "correctness": 0.8333,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": null
+            },
+            "avg_latency_ms": 2807.0
+          },
+          "no_answer": {
+            "n_cases": 4,
+            "n_errors": 0,
+            "n_judged": 4,
+            "pass_rate": {
+              "correctness": 1.0,
+              "faithfulness": 1.0,
+              "relevance": 1.0,
+              "refusal_ok": 1.0
+            },
+            "avg_latency_ms": 4132.4
+          }
+        }
+      }
+    }
+  ]
+}
