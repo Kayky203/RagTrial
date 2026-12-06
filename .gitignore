@@ -25,6 +25,7 @@ dist/
 # editor / os
 .vscode/
 .idea/
+.obsidian/
 .DS_Store
 *.log
 
