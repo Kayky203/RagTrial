@@ -9,6 +9,8 @@ import { Chat } from './views/Chat'
 import { Compare } from './views/Compare'
 import { Overview } from './views/Overview'
 
+const BRAND_NAME = 'Evals'
+
 const NAV: { view: View; label: string }[] = [
   { view: 'chat', label: 'Chat' },
   { view: 'overview', label: 'Visão geral' },
@@ -104,7 +106,7 @@ export default function App() {
       <header className="header">
         <div className="header-inner">
           <div className="brand">
-            Evals<small>RAG sobre a experiência do Kayky</small>
+            {BRAND_NAME}<small>RAG sobre a experiência do Kayky</small>
           </div>
 
           {corpora.length > 1 && (
