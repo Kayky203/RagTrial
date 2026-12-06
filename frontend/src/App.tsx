@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Empty, ErrorState, Loading } from './components/States'
 import { checkHealth } from './lib/api'
 import type { CorpusMeta } from './lib/api'
+import botPng from './assets/bot.png'
 import { loadCorpora, loadIndex, useAsync } from './lib/data'
 import { href, navigate, useRoute, type View } from './lib/route'
 import { Cases } from './views/Cases'
@@ -59,16 +60,6 @@ function readStoredCorpus(): string {
 }
 
 /* ── inline SVG icons ───────────────────────────────────────────────────── */
-function LayersIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M2 7L12 2L22 7L12 12L2 7Z" stroke="white" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
-      <path d="M2 12L12 17L22 12" stroke="white" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
-      <path d="M2 17L12 22L22 17" stroke="white" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
-    </svg>
-  )
-}
-
 function MoonIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -141,7 +132,7 @@ export default function App() {
               aria-label="Ir para chat"
               onClick={() => navigate('chat', { corpus: corpusId })}
             >
-              <LayersIcon />
+              <img src={botPng} alt="Evals" className="logo-img" />
             </button>
             <div className="brand">
               <span className="brand-name">{BRAND_NAME}</span>
@@ -181,13 +172,15 @@ export default function App() {
           </div>
 
           {/* right: theme toggle */}
-          <button
-            className="theme-toggle"
-            onClick={nextTheme}
-            aria-label={`Tema atual: ${themeLabel}. Clique para alternar`}
-          >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
+          <div className="header-right">
+            <button
+              className="theme-toggle"
+              onClick={nextTheme}
+              aria-label={`Tema atual: ${themeLabel}. Clique para alternar`}
+            >
+              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </div>
         </div>
       </header>
       <main id="main" tabIndex={-1}>

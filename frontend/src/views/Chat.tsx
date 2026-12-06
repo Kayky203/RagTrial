@@ -22,18 +22,52 @@ function SendIcon() {
   )
 }
 
-function SourceRefs({ contexts }: { contexts: ChatContext[] }) {
-  const sources = contexts.filter((c) => c.source)
-  if (!sources.length) return null
+function DocsToggle({ contexts, msgIdx }: { contexts: ChatContext[]; msgIdx: number }) {
+  const [open, setOpen] = useState(false)
+  // dedupe by (source, page), preserve retrieval order
+  const seen = new Set<string>()
+  const chips = contexts.filter((c) => {
+    if (!c.source) return false
+    const key = `${c.source}\0${c.page ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  if (!chips.length) return null
+  const panelId = `docs-${msgIdx}`
   return (
-    <div className="source-refs" aria-label="Fontes">
-      {sources.map((c, i) => (
-        <span key={i} className="source-chip">
-          {c.source}{c.page != null ? `, p.${c.page}` : ''}
-        </span>
-      ))}
+    <div className="docs-toggle">
+      <button
+        type="button"
+        className="docs-toggle-btn"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+      >
+        Documentos consultados ({chips.length})
+        <svg
+          className={`chevron${open ? ' chevron-open' : ''}`}
+          width="14" height="14" viewBox="0 0 24 24" fill="none"
+          aria-hidden="true"
+        >
+          <path d="M9 18l6-6-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+      {open && (
+        <div id={panelId} className="source-chips">
+          {chips.map((c, i) => (
+            <span key={i} className="source-chip">
+              {c.source}{c.page != null ? `, p.${c.page}` : ''}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
+}
+
+function formatLatency(ms: number): string {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`
 }
 
 function TypingDots() {
@@ -172,10 +206,10 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                 ) : (
                   <>
                     <p className="msg-answer">{m.content}</p>
-                    {m.contexts && <SourceRefs contexts={m.contexts} />}
-                    {m.model && m.model !== 'demo' && (
+                    {m.contexts && <DocsToggle contexts={m.contexts} msgIdx={i} />}
+                    {m.model && m.model !== 'demo' && m.latency != null && (
                       <span className="msg-meta">
-                        {m.model} · {m.latency}ms
+                        {m.model} · {formatLatency(m.latency)}
                       </span>
                     )}
                   </>
