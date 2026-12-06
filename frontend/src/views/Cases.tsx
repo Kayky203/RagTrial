@@ -14,7 +14,15 @@ interface Filters {
   case?: string
 }
 
-export function Cases({ runs, params }: { runs: RunIndexEntry[]; params: URLSearchParams }) {
+export function Cases({
+  runs,
+  params,
+  corpusId,
+}: {
+  runs: RunIndexEntry[]
+  params: URLSearchParams
+  corpusId: string
+}) {
   const ids = runs.map((r) => r.id)
   const f: Filters = {
     run: ids.includes(params.get('run') ?? '') ? params.get('run')! : ids[0],
@@ -22,8 +30,8 @@ export function Cases({ runs, params }: { runs: RunIndexEntry[]; params: URLSear
     failed: params.get('failed') ?? undefined,
     case: params.get('case') ?? undefined,
   }
-  const set = (next: Partial<Filters>) => navigate('cases', { ...f, ...next })
-  const state = useAsync(() => loadRun(f.run), f.run)
+  const set = (next: Partial<Filters>) => navigate('cases', { ...f, ...next, corpus: corpusId })
+  const state = useAsync(() => loadRun(f.run, corpusId), `${corpusId}/${f.run}`)
 
   return (
     <>

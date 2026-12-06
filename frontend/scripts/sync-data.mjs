@@ -1,5 +1,5 @@
 // copies evals/results/<corpus_id>/*.json into public/data/<corpus_id>/ for the static dashboard,
-// then generates demo-chat.json from the latest run of the default corpus.
+// generates per-corpus demo-chat.json from the latest run, and writes corpora.json manifest.
 import {
   copyFileSync,
   existsSync,
@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const resultsRoot = fileURLToPath(new URL('../../evals/results/', import.meta.url))
 const dstRoot = fileURLToPath(new URL('../public/data/', import.meta.url))
+const dataRoot = fileURLToPath(new URL('../../backend/data/', import.meta.url))
 
 // discover corpora: subdirectories of evals/results/ that contain index.json
 const corpora = readdirSync(resultsRoot, { withFileTypes: true })
@@ -30,8 +31,8 @@ rmSync(dstRoot, { recursive: true, force: true })
 mkdirSync(dstRoot, { recursive: true })
 
 let totalFiles = 0
-let latestRunId = null
-let latestCorpus = null
+
+const numId = (id) => { const m = id.match(/(\d+)$/); return m ? parseInt(m[1], 10) : 0 }
 
 for (const corpus of corpora) {
   const src = `${resultsRoot}${corpus}/`
@@ -42,30 +43,32 @@ for (const corpus of corpora) {
   totalFiles += files.length
   console.log(`copied ${files.length} file(s) to public/data/${corpus}: ${files.join(', ')}`)
 
-  // track latest run across corpora by run index timestamp
+  // per-corpus demo-chat.json from latest run (highest numeric id)
   const index = JSON.parse(readFileSync(`${dst}index.json`, 'utf8'))
   if (index.runs.length > 0) {
-    const numId = (id) => { const m = id.match(/(\d+)$/); return m ? parseInt(m[1], 10) : 0 }
     const best = index.runs.reduce((a, r) => numId(r.id) > numId(a.id) ? r : a)
-    if (latestRunId === null || numId(best.id) > numId(latestRunId)) {
-      latestRunId = best.id
-      latestCorpus = corpus
-    }
+    const run = JSON.parse(readFileSync(`${dst}${best.id}.json`, 'utf8'))
+    const demoCases = run.cases
+      .filter((c) => c.answer)
+      .map((c) => ({
+        question: c.question,
+        answer: c.answer,
+        contexts: c.contexts.map((text) => ({ text, score: 0 })),
+      }))
+    writeFileSync(`${dst}demo-chat.json`, JSON.stringify({ cases: demoCases }, null, 2))
+    console.log(`generated ${corpus}/demo-chat.json with ${demoCases.length} case(s) from ${best.id}`)
   }
 }
 
 console.log(`total: ${totalFiles} file(s) across ${corpora.length} corpus/corpora`)
 
-// generate demo-chat.json from the latest run
-if (latestRunId !== null) {
-  const run = JSON.parse(readFileSync(`${dstRoot}${latestCorpus}/${latestRunId}.json`, 'utf8'))
-  const demoCases = run.cases
-    .filter((c) => c.answer)
-    .map((c) => ({
-      question: c.question,
-      answer: c.answer,
-      contexts: c.contexts.map((text) => ({ text, score: 0 })),
-    }))
-  writeFileSync(`${dstRoot}demo-chat.json`, JSON.stringify({ cases: demoCases }, null, 2))
-  console.log(`generated demo-chat.json with ${demoCases.length} case(s) from ${latestCorpus}/${latestRunId}`)
+// corpora.json manifest from backend/data/*/corpus.json
+const corpusMeta = []
+for (const corpus of corpora) {
+  const metaPath = `${dataRoot}${corpus}/corpus.json`
+  if (existsSync(metaPath)) {
+    corpusMeta.push(JSON.parse(readFileSync(metaPath, 'utf8')))
+  }
 }
+writeFileSync(`${dstRoot}corpora.json`, JSON.stringify(corpusMeta, null, 2))
+console.log(`generated corpora.json with ${corpusMeta.length} entry/entries`)

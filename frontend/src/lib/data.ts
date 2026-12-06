@@ -1,5 +1,6 @@
 // static data: public/data/*.json, copied by `npm run sync-data`. relative urls work under any base
 import { useEffect, useState } from 'react'
+import type { CorpusMeta } from './api'
 import type { Run, RunIndex } from '../types'
 
 const url = (file: string) => `${import.meta.env.BASE_URL}data/${file}`
@@ -12,15 +13,17 @@ async function getJson<T>(file: string): Promise<T> {
 
 const runCache = new Map<string, Promise<Run>>()
 
-export const loadIndex = () => getJson<RunIndex>('index.json')
+export const loadCorpora = () => getJson<CorpusMeta[]>('corpora.json')
+export const loadIndex = (corpusId: string) => getJson<RunIndex>(`${corpusId}/index.json`)
 
-export function loadRun(id: string): Promise<Run> {
-  if (!runCache.has(id)) {
-    const p = getJson<Run>(`${encodeURIComponent(id)}.json`)
-    p.catch(() => runCache.delete(id)) // allow retry
-    runCache.set(id, p)
+export function loadRun(id: string, corpusId: string): Promise<Run> {
+  const key = `${corpusId}/${id}`
+  if (!runCache.has(key)) {
+    const p = getJson<Run>(`${corpusId}/${encodeURIComponent(id)}.json`)
+    p.catch(() => runCache.delete(key)) // allow retry
+    runCache.set(key, p)
   }
-  return runCache.get(id)!
+  return runCache.get(key)!
 }
 
 export type Async<T> =

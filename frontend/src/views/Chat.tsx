@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import type { ChatContext, ChatResponse, DemoChat } from '../lib/api'
-import { ApiError, checkHealth, demoAnswer, postChat } from '../lib/api'
-
-type Mode = 'loading' | 'live' | 'demo'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ChatContext, ChatResponse, CorpusMeta, DemoChat } from '../lib/api'
+import { ApiError, demoAnswer, postChat } from '../lib/api'
+import type { Mode } from '../App'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -14,13 +13,6 @@ interface Message {
 }
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
-
-const SUGGESTIONS = [
-  'Qual a experiência profissional do Kayky?',
-  'Com quais tecnologias o Kayky trabalhou?',
-  'Qual a formação acadêmica do Kayky?',
-  'Kayky tem experiência com machine learning?',
-]
 
 function Sources({ contexts }: { contexts: ChatContext[] }) {
   if (!contexts.length) return null
@@ -54,43 +46,58 @@ function TypingDots() {
   )
 }
 
-export function Chat() {
-  const [mode, setMode] = useState<Mode>('loading')
-  const [demo, setDemo] = useState<DemoChat | null>(null)
-  const [messages, setMessages] = useState<Message[]>([])
+interface ChatProps {
+  corpusId: string
+  corpora: CorpusMeta[]
+  mode: Mode
+}
+
+export function Chat({ corpusId, corpora, mode }: ChatProps) {
+  // per-corpus message history: keyed by corpusId
+  const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>({})
+  const messages = useMemo(() => messagesMap[corpusId] ?? [], [messagesMap, corpusId])
+
+  // per-corpus demo data: keyed by corpusId
+  const [demoMap, setDemoMap] = useState<Record<string, DemoChat>>({})
+  const demo = demoMap[corpusId] ?? null
+
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
+  // reset input and scroll when corpus switches
   useEffect(() => {
-    if (!BASE) {
-      setMode('demo')
-      return
-    }
-    const ctrl = new AbortController()
-    const id = setTimeout(() => ctrl.abort(), 3000)
-    checkHealth(BASE, ctrl.signal).then((ok) => {
-      clearTimeout(id)
-      setMode(ok ? 'live' : 'demo')
-    })
-    return () => {
-      ctrl.abort()
-      clearTimeout(id)
-    }
-  }, [])
+    setInput('')
+  }, [corpusId])
 
+  // load per-corpus demo-chat.json when in demo mode
   useEffect(() => {
-    if (mode !== 'demo') return
-    fetch(`${import.meta.env.BASE_URL}data/demo-chat.json`)
+    if (mode !== 'demo' || demoMap[corpusId]) return
+    fetch(`${import.meta.env.BASE_URL}data/${corpusId}/demo-chat.json`)
       .then((r) => (r.ok ? (r.json() as Promise<DemoChat>) : null))
-      .then((data) => setDemo(data))
+      .then((data) => {
+        if (data) setDemoMap((prev) => ({ ...prev, [corpusId]: data }))
+      })
       .catch(() => {})
-  }, [mode])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, corpusId])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, waiting])
+
+  const corpus = corpora.find((c) => c.id === corpusId)
+  const suggestions = corpus?.suggested_questions ?? []
+  const corpusName = corpus?.name ?? corpusId
+
+  function setMessages(updater: Message[] | ((prev: Message[]) => Message[])) {
+    setMessagesMap((prev) => {
+      const current = prev[corpusId] ?? []
+      const next = typeof updater === 'function' ? updater(current) : updater
+      return { ...prev, [corpusId]: next }
+    })
+  }
 
   async function submit(question: string) {
     const q = question.trim()
@@ -101,7 +108,7 @@ export function Chat() {
     try {
       let res: ChatResponse
       if (mode === 'live') {
-        res = await postChat(BASE, q)
+        res = await postChat(BASE, q, corpusId)
       } else {
         await new Promise<void>((resolve) => setTimeout(resolve, 300))
         res = demoAnswer(q, demo ?? { cases: [] })
@@ -137,7 +144,7 @@ export function Chat() {
   }
 
   return (
-    <section className="panel" aria-label="Chat sobre a experiência do Kayky">
+    <section className="panel" aria-label={`Chat sobre ${corpusName}`}>
       {mode === 'demo' && (
         <div className="demo-banner" role="status">
           <strong>modo demo</strong> — sem servidor; respostas do dataset de evals.
@@ -147,10 +154,10 @@ export function Chat() {
         Sem memória: cada pergunta é independente — o contexto não é compartilhado entre mensagens.
       </p>
 
-      {messages.length === 0 && (
+      {messages.length === 0 && suggestions.length > 0 && (
         <div className="chat-suggestions" aria-label="Sugestões de perguntas">
-          {SUGGESTIONS.map((s) => (
-            <button key={s} className="chip" onClick={() => submit(s)}>
+          {suggestions.map((s) => (
+            <button key={s} className="chip" onClick={() => void submit(s)}>
               {s}
             </button>
           ))}
@@ -209,7 +216,7 @@ export function Chat() {
             ref={inputRef}
             className="chat-textarea"
             value={input}
-            placeholder="Faça uma pergunta sobre a experiência do Kayky…"
+            placeholder={`Faça uma pergunta sobre ${corpusName}…`}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

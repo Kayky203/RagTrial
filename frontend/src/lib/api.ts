@@ -24,6 +24,13 @@ export interface DemoChat {
   cases: DemoCase[]
 }
 
+export interface CorpusMeta {
+  id: string
+  name: string
+  description: string
+  suggested_questions: string[]
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly retryAfter: number | undefined
@@ -46,17 +53,30 @@ export async function checkHealth(base: string, signal?: AbortSignal): Promise<b
   }
 }
 
+/** GET /corpora. throws ApiError on non-2xx. */
+export async function getCorpora(base: string): Promise<CorpusMeta[]> {
+  const r = await fetch(`${base}/corpora`)
+  if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`)
+  return r.json() as Promise<CorpusMeta[]>
+}
+
 /** POST /chat. throws ApiError on non-2xx. */
-export async function postChat(base: string, question: string): Promise<ChatResponse> {
+export async function postChat(
+  base: string,
+  question: string,
+  corpusId?: string,
+): Promise<ChatResponse> {
+  const body: Record<string, unknown> = { question }
+  if (corpusId) body.corpus_id = corpusId
   const r = await fetch(`${base}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify(body),
   })
   if (!r.ok) {
-    const body = (await r.json().catch(() => null)) as Record<string, unknown> | null
-    const msg = typeof body?.error === 'string' ? body.error : `HTTP ${r.status}`
-    const retryAfter = typeof body?.retry_after === 'number' ? body.retry_after : undefined
+    const bd = (await r.json().catch(() => null)) as Record<string, unknown> | null
+    const msg = typeof bd?.error === 'string' ? bd.error : `HTTP ${r.status}`
+    const retryAfter = typeof bd?.retry_after === 'number' ? bd.retry_after : undefined
     throw new ApiError(r.status, msg, retryAfter)
   }
   return r.json() as Promise<ChatResponse>
