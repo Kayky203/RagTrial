@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
-"""reads evals/results/index.json and injects a markdown results table into README.md.
+"""reads evals/results/<corpus>/index.json and injects a markdown results table into README.v2.md.
+
+usage: python scripts/gen_readme_table.py --corpus <corpus_id>
 
 idempotent: re-running replaces the previous table in place.
 """
 
+import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = ROOT / "evals" / "results" / "index.json"
-README = ROOT / "README.md"
-
-START = "<!-- RESULTS:START -->"
-END = "<!-- RESULTS:END -->"
+README = ROOT / "README.v2.md"
 
 HEADERS = [
     "Run",
-    "Dataset",
     "Mudança vs anterior",
     "Correção k/n",
     "Fidelidade",
@@ -64,7 +62,7 @@ def _config_diff(prev: dict | None, curr: dict) -> str:
 
 def gen_table(runs: list[dict]) -> str:
     ordered = sorted(runs, key=lambda r: _num_id(r["id"]))
-    sep = [":---", ":---:", ":---", ":---:", ":---:", ":---:", ":---:"]
+    sep = [":---", ":---", ":---:", ":---:", ":---:", ":---:"]
     lines = [
         "| " + " | ".join(HEADERS) + " |",
         "| " + " | ".join(sep) + " |",
@@ -79,7 +77,6 @@ def gen_table(runs: list[dict]) -> str:
             + " | ".join(
                 [
                     f"`{r['id']}`",
-                    cfg.get("dataset_version") or "–",
                     _config_diff(prev_cfg, cfg),
                     _k_over_n(pr["correctness"], n),
                     _pct(pr["faithfulness"]),
@@ -93,11 +90,20 @@ def gen_table(runs: list[dict]) -> str:
 
 
 def main() -> None:
-    if not INDEX.exists():
-        print(f"index not found: {INDEX}", file=sys.stderr)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--corpus", required=True, help="corpus id, e.g. kayky or empresa")
+    args = parser.parse_args()
+    corpus_id = args.corpus
+
+    index = ROOT / "evals" / "results" / corpus_id / "index.json"
+    start = f"<!-- RESULTS:{corpus_id}:START -->"
+    end = f"<!-- RESULTS:{corpus_id}:END -->"
+
+    if not index.exists():
+        print(f"index not found: {index}", file=sys.stderr)
         sys.exit(1)
 
-    data = json.loads(INDEX.read_text())
+    data = json.loads(index.read_text())
     table = gen_table(data["runs"])
 
     if not README.exists():
@@ -106,17 +112,17 @@ def main() -> None:
 
     text = README.read_text()
 
-    if START not in text or END not in text:
+    if start not in text or end not in text:
         print(table)
         return
 
-    pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.DOTALL)
-    replacement = f"{START}\n\n{table}\n\n{END}"
+    pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.DOTALL)
+    replacement = f"{start}\n\n{table}\n\n{end}"
     new_text = pattern.sub(replacement, text)
 
     if new_text != text:
         README.write_text(new_text)
-        print(f"injected table into {README.name}")
+        print(f"injected {corpus_id} table into {README.name}")
     else:
         print("table already up to date")
 

@@ -20,9 +20,69 @@
 
 ## 🎯 Sobre o projeto
 
-Um assistente de chat que responde perguntas sobre a experiência profissional de um desenvolvedor, com dois documentos reais como base: `curriculo.md` (histórico de empregos) e `projetos.md` (narrativa de projetos). A pergunta do usuário vira um vetor de números, o sistema encontra os trechos mais próximos e o modelo de linguagem gera uma resposta fundamentada só nesses trechos.
+Um assistente de chat que responde perguntas sobre documentos, com suporte a múltiplos corpora: o corpus `kayky` usa dois arquivos Markdown (`curriculo.md` e `projetos.md` — experiência profissional real); o corpus `empresa` usa cinco PDFs de documentos internos de uma empresa fictícia (Vitta Distribuidora), indexados por página com extração layout. Um seletor no dashboard alterna entre os dois corpora sem recarregar a página. A pergunta do usuário vira um vetor de números, o sistema encontra os trechos mais próximos e o modelo de linguagem gera uma resposta fundamentada só nesses trechos.
 
-A parte mais importante não é o chat: é o painel de evals. Para cada configuração do pipeline, um runner roda um dataset de 26 casos com resposta esperada, chama um segundo modelo como juiz e devolve um veredicto por critério. Isso transforma "acho que ficou melhor" em "23/26 → 26/26, sem regressão em fidelidade" — o ciclo fechado que permite evoluir o pipeline com confiança.
+A parte mais importante não é o chat: é o painel de evals. Para cada configuração do pipeline, um runner roda um dataset de casos com resposta esperada (26 para `kayky`, 22 para `empresa`), chama um segundo modelo como juiz e devolve um veredicto por critério. Isso transforma "acho que ficou melhor" em "23/26 → 26/26, sem regressão em fidelidade" — o ciclo fechado que permite evoluir o pipeline com confiança.
+
+---
+
+## ⚡ Início rápido
+
+### Demo (sem chave de API)
+
+```bash
+make demo
+```
+
+Abre `http://localhost:5173`. O chat usa respostas pré-geradas do último run; nenhuma chave é necessária.
+
+### Ao vivo (precisa de `GEMINI_API_KEY`)
+
+1. **Instale as dependências:**
+   ```bash
+   make install
+   ```
+2. **Configure as variáveis de ambiente:**
+   ```bash
+   cp .env.example .env
+   # preencha GEMINI_API_KEY, ANSWER_MODEL, JUDGE_MODEL e EMBED_MODEL
+   ```
+3. **Inicie o backend** (na raiz do projeto):
+   ```bash
+   make backend
+   ```
+   Confirme: `curl http://localhost:8000/health` → `{"status":"ok"}`
+4. **Inicie o frontend** (em outro terminal, na raiz):
+   ```bash
+   make frontend
+   ```
+   Abra `http://localhost:5173`.
+
+### Trocar portas
+
+- **Frontend:** altere `server.port` em `frontend/vite.config.ts` e atualize `CORS_ORIGINS` no `.env`.
+- **Backend:** `make backend PORT=9000` e atualize `VITE_API_URL` em `frontend/.env.live`.
+- Porta do frontend diferente do valor em `CORS_ORIGINS` = chat bloqueado pelo CORS.
+
+<details>
+<summary>Sem make — comandos completos</summary>
+
+```bash
+# instalar
+uv sync --project backend
+npm install --prefix frontend
+
+# backend (da raiz)
+PYTHONPATH=backend uv run --project backend uvicorn app.main:app --reload --port 8000
+
+# frontend — modo ao vivo (conecta ao back)
+cd frontend && npm run dev:live
+
+# frontend — modo demo (sem API, sem chave)
+cd frontend && npm install && npm run sync-data && npm run dev
+```
+
+</details>
 
 ---
 
@@ -61,59 +121,30 @@ cp .env.example .env
 | `CORS_ORIGINS` | — | `http://localhost:5173` (dev) |
 | `VITE_API_URL` | — | URL da API; omitir = modo demo |
 
-### 3. Backend
+### 3. Backend e frontend
 
-```bash
-cd backend/
-uv sync              # instala dependências (backend/pyproject.toml + uv.lock)
-uv run uvicorn app.main:app --reload
-```
+> Veja os comandos em [⚡ Início rápido](#-início-rápido).
 
-**O que você deve ver:** `INFO: Uvicorn running on http://127.0.0.1:8000`
+**Backend:** `INFO: Uvicorn running on http://127.0.0.1:8000` — confirme com `curl http://localhost:8000/health` → `{"status":"ok"}`
 
-Confirme que está funcionando:
+**Frontend:** `Local: http://localhost:5173/` — se `VITE_API_URL` não estiver definido, o chat funciona em **modo demo** (respostas vêm do `demo-chat.json` gerado pelo `sync-data`).
 
-```bash
-curl http://localhost:8000/health
-# {"status":"ok"}
-```
-
-Para rodar os testes (189 testes):
-
-```bash
-uv run pytest
-```
-
-### 4. Frontend (dashboard)
-
-```bash
-cd frontend/
-npm install          # instala dependências (package.json)
-
-# de volta à raiz: copia evals/results/kayky/*.json para frontend/public/data/kayky/
-npm run sync-data --prefix frontend
-
-npm run dev -- --port 5173 --strictPort
-```
-
-**O que você deve ver:** `Local: http://localhost:5173/`
-
-Abra `http://localhost:5173` no browser. O dashboard carrega os resultados dos runs. Se `VITE_API_URL` não estiver definido, o chat funciona em **modo demo** (banner "modo demo" aparece; respostas vêm do `demo-chat.json` gerado pelo `sync-data`, sem chamadas à API).
+**Testes** (`make test`): `195 passed, 3 skipped`
 
 ### 5. Evals
 
 ```bash
-# da raiz: valida o dataset
-uv run --project backend python -m evals.validate_dataset
+# da raiz: valida o dataset (--corpus padrão = kayky)
+uv run --project backend python -m evals.validate_dataset --corpus kayky
 
 # novo run (--limit N para subset, --top-k/--prompt-version para experimentos)
-uv run --project backend python -m evals.run --name meu-run
+uv run --project backend python -m evals.run --name meu-run --corpus kayky
 
 # retocar só os casos com erro (cota diária esgotada?)
 uv run --project backend python -m evals.run --resume meu-run
 
-# comparar dois runs
-uv run --project backend python -m evals.compare run-007 run-008
+# comparar dois runs do mesmo corpus
+uv run --project backend python -m evals.compare run-007 run-008 --corpus kayky
 ```
 
 **O que você deve ver:** uma tabela de resultados por critério e categoria no terminal.
@@ -144,15 +175,20 @@ project_evals/
 │   │   └── export_schema.py  # gera evals/*.schema.json e frontend/src/types.ts
 │   ├── data/
 │   │   └── corpora/
-│   │       └── kayky/
-│   │           ├── corpus.json   # metadados: nome, descrição, sugestões de perguntas
-│   │           └── sources/      # curriculo.md, projetos.md
-│   └── tests/                # pytest: 189 testes
+│   │       ├── kayky/
+│   │       │   ├── corpus.json   # metadados: nome, descrição, sugestões de perguntas
+│   │       │   └── sources/      # curriculo.md, projetos.md
+│   │       └── empresa/
+│   │           ├── corpus.json   # metadados: Vitta Distribuidora (fictícia)
+│   │           └── sources/      # 5 PDFs (contratos, receita, pedido, política, memorando)
+│   └── tests/                # pytest: 195 testes
 ├── evals/
 │   ├── datasets/
-│   │   └── kayky.jsonl       # 26 casos reais: pergunta, resposta esperada, critérios
+│   │   ├── kayky.jsonl       # 26 casos reais: pergunta, resposta esperada, critérios
+│   │   └── empresa.jsonl     # 22 casos sintéticos (Vitta Distribuidora)
 │   ├── results/
-│   │   └── kayky/            # run-001..run-008.json + index.json (versionados no git)
+│   │   ├── kayky/            # run-001..run-009.json + index.json (versionados no git)
+│   │   └── empresa/          # run-001.json + index.json
 │   ├── run.py                # runner CLI: --name, --resume, --rebuild-index, --corpus
 │   ├── compare.py            # deltas de pass-rate + flips por caso
 │   ├── dataset.py            # schema e validação do dataset
@@ -165,6 +201,10 @@ project_evals/
 │   │       └── metrics.ts    # summarize, deltas, flips (espelha schemas.py)
 │   └── scripts/
 │       └── sync-data.mjs     # copia results/<corpus>/ → public/data/<corpus>/
+├── scripts/
+│   ├── gen_readme_table.py   # injeta tabela de resultados no README.v2.md (--corpus <id>)
+│   └── show_chunks.py        # inspeciona chunks gerados para um corpus
+├── Makefile                  # make help · install · backend · frontend · demo · test · eval
 ├── docs/
 │   └── decisions.md          # registro de decisões técnicas
 ├── .env.example              # template de variáveis
@@ -278,7 +318,7 @@ flowchart TD
 
 Nota honesta: o corpus inteiro caberia no contexto do modelo. O RAG aqui demonstra a técnica e habilita medir a qualidade da recuperação — se um trecho errado entra no contexto, a resposta piora e o juiz captura.
 
-**Chunker:** roda uma vez ao construir o índice, não a cada pergunta. `curriculo.md` usa cabeçalhos em MAIÚSCULAS → cada seção vira um chunk. `projetos.md` usa `## Empresa` → cada seção `##` vira um chunk prefixado com "Projeto: Nome". Chunks pequenos = match mais preciso.
+**Chunker:** roda uma vez ao construir o índice, não a cada pergunta. Markdown: `curriculo.md` usa cabeçalhos em MAIÚSCULAS → cada seção vira um chunk; `projetos.md` usa `## Empresa` → cada seção `##` vira um chunk. PDF: cada página vira um ou mais chunks com prefixo `[arquivo.pdf p.N]`, extraídos em modo layout (pypdf) para preservar colunas e tabelas — com fallback para extração plain se o layout retornar vazio. Chunks menores = match mais preciso.
 
 ---
 
@@ -363,9 +403,11 @@ class Judge(Strict):
 
 ## 🧱 Decisões de arquitetura
 
-**Sem banco de dados.** Resultados são arquivos JSON; o índice de chunks é em memória. O corpus inteiro tem dezenas de chunks — um scan linear é instantâneo, sem dependência de infraestrutura.
+**Índice em memória, sem banco vetorial.** Resultados são arquivos JSON; o índice de chunks é em memória. Com dezenas de chunks, O(n) cosine é instantâneo (<1 ms) e os embeddings ficam em disco (`.cache/llm`). Quando eu trocaria: milhares de chunks ou multi-usuário simultâneo — aí pgvector, Chroma ou FAISS fariam sentido.
 
-**Corpus como diretório.** Cada corpus fica em `backend/data/corpora/<id>/sources/`. Um novo corpus é uma pasta nova — sem código a mudar, sem migração. A API descobre os corpora disponíveis listando o diretório.
+**Corpus como pasta + corpus.json.** Cada corpus vive em `backend/data/corpora/<id>/`. O campo `subject` alimenta os prompts via `{{subject}}`; o campo `no_answer` define a frase de recusa padrão (gerado automaticamente se omitido). A API descobre os corpora disponíveis listando o diretório — adicionar um corpus não exige alteração de código.
+
+**PDF indexado por página.** Cada página vira um ou mais chunks, não o documento inteiro. Isso limita o ruído por recuperação e preserva a localização (`p.N`) exibida na UI como "Documentos consultados".
 
 **Versão do prompt é imutável.** `answer_v1.md`, `answer_v2.md`, `judge_v1.md` nunca são editados. Uma mudança no prompt cria um arquivo novo e incrementa a constante. Isso garante que comparar `run-005` com `run-007` sempre faz sentido.
 
@@ -379,22 +421,39 @@ Veja o registro completo em [`docs/decisions.md`](docs/decisions.md).
 
 ## 📊 Resultados
 
-<!-- RESULTS:START -->
+Para regenerar uma tabela: `python scripts/gen_readme_table.py --corpus <id>`
 
-| Run | Dataset | Mudança vs anterior | Correção k/n | Fidelidade | Relevância | Recusa |
-| :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| `run-001` | – | baseline | 23/26 | 100% | 100% | 100% |
-| `run-002` | – | top\_k 4→6 | 25/26 | 100% | 100% | 100% |
-| `run-003` | – | – | 25/26 | 100% | 100% | 100% |
-| `run-004` | – | top\_k 6→8 | 25/26 | 100% | 100% | 100% |
-| `run-005` | – | prompt→answer\_v2 | 26/26 | 100% | 100% | 100% |
-| `run-006` | – | corpus↑ (projetos.md) | 24/26 | 100% | 100% | 100% |
-| `run-007` | v3 | dataset→v3 | 25/26 | 100% | 100% | 100% |
-| `run-008` | v3 | top\_k 8→12 | **26/26** | 100% | 100% | 100% |
+### Corpus kayky (currículo real)
 
-<!-- RESULTS:END -->
+<!-- RESULTS:kayky:START -->
 
-**Takeaway:** o ganho de 88% → 100% em correção veio de três mudanças independentes — `top_k` maior (mais contexto), `answer_v2` (regra de listagem), e `must_include` any-of (remove falso negativo em f06). Fidelidade e relevância se mantiveram em 100% durante todo o processo.
+| Run | Mudança vs anterior | Correção k/n | Fidelidade | Relevância | Recusa |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `run-001` | baseline | 23/26 | 100% | 100% | 100% |
+| `run-002` | top\_k 4→6 | 25/26 | 100% | 100% | 100% |
+| `run-003` | – | 25/26 | 100% | 100% | 100% |
+| `run-004` | top\_k 6→8 | 25/26 | 100% | 100% | 100% |
+| `run-005` | prompt→answer_v2 | 26/26 | 100% | 100% | 100% |
+| `run-006` | corpus↑ | 24/26 | 100% | 100% | 100% |
+| `run-007` | dataset→v3 | 25/26 | 100% | 100% | 100% |
+| `run-008` | top\_k 8→12 | 26/26 | 100% | 100% | 100% |
+| `run-009` | – | 26/26 | 100% | 100% | 100% |
+
+<!-- RESULTS:kayky:END -->
+
+**Takeaway:** o ganho de 88% → 100% em correção veio de três mudanças independentes — `top_k` maior (mais contexto), `answer_v2` (regra de listagem), e `must_include` any-of (remove falso negativo em f06). Fidelidade e relevância se mantiveram em 100% durante todo o processo. `run-009` confirmou o resultado com o dataset v3 sem alteração de config (latência média não medida por uso de cache).
+
+### Corpus empresa (Vitta Distribuidora — fictícia)
+
+<!-- RESULTS:empresa:START -->
+
+| Run | Mudança vs anterior | Correção k/n | Fidelidade | Relevância | Recusa |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `run-001` | baseline | 21/22 | 100% | 100% | 100% |
+
+<!-- RESULTS:empresa:END -->
+
+**Takeaway:** 21/22 no primeiro run com os mesmos hiperparâmetros de `kayky`. A falha é o caso s01 (cálculo de janela de 90 dias) — ver Limitações.
 
 <details>
 <summary>Jornada dos runs</summary>
@@ -413,21 +472,27 @@ Veja o registro completo em [`docs/decisions.md`](docs/decisions.md).
 
 **run-008 — top_k 8→12**: 26/26 ✓. s10 resolvido — 12 chunks cobrem o currículo completo para perguntas de resumo. Latência média: ~6,7 s (síntese: ~9,5 s).
 
+**run-009 — rerun com dataset v3**: 26/26 ✓. Mesma config de run-008; confirma a estabilidade do resultado. Latências não registradas (respostas servidas do cache de disco).
+
 </details>
 
 ### ⚠️ Limitações
 
-- **Conjunto de desenvolvimento** (n=26): todas as decisões de hiperparâmetro foram tomadas sobre os mesmos 26 casos. O Wilson lower bound para 26/26 com IC 95% é ~87% — o "100%" pode não generalizar para perguntas inéditas.
+- **Conjunto de desenvolvimento** (n=26 kayky / n=22 empresa): todas as decisões de hiperparâmetro foram tomadas sobre os mesmos casos. O Wilson lower bound para 26/26 com IC 95% é ~87% — o "100%" pode não generalizar para perguntas inéditas.
 - **Variância não medida**: cada configuração foi rodada uma vez. Um segundo run com os mesmos parâmetros pode dar resultado diferente por não-determinismo do modelo.
 - **Avaliação humana pendente**: os casos de síntese com múltiplos empregadores foram validados manualmente durante o desenvolvimento, mas não há taxa de concordância sistemática entre o juiz LLM e um avaliador humano.
+- **Falha conhecida (s01, empresa):** o modelo lite erra o cálculo de janela de 90 dias (somar 90 dias a 05/12/2026 e filtrar vencimentos dentro do período) — falha mantida intencionalmente para medir progresso futuro com `answer_v3`.
+- **Dataset Vitta sintético:** os 22 casos do corpus `empresa` foram criados a partir dos próprios documentos da empresa fictícia; não há validador humano externo como ground truth.
+- **Hiperparâmetros ajustados no dev set de kayky:** `top_k=12` foi escolhido sobre os 26 casos de Markdown e reaproveitado em `empresa` (PDFs) sem busca independente.
 
 ---
 
 ## 🗺️ Roadmap
 
-- **Métricas de recuperação (hit@k, MRR):** medir qual fração dos casos tem a chunk-resposta entre os top-k recuperados; hoje só a qualidade da resposta final é avaliada.
-- **Corpus alternativo (empresa fictícia):** segundo corpus com dados inventados para demonstração pública sem expor dados reais de carreira — a abstração de corpus já está implementada.
+- **Métricas de recuperação (hit@k, MRR):** medir qual fração dos casos tem o chunk-resposta entre os top-k recuperados; hoje só a qualidade da resposta final é avaliada.
+- **Experimento answer_v3 com cálculo de datas:** adicionar few-shot de raciocínio temporal ao prompt; medir em casos held-out (além do s01 do dev set) se a falha desaparece sem regressão em fidelidade.
+- **Dataset mais difícil (empresa):** introduzir casos de raciocínio multi-step não cobertos pelo conjunto atual — ex.: cruzar contratos com pedidos de compra para detectar fornecedores sem contrato vigente.
 - **Calibração do juiz vs. avaliação humana:** anotar um subconjunto dos casos manualmente e medir taxa de concordância com o juiz LLM.
 - **Conjunto de teste separado:** introduzir casos que nunca guiaram escolhas de hiperparâmetro; evitar overfitting ao dev set.
 - **Múltiplas execuções por configuração:** estimar variância do modelo e do juiz; hoje um único run não distingue ganho real de flutuação aleatória.
-- **Critério focal por categoria:** hoje `correctness` é avaliado em todos os casos; para `no_answer` o critério mais importante é `refusal_ok` — considerar pesos diferentes por categoria no score agregado. Também penalizar informação não pedida (ex.: citar Click Jobs para uma pergunta sobre setembro de 2026 que ainda não ocorreu).
+- **Critério focal por categoria:** hoje `correctness` é avaliado em todos os casos; para `no_answer` o critério mais importante é `refusal_ok` — considerar pesos diferentes por categoria no score agregado.
