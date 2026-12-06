@@ -23,9 +23,9 @@ const BASE = import.meta.env.VITE_API_URL ?? ''
 
 export type Mode = 'loading' | 'live' | 'demo'
 
-type Theme = 'light' | 'dark' | null // null = follow the os
+type Theme = 'light' | 'dark'
 
-function readTheme(): Theme {
+function readStoredTheme(): Theme | null {
   try {
     const t = localStorage.getItem('theme')
     return t === 'light' || t === 'dark' ? t : null
@@ -34,21 +34,29 @@ function readTheme(): Theme {
   }
 }
 
+function getSystemTheme(): Theme {
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  } catch {
+    return 'light'
+  }
+}
+
 function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(readTheme)
+  // stored: explicit preference; null = follow system
+  const [stored, setStored] = useState<Theme | null>(readStoredTheme)
+  const resolved: Theme = stored ?? getSystemTheme()
+  // keep data-theme in sync (handles edge case where script didn't run)
   useEffect(() => {
-    const root = document.documentElement
-    if (theme) root.dataset.theme = theme
-    else delete root.dataset.theme
-    try {
-      if (theme) localStorage.setItem('theme', theme)
-      else localStorage.removeItem('theme')
-    } catch {
-      // storage unavailable
-    }
-  }, [theme])
-  const next = () => setTheme((t) => (t === null ? 'light' : t === 'light' ? 'dark' : null))
-  return [theme, next]
+    document.documentElement.dataset.theme = resolved
+  }, [resolved])
+  function toggle() {
+    const next: Theme = resolved === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next  // synchronous DOM update
+    try { localStorage.setItem('theme', next) } catch { /* storage unavailable */ }
+    setStored(next)
+  }
+  return [resolved, toggle]
 }
 
 function readStoredCorpus(): string {
@@ -80,8 +88,7 @@ function SunIcon() {
 /* ── App ────────────────────────────────────────────────────────────────── */
 export default function App() {
   const route = useRoute()
-  const [theme, nextTheme] = useTheme()
-  const themeLabel = theme === 'light' ? 'claro' : theme === 'dark' ? 'escuro' : 'sistema'
+  const [theme, toggleTheme] = useTheme()
   const [mode, setMode] = useState<Mode>('loading')
 
   const corpusParam = route.params.get('corpus')
@@ -175,8 +182,9 @@ export default function App() {
           <div className="header-right">
             <button
               className="theme-toggle"
-              onClick={nextTheme}
-              aria-label={`Tema atual: ${themeLabel}. Clique para alternar`}
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Alternar para modo claro' : 'Alternar para modo escuro'}
+              aria-pressed={theme === 'dark'}
             >
               {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
             </button>

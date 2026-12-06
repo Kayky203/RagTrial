@@ -42,7 +42,7 @@
   --axis:        rgba(11, 11, 11, 0.35);
   --shadow:      none;
   /* layout constants */
-  --chat-w: 760px;
+  --chat-w: 920px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -133,21 +133,19 @@ button, select, input, textarea { font: inherit; color: inherit; }
   position: sticky; top: 0; z-index: 5;
   background: var(--header); min-height: 80px;
 }
-/* 3-column grid: left (logo+brand) | center (corpus+nav) | right (toggle)
-   left cell aligns with the chat card via dynamic padding-inline-start       */
+/* inner container shares max-width with chat card — header aligns exactly to card */
 .header-inner {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
+  max-width: var(--chat-w);
+  margin-inline: auto;
+  padding-inline: 16px;
   height: 80px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
-/* left cell */
-.header-left {
-  display: flex; align-items: center; gap: 12px;
-  /* align logo's left edge with chat card's left edge */
-  padding-inline-start: max(16px, calc((100vw - var(--chat-w)) / 2));
-}
+/* left: logo + brand */
+.header-left { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .logo-btn {
   width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
   border: none; background: transparent; overflow: hidden;
@@ -157,12 +155,11 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .logo-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .brand { display: flex; flex-direction: column; }
 .brand-name { font-size: 18px; font-weight: 700; color: #FFFFFF; line-height: 1.2; }
-.brand-sub  { font-size: 14px; color: rgba(255,255,255,0.85); line-height: 1.2; }
+.brand-sub  { font-size: 14px; color: rgba(255,255,255,0.85); line-height: 1.2; white-space: nowrap; }
 
-/* center cell */
+/* center: corpus selector + nav */
 .header-center {
-  display: flex; align-items: center; justify-content: center;
-  gap: 8px; padding-inline: 12px;
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 
 /* corpus segmented control */
@@ -190,11 +187,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .nav a:hover { background: rgba(255,255,255,0.1); color: #FFFFFF; }
 .nav a[aria-current='page'] { background: var(--active-pill); }
 
-/* right cell */
-.header-right {
-  display: flex; align-items: center; justify-content: flex-end;
-  padding-inline-end: 16px;
-}
+/* right: theme toggle */
+.header-right { flex-shrink: 0; }
 .theme-toggle {
   flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px;
   border: 1px solid var(--icon-btn-border); background: transparent;
@@ -502,26 +496,23 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 }
 
 /* ── responsive ──────────────────────────────────────────────────────────── */
-/* <800px: header wraps to two rows — brand+toggle on row 1, selector+nav on row 2 */
-@media (max-width: 800px) {
-  .header-inner {
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
-    height: auto; padding-block: 10px;
-  }
-  .header-left  { grid-column: 1; grid-row: 1; padding-inline-start: 16px; }
-  .header-right { grid-column: 2; grid-row: 1; }
+/* <920px: header wraps — brand+toggle row 1; selector+nav row 2 (scrolls) */
+@media (max-width: 920px) {
+  .header-inner { flex-wrap: wrap; height: auto; padding-block: 10px; }
+  .header-left  { flex: 1; }   /* grow to push toggle to far right on row 1 */
   .header-center {
-    grid-column: 1 / -1; grid-row: 2;
-    justify-content: flex-start; overflow-x: auto;
-    padding-inline: 16px; padding-bottom: 4px;
+    flex-basis: 100%; justify-content: flex-start;
+    overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: none;
   }
+  .header-center::-webkit-scrollbar { display: none; }
   .nav { flex-wrap: nowrap; }
 }
 
-/* <640px: mobile — chat card full width */
+/* <640px: mobile — card full width, hide subtitle */
 @media (max-width: 640px) {
   main { padding: 16px 0 48px; }
+  .brand-sub { display: none; }
   .panel--chat {
     max-width: 100%; border-radius: 20px; padding: 16px;
     height: calc(100vh - 160px);
