@@ -2,12 +2,13 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <!-- set data-theme before first paint to avoid flash -->
+    <!-- resolve theme before first paint: stored pref or prefers-color-scheme -->
     <script>
       try {
         var t = localStorage.getItem('theme')
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
-      } catch {}
+        document.documentElement.dataset.theme = (t === 'light' || t === 'dark') ? t
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      } catch { document.documentElement.dataset.theme = 'light' }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
