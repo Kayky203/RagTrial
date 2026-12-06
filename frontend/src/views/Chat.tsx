@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatContext, ChatResponse, CorpusMeta, DemoChat } from '../lib/api'
 import { ApiError, demoAnswer, postChat } from '../lib/api'
 import type { Mode } from '../App'
+import { MarkdownContent } from '../components/MarkdownContent'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -205,7 +206,9 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                   </span>
                 ) : (
                   <>
-                    <p className="msg-answer">{m.content}</p>
+                    <div className="msg-answer">
+                    <MarkdownContent>{m.content}</MarkdownContent>
+                  </div>
                     {m.contexts && <DocsToggle contexts={m.contexts} msgIdx={i} />}
                     {m.model && m.model !== 'demo' && m.latency != null && (
                       <span className="msg-meta">

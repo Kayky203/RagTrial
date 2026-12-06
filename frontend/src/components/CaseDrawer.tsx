@@ -3,6 +3,7 @@ import { CATEGORY_LABEL, ms } from '../lib/format'
 import { CRITERIA, verdict } from '../lib/metrics'
 import type { Case } from '../types'
 import { VerdictBadge } from './Badge'
+import { MarkdownContent } from './MarkdownContent'
 
 /** native <dialog>: focus trap, esc to close and backdrop come for free */
 export function CaseDrawer({ c, onClose }: { c: Case | null; onClose: () => void }) {
@@ -54,7 +55,13 @@ export function CaseDrawer({ c, onClose }: { c: Case | null; onClose: () => void
             </section>
             <section>
               <h3>Resposta</h3>
-              <p className="prose">{c.answer || '—'}</p>
+              {c.answer ? (
+                <div className="prose prose--md">
+                  <MarkdownContent>{c.answer}</MarkdownContent>
+                </div>
+              ) : (
+                <p className="prose">—</p>
+              )}
             </section>
             <section>
               <h3>Avaliação</h3>
