@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:live": "vite --mode live",
     "sync-data": "node scripts/sync-data.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
