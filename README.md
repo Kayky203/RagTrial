@@ -94,14 +94,7 @@ cd frontend && npm install && npm run sync-data && npm run dev
 - Node 20+ com npm
 - Chave de API do Google Gemini (plano gratuito funciona)
 
-### 1. Clone o repositório
-
-```bash
-git clone <url-do-repo>
-cd project_evals
-```
-
-### 2. Configure as variáveis de ambiente
+### 1. Configure as variáveis de ambiente
 
 ```bash
 cp .env.example .env
@@ -121,7 +114,7 @@ cp .env.example .env
 | `CORS_ORIGINS` | — | `http://localhost:5173` (dev) |
 | `VITE_API_URL` | — | URL da API; omitir = modo demo |
 
-### 3. Backend e frontend
+### 2. Backend e frontend
 
 > Veja os comandos em [⚡ Início rápido](#-início-rápido).
 
@@ -206,8 +199,7 @@ project_evals/
 │   └── show_chunks.py        # inspeciona chunks gerados para um corpus
 ├── Makefile                  # make help · install · backend · frontend · demo · test · eval
 ├── docs/
-│   ├── adr/                  # ADRs de arquitetura (0001–0014)
-│   └── historico-de-decisoes.md  # diário detalhado de decisões técnicas
+│   └── decisions.md          # registro de decisões técnicas
 ├── .env.example              # template de variáveis
 └── ruff.toml                 # config de lint/format
 ```
@@ -404,19 +396,19 @@ class Judge(Strict):
 
 ## 🧱 Decisões de arquitetura
 
-As decisões abaixo têm ADRs formais em [`docs/adr/`](docs/adr/README.md).
+**Índice em memória, sem banco vetorial.** Resultados são arquivos JSON; o índice de chunks é em memória. Com dezenas de chunks, O(n) cosine é instantâneo (<1 ms) e os embeddings ficam em disco (`.cache/llm`). Quando eu trocaria: milhares de chunks ou multi-usuário simultâneo — aí pgvector, Chroma ou FAISS fariam sentido.
 
-- **[Índice em memória, sem banco vetorial](docs/adr/0001-indice-em-memoria.md)** — O(n) cosseno em Python puro; embeddings em cache em disco. Quando trocar: milhares de chunks ou múltiplos workers — aí pgvector, Chroma ou FAISS fariam sentido.
-- **[Chunking por seção e por cabeçalho `##`](docs/adr/0002-chunking-secao-cabecalho.md)** — Cada chunk mantém o cabeçalho da seção; blocos de empresa nunca são divididos; PDF = um chunk por página.
-- **[Prompts versionados e imutáveis](docs/adr/0003-prompts-versionados-imutaveis.md)** — `answer_v*.md` e `judge_v*.md` nunca são editados. Uma mudança cria um arquivo novo — comparações entre runs sempre fazem sentido.
-- **[Juiz LLM binário por critério](docs/adr/0004-juiz-llm-binario.md)** — Veredicto pass/fail por correctness, faithfulness, relevance e refusal_ok.
-- **[Erros de eval não são falhas](docs/adr/0007-erros-nao-sao-falha.md)** — Casos sem veredito (cota esgotada, bug) ficam em `n_errors`; `--resume` os converte em vereditos.
-- **[Um corpus por pasta](docs/adr/0010-corpus-por-pasta.md)** — Cada corpus vive em `backend/data/<id>/` com `corpus.json` e `sources/`. `{{subject}}` nos prompts. Adicionar um corpus não exige alteração de código.
-- **[Ingestão de PDF com pypdf](docs/adr/0011-ingestao-pdf-pypdf-layout.md)** — `extraction_mode="layout"` preserva tabelas; fallback para `"plain"`; prefixo `[arquivo p.N]` para rastreabilidade.
-- **[Painel estático com modo demo](docs/adr/0012-painel-estatico-modo-demo.md)** — Deploy em GitHub Pages sem servidor; modo demo serve `demo-chat.json` com respostas reais do pipeline.
-- **[top_k=12](docs/adr/0014-top-k-12.md)** — run-007 (25/26, top_k=8) vs run-008 (26/26, top_k=12); s10 resolvido; Wilson lower bound ~87% (n=26).
+**Corpus como pasta + corpus.json.** Cada corpus vive em `backend/data/corpora/<id>/`. O campo `subject` alimenta os prompts via `{{subject}}`; o campo `no_answer` define a frase de recusa padrão (gerado automaticamente se omitido). A API descobre os corpora disponíveis listando o diretório — adicionar um corpus não exige alteração de código.
 
-Veja o registro detalhado em [`docs/historico-de-decisoes.md`](docs/historico-de-decisoes.md).
+**PDF indexado por página.** Cada página vira um ou mais chunks, não o documento inteiro. Isso limita o ruído por recuperação e preserva a localização (`p.N`) exibida na UI como "Documentos consultados".
+
+**Versão do prompt é imutável.** `answer_v1.md`, `answer_v2.md`, `judge_v1.md` nunca são editados. Uma mudança no prompt cria um arquivo novo e incrementa a constante. Isso garante que comparar `run-005` com `run-007` sempre faz sentido.
+
+**TS types gerados, não escritos.** `frontend/src/types.ts` é gerado por `app/export_schema.py` a partir do pydantic. Uma mudança em `schemas.py` sem regenerar os tipos quebra o build — intencional.
+
+**Erros de eval não são falhas.** Um caso com erro (cota esgotada, bug) não conta no denominador da taxa de aprovação. Aparece em `n_errors` e pode ser re-rodado com `--resume`. Misturar erro de infraestrutura com erro de qualidade mascararia regressões.
+
+Veja o registro completo em [`docs/decisions.md`](docs/decisions.md).
 
 ---
 
