@@ -2,7 +2,23 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='8' width='3' height='6' rx='1' fill='%232a78d6'/%3E%3Crect x='7' y='4' width='3' height='10' rx='1' fill='%232a78d6'/%3E%3Crect x='12' y='2' width='3' height='12' rx='1' fill='%232a78d6'/%3E%3C/svg%3E" />
+    <!-- set data-theme before first paint to avoid flash -->
+    <script>
+      try {
+        var t = localStorage.getItem('theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='8' width='3' height='6' rx='1' fill='%23A8D5A2'/%3E%3Crect x='7' y='4' width='3' height='10' rx='1' fill='%23A8D5A2'/%3E%3Crect x='12' y='2' width='3' height='12' rx='1' fill='%23A8D5A2'/%3E%3C/svg%3E"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Evals · RAG do Kayky</title>
   </head>

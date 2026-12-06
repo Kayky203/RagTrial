@@ -102,7 +102,7 @@ export function CorrectnessTrendChart({ data }: { data: CorrectnessTrendPoint[] 
       <div className="chart" role="img" aria-label="Correção por run">
         <ResponsiveContainer>
           <LineChart data={data} margin={{ top: 24, right: 24, left: 0, bottom: 20 }}>
-            <CartesianGrid vertical={false} stroke="var(--grid)" />
+            <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey="runId"
               tickFormatter={(id: string) => labelMap[id] ?? id}
@@ -121,7 +121,7 @@ export function CorrectnessTrendChart({ data }: { data: CorrectnessTrendPoint[] 
               <ReferenceLine
                 key={d.runId}
                 x={d.runId}
-                stroke="var(--warn)"
+                stroke="var(--warn-line)"
                 strokeDasharray="4 2"
                 strokeWidth={1.5}
               />
@@ -129,10 +129,10 @@ export function CorrectnessTrendChart({ data }: { data: CorrectnessTrendPoint[] 
             <Line
               type="linear"
               dataKey="pct"
-              stroke="var(--series-1)"
+              stroke="var(--chart-line)"
               strokeWidth={2}
-              dot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)', fill: 'var(--series-1)' }}
-              activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--surface)', fill: 'var(--series-1)' }}
+              dot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface)', fill: 'var(--chart-line)' }}
+              activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--surface)', fill: 'var(--chart-line)' }}
               connectNulls
               isAnimationActive={false}
             >

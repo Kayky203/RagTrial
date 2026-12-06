@@ -111,7 +111,7 @@ export function Overview({ runs, corpusId }: { runs: RunIndexEntry[]; corpusId: 
               key={k}
               label={CRITERION_LABEL[k]}
               value={pct(s.pass_rate[k])}
-              color={k === 'correctness' ? 'var(--series-1)' : undefined}
+              color={k === 'correctness' ? 'var(--chart-line)' : undefined}
             />
           ))}
         </div>

@@ -23,10 +23,12 @@ function Sources({ contexts }: { contexts: ChatContext[] }) {
         {contexts.map((c, i) => (
           <li key={i}>
             <p className="prose">{c.text}</p>
-            <span className="sub score">
+            <span className="score sub">
               {c.source && (
-                <>{c.source}{c.page != null ? `, p.${c.page}` : ''} · </>
-              )}
+                <span className="source-chip">
+                  {c.source}{c.page != null ? `, p.${c.page}` : ''}
+                </span>
+              )}{' '}
               score: {c.score.toFixed(2)}
             </span>
           </li>
@@ -134,7 +136,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
 
   if (mode === 'loading') {
     return (
-      <section className="panel">
+      <section className="panel panel--chat">
         <div className="state">
           <div className="spinner" aria-hidden="true" />
           Iniciando…
@@ -144,7 +146,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   }
 
   return (
-    <section className="panel" aria-label={`Chat sobre ${corpusName}`}>
+    <section className="panel panel--chat" aria-label={`Chat sobre ${corpusName}`}>
       {mode === 'demo' && (
         <div className="demo-banner" role="status">
           <strong>modo demo</strong> — sem servidor; respostas do dataset de evals.
