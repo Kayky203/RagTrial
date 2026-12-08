@@ -9,7 +9,7 @@
   "sugestoes": [
     {"title": "Vencimento de contrato", "text": "Quando vence o contrato com a Plásticos Norte?"},
     {"title": "Receita de dezembro", "text": "Qual foi a receita estimada para o dia 2 de dezembro de 2026?"},
-    {"title": "Política de compras", "text": "Quem aprova uma compra acima de R$ 50.000?"}
+    {"title": "Contratos sem renovação", "text": "Quais contratos não têm renovação automática?"}
   ],
   "regras": [
     "Ao citar um contrato, sempre inclua o nome do fornecedor junto ao ID (ex.: CT-2023-019 (Plásticos Norte))."

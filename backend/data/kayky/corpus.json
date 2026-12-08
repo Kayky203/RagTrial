@@ -6,9 +6,9 @@
   "no_answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
   "rodape": "Dados reais do currículo do autor. Verifique informações importantes.",
   "sugestoes": [
-    {"title": "Stack técnica", "text": "Quais são as principais tecnologias do stack do Kayky?"},
-    {"title": "Experiência profissional", "text": "Fale sobre as experiências profissionais dele."},
-    {"title": "Empresas anteriores", "text": "Em quais empresas o Kayky trabalhou?"}
+    {"title": "Stack técnica", "text": "Qual é a stack de back-end dele?"},
+    {"title": "Resumo profissional", "text": "Faça um resumo profissional dele."},
+    {"title": "Empresas e projetos", "text": "Quais empresas e projetos aparecem na experiência dele?"}
   ],
   "docs": [
     {
