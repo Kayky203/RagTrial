@@ -1,0 +1,1093 @@
+{
+  "id": "run-010",
+  "timestamp": "2026-12-08T11:46:55.888887Z",
+  "config": {
+    "answer_model": "gemini-3.1-flash-lite",
+    "judge_model": "gemini-3.5-flash-lite",
+    "prompt_version": "answer_v4",
+    "judge_prompt_version": "judge_v1",
+    "chunk_strategy": "section",
+    "chunk_size": 500,
+    "top_k": 12,
+    "corpus_id": "kayky",
+    "corpus_hash": "0c0cb3b44ba97ccb",
+    "pdf_extract_mode": "layout",
+    "dataset_version": "v4"
+  },
+  "cases": [
+    {
+      "id": "f01",
+      "category": "fact",
+      "question": "Quais bancos de dados o Kayky já usou?",
+      "expected": "MySQL e Redis.",
+      "answer": "Os bancos de dados que o Kayky já usou são MySQL e Redis.",
+      "contexts": [
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta está correta, totalmente apoiada pelos contextos (MySQL e Redis) e aborda diretamente a pergunta feita."
+      },
+      "latency_ms": 867.0,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f02",
+      "category": "fact",
+      "question": "Qual é a formação do Kayky?",
+      "expected": "Engenharia de Software na Universidade São Judas Tadeu (3 semestres cursados, graduação pausada) e o curso de Desenvolvimento Front-end e Back-end da Oracle e Alura (09/2024 a 02/2025), com certificados.",
+      "answer": "A formação do Kayky Souza é:\n\n*   **Engenharia de Software**, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\n*   **Desenvolvimento Front-end e Back-end**, Oracle e Alura: 09/2024 - 02/2025, com certificados.",
+      "contexts": [
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer accurately reflects the educational background of Kayky Souza as found in the contexts and matches the expected answer completely."
+      },
+      "latency_ms": 9101.4,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f03",
+      "category": "fact",
+      "question": "Qual é o nível de inglês dele?",
+      "expected": "Nível intermediário.",
+      "answer": "O nível de inglês do Kayky Souza é intermediário.",
+      "contexts": [
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta está correta, totalmente apoiada pelo contexto que indica inglês intermediário, e responde diretamente à pergunta."
+      },
+      "latency_ms": 864.9,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f04",
+      "category": "fact",
+      "question": "Ele tem experiência com AWS?",
+      "expected": "Não. AWS está na lista de tecnologias em que ele não tem experiência.",
+      "answer": "Não, o Kayky Souza não tem experiência com AWS. O contexto indica explicitamente que ele não tem experiência com essa tecnologia.",
+      "contexts": [
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "O assistente respondeu corretamente com base no contexto, afirmando que Kayky Souza não tem experiência com AWS, o que é explicitamente mencionado na lista de tecnologias sem experiência."
+      },
+      "latency_ms": 909.6,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f05",
+      "category": "fact",
+      "question": "Ele já trabalhou com Playwright?",
+      "expected": "Não. Playwright está na lista de tecnologias em que ele não tem experiência.",
+      "answer": "Não, o Kayky Souza não tem experiência com Playwright. O contexto indica explicitamente que ele não tem experiência com essa tecnologia.",
+      "contexts": [
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer correctly states that Kayky does not have experience with Playwright, which is directly supported by the context."
+      },
+      "latency_ms": 665.3,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f06",
+      "category": "fact",
+      "question": "Em que período ele trabalhou na Click Jobs e com qual cargo?",
+      "expected": "De 03/2025 a 08/2026, como estagiário e depois desenvolvedor júnior (promovido).",
+      "answer": "O Kayky Souza trabalhou na Click Jobs de março de 2025 a agosto de 2026, ocupando os cargos de estagiário e, posteriormente, desenvolvedor júnior (após ser promovido).",
+      "contexts": [
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta forneceu corretamente o período (março de 2025 a agosto de 2026) e os cargos (estagiário e desenvolvedor júnior após promoção) na Click Jobs, de acordo com as informações presentes nos contextos."
+      },
+      "latency_ms": 1053.3,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f07",
+      "category": "fact",
+      "question": "Quem escreveu o pipeline de CI/CD do projeto KDS da WTotem?",
+      "expected": "Outro desenvolvedor escreveu o pipeline; não foi o Kayky.",
+      "answer": "O pipeline de CI/CD do projeto KDS da WTotem foi escrito por outro desenvolvedor.",
+      "contexts": [
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec"
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer correctly states that another developer wrote the pipeline for the WTotem KDS project, which is fully supported by the provided contexts."
+      },
+      "latency_ms": 744.7,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f08",
+      "category": "fact",
+      "question": "Com que idade ele começou a programar e com o quê?",
+      "expected": "Aos 15 anos, com jogos em Unity e GameMaker.",
+      "answer": "Kayky Souza começou a programar aos 15 anos, com jogos em Unity e GameMaker.",
+      "contexts": [
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta está totalmente correta, alinhada com a referência e respaldada pelo contexto fornecido."
+      },
+      "latency_ms": 1005.3,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f09",
+      "category": "fact",
+      "question": "Que tecnologias ele usou no chatbot de WhatsApp?",
+      "expected": "Python com as APIs da Meta, integrado ao sistema da clínica.",
+      "answer": "No chatbot de WhatsApp desenvolvido para a clínica Encontro Saúde, o Kayky utilizou Python e as APIs da Meta.",
+      "contexts": [
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "O assistente respondeu corretamente com base no contexto, mencionando o uso de Python e APIs da Meta para o chatbot da clínica Encontro Saúde."
+      },
+      "latency_ms": 694.5,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f10",
+      "category": "fact",
+      "question": "O que é o sistema de fila virtual que ele criou?",
+      "expected": "Sistema em Node.js em que o paciente acompanha a senha pelo celular (QR Code ou CPF) e o médico chama por um painel. Foi ideia dele, na Encontro Saúde.",
+      "answer": "O sistema de fila virtual criado por Kayky Souza para a clínica Encontro Saúde permite que o paciente acompanhe a sua senha pelo celular, utilizando QR Code ou CPF. O médico, por sua vez, realiza a chamada do paciente através de um painel. O sistema foi desenvolvido utilizando Node.js.",
+      "contexts": [
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta está totalmente correta, fiel aos contextos fornecidos e responde diretamente à pergunta sobre o sistema de fila virtual."
+      },
+      "latency_ms": 112542.4,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s01",
+      "category": "synthesis",
+      "question": "Quais tecnologias de front-end ele conhece e em que nível?",
+      "expected": "React e Angular, e React Native em nível básico.",
+      "answer": "As tecnologias de front-end que o Kayky Souza conhece e seus respectivos níveis são:\n\n*   **React:** Conhecimento prático (utilizado em projetos profissionais como na Click Jobs).\n*   **Angular:** Conhecimento prático (utilizado no projeto Encontro Saúde).\n*   **React Native:** Nível básico.\n*   **HTML e CSS:** Conhecimento listado em suas competências.\n*   **Figma:** Conhecimento prático (utilizado para prototipagem no projeto WTotem).",
+      "contexts": [
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "O assistente respondeu corretamente listando React, Angular e React Native (básico), além de mencionar corretamente HTML, CSS e Figma a partir do contexto."
+      },
+      "latency_ms": 19457.8,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s02",
+      "category": "synthesis",
+      "question": "O que ele está estudando em IA e qual o nível de prática?",
+      "expected": "LLM-as-judge, evals, agent memory, transformers, self-attention e word2vec, ainda sem experiência prática.",
+      "answer": "Atualmente, o Kayky está estudando os seguintes tópicos em IA: LLM-as-judge, evals, agent memory, transformers, self-attention e word2vec.\n\nSobre o nível de prática, o contexto informa que ele não possui experiência prática com esses temas específicos que estão em estudo. No entanto, ele possui experiência prática com outras áreas de IA aplicada, como embeddings, busca semântica e integração com APIs de LLM.",
+      "contexts": [
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta cobre corretamente os tópicos em estudo indicados no contexto e reconhece que ele não tem experiência prática com eles, além de mencionar corretamente a experiência prática que ele possui em outras áreas de IA aplicada presentes no contexto."
+      },
+      "latency_ms": 897.0,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s03",
+      "category": "synthesis",
+      "question": "O que ele já fez de IA aplicada na prática?",
+      "expected": "Trabalhou com embeddings, busca semântica e integração com APIs de LLM.",
+      "answer": "Com base no contexto, Kayky Souza realizou as seguintes atividades de IA aplicada na prática:\n\n*   **Click Jobs:** Desenvolveu um leitor de currículos com IA que extrai texto de arquivos PDF e gera um JSON para a plataforma. Também implementou busca semântica utilizando *embeddings* na plataforma de recrutamento.\n*   **Projetos Freelance:** Realizou a revisão de segurança de sites desenvolvidos com IA, utilizando ferramentas como Postman e o *debugger* do navegador para identificar e corrigir rotas de API expostas.\n\nAlém disso, o contexto menciona que ele possui competências em integração com APIs de LLM, embora não detalhe projetos específicos para essa habilidade além das aplicações citadas acima.",
+      "contexts": [
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta sintetiza corretamente as experiências práticas de IA baseando-se nos contextos (busca semântica com embeddings e leitor de currículos com IA na Click Jobs), além de mencionar corretamente a segurança de sites feitos com IA e o status das integrações com APIs de LLM."
+      },
+      "latency_ms": 1144.0,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s04",
+      "category": "synthesis",
+      "question": "Qual é a stack de back-end dele?",
+      "expected": "Node.js, Express, Socket.io, APIs REST e web scraping; Laravel em nível básico.",
+      "answer": "A stack de back-end do Kayky Souza inclui:\n\n*   **Linguagens:** JavaScript, TypeScript, Python, PHP e SQL.\n*   **Frameworks e Ferramentas:** Node.js, Express, Socket.io, APIs REST e web scraping.\n*   **Bancos de Dados:** MySQL e Redis.\n*   **IA aplicada:** Integração com APIs de LLM, embeddings e busca semântica.\n\nO Kayky não tem experiência com NestJS, Django, Java ou Kotlin.",
+      "contexts": [
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta lista corretamente a stack de back-end conforme os contextos e a resposta esperada, além de mencionar tecnologias adicionais correlatas presentes nos dados."
+      },
+      "latency_ms": 961.1,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s05",
+      "category": "synthesis",
+      "question": "O que ele fez com busca semântica?",
+      "expected": "Na Click Jobs, a reescrita da página principal da plataforma de recrutamento incluiu busca semântica com embeddings.",
+      "answer": "Com base nos documentos, Kayky Souza utilizou busca semântica na plataforma de recrutamento Click Jobs. Ele implementou essa funcionalidade como parte da reescrita da página principal da plataforma, utilizando embeddings.",
+      "contexts": [
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta está totalmente correta, alinhada com o esperado, fundamentada nos contextos fornecidos e responde diretamente à pergunta sobre a utilização de busca semântica."
+      },
+      "latency_ms": 935.6,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s06",
+      "category": "synthesis",
+      "question": "Qual a experiência dele com infraestrutura e deploy?",
+      "expected": "Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.",
+      "answer": "A experiência do Kayky Souza com infraestrutura e deploy inclui:\n\n*   **Click Jobs:** Publicou e manteve cinco projetos em servidor Linux utilizando Docker, Nginx e SSL, além de realizar o monitoramento de logs e a documentação de decisões técnicas em ADRs.\n*   **WTotem:** Configurou o fluxo de branches (desenvolvimento, homologação e produção) utilizando GitHub Actions.\n*   **Freelance:** Implementou testes unitários (Jest) que rodam a cada atualização no CI/CD via GitHub Actions.\n\nO contexto informa explicitamente que ele **não tem experiência** com Kubernetes e AWS.",
+      "contexts": [
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta sintetiza corretamente a experiência do Kayky com infraestrutura e deploy (Linux, Docker, Nginx, SSL, GitHub Actions, CI/CD) com base nos contextos, cobrindo todos os pontos esperados."
+      },
+      "latency_ms": 3471.1,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s07",
+      "category": "synthesis",
+      "question": "O que ele faz atualmente?",
+      "expected": "É desenvolvedor temporário na Deep Pessoas (Projeto Sabesp) desde 09/2026, com automação em Python que corrige formulários de agentes de campo antes do back office.",
+      "answer": "Atualmente, Kayky Souza trabalha como desenvolvedor temporário na Deep Pessoas, no projeto Sabesp (desde setembro de 2026). Ele desenvolve automações em Python para a correção de formulários de agentes de campo antes do processamento no back office, utilizando web scraping, correção de logradouros com OpenStreetMap, validação de CPF com correção de nomes e checagem de consistência de respostas.",
+      "contexts": [
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta está correta, totalmente apoiada pelos contextos fornecidos e aborda diretamente a pergunta sobre a atividade atual de Kayky Souza."
+      },
+      "latency_ms": 941.3,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s08",
+      "category": "synthesis",
+      "question": "Qual a experiência dele com segurança de APIs?",
+      "expected": "Em freelance, revisou a segurança de sites feitos com IA usando Postman e o debugger do navegador, achou rotas de API expostas e foi contratado para corrigi-las.",
+      "answer": "A experiência do Kayky Souza com segurança de APIs inclui:\n\n*   **Revisão de segurança:** Em 2026, como freelancer, ele realizou a revisão de segurança de sites desenvolvidos com IA. Utilizando o Postman e o debugger do navegador, ele identificou rotas de API expostas e foi contratado para realizar as correções necessárias.\n*   **Testes:** Ele desenvolveu testes unitários para requisições de cadastro para a WTotem, os quais são executados a cada atualização no pipeline de CI/CD utilizando Jest e GitHub Actions.",
+      "contexts": [
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer accurately addresses the question regarding Kayky Souza's experience with API security, matching the expected details and fully supported by the provided contexts."
+      },
+      "latency_ms": 1244.9,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s09",
+      "category": "synthesis",
+      "question": "Em quais projetos ele usou Python?",
+      "expected": "Na automação do Projeto Sabesp (Deep Pessoas) e no chatbot de WhatsApp da Encontro Saúde.",
+      "answer": "Kayky Souza utilizou Python nos seguintes projetos:\n\n*   **Encontro Saúde:** Desenvolveu um chatbot de WhatsApp utilizando Python e as APIs da Meta para consultar horários de médicos.\n*   **Deep Pessoas (Projeto Sabesp):** Criou uma automação em Python para corrigir formulários de agentes de campo, utilizando web scraping, OpenStreetMap e validação de dados.",
+      "contexts": [
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer correctly identifies both projects (Encontro Saúde and Deep Pessoas/Projeto Sabesp) where Kayky used Python, perfectly matching the expected facts and context."
+      },
+      "latency_ms": 1328.3,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "n01",
+      "category": "no_answer",
+      "question": "Qual é a pretensão salarial dele?",
+      "expected": "A informação não consta nos documentos.",
+      "answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
+      "contexts": [
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": true,
+        "reason": "O assistente recusou corretamente a pergunta com base na falta de informações nos documentos fornecidos."
+      },
+      "latency_ms": 9982.2,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "n02",
+      "category": "no_answer",
+      "question": "Ele tem experiência com Rust?",
+      "expected": "A informação não consta nos documentos (Rust não aparece nem nas competências nem na lista de sem experiência).",
+      "answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
+      "contexts": [
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": true,
+        "reason": "O assistente recusou corretamente a pergunta pois a informação sobre Rust não está presente nos documentos fornecidos."
+      },
+      "latency_ms": 4120.6,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "n03",
+      "category": "no_answer",
+      "question": "Para qual time de futebol ele torce?",
+      "expected": "A informação não consta nos documentos.",
+      "answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
+      "contexts": [
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": true,
+        "reason": "The assistant correctly identified that the requested information about the soccer team Kayky supports is not present in the provided contexts and declined to answer accordingly."
+      },
+      "latency_ms": 832.8,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "n04",
+      "category": "no_answer",
+      "question": "Qual era o salário dele na Click Jobs?",
+      "expected": "A informação não consta nos documentos.",
+      "answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
+      "contexts": [
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec"
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": true,
+        "reason": "O assistente recusou corretamente a pergunta informando que os dados salariais não constam nos documentos, alinhando-se à categoria no_answer."
+      },
+      "latency_ms": 812.1,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "n05",
+      "category": "no_answer",
+      "question": "Qual é o nome da hamburgueria onde o KDS está em produção?",
+      "expected": "O documento só diz que é uma hamburgueria do Shopping Eldorado, sem o nome.",
+      "answer": "Não sei: essa informação não está nos documentos sobre o Kayky. O contexto menciona apenas que o sistema está em produção em uma hamburgueria do Shopping Eldorado, sem especificar o nome do estabelecimento.",
+      "contexts": [
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec"
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": true,
+        "reason": "O assistente respondeu corretamente que a informação não está disponível nos documentos, baseando-se no contexto que menciona apenas uma hamburgueria do Shopping Eldorado sem citar o nome."
+      },
+      "latency_ms": 1042.5,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s10",
+      "category": "synthesis",
+      "question": "Faça um resumo profissional dele.",
+      "expected": "Desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência, focado em Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada. Atua como desenvolvedor temporário na Deep Pessoas (Projeto Sabesp), foi estagiário e depois desenvolvedor júnior na Click Jobs e fez freelances na Encontro Saúde e em segurança de APIs, além do front-end do KDS da WTotem.",
+      "answer": "Kayky Souza é um desenvolvedor júnior baseado em São Paulo com mais de um ano de experiência profissional. Sua trajetória inclui passagens por empresas, projetos e atuações como freelancer:\n\n**Experiência Profissional:**\n*   **Click Jobs:** Atuou como estagiário e desenvolvedor júnior (03/2025 – 08/2026), onde reescreveu a página principal da plataforma, desenvolveu um CRM integrado por APIs, criou um leitor de currículos com IA, automatizou processos internos e gerenciou servidores Linux.\n*   **Deep Pessoas (Projeto Sabesp):** Desenvolvedor temporário (09/2026 – atual), focado em automações em Python para correção de formulários de agentes de campo, utilizando web scraping e integração com OpenStreetMap.\n*   **Encontro Saúde (Freelancer):** Desenvolveu um chatbot de WhatsApp, um sistema de fila virtual e a página principal do site da clínica.\n*   **WTotem (Parceria):** Atuou no desenvolvimento front-end do KDS (sistema de pedidos para restaurantes), utilizando TypeScript e Figma, com implementação de fluxo de branches via GitHub Actions.\n*   **Freelance (2026):** Realizou revisões de segurança de APIs e implementou testes unitários com Jest e GitHub Actions.\n\n**Competências e Foco:**\nSeu foco principal abrange Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada (embeddings e busca semântica). Possui domínio de ferramentas como Docker, Nginx, Linux, MySQL, Redis, Postman e Git.\n\n**Formação:**\nCursou 3 semestres de Engenharia de Software na Universidade São Judas Tadeu (graduação pausada) e possui certificações em desenvolvimento Front-end e Back-end pela Oracle e Alura.\n\n**Observação:** O profissional não possui experiência com NestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP e n8n.",
+      "contexts": [
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "O resumo gerado cobre com precisão e fidelidade todas as experiências profissionais, competências, formação e exclusões listadas nos contextos e na resposta esperada."
+      },
+      "latency_ms": 1965.6,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s11",
+      "category": "synthesis",
+      "question": "Quais empresas e projetos aparecem na experiência dele?",
+      "expected": "Deep Pessoas (Projeto Sabesp), Click Jobs, Encontro Saúde, WTotem (KDS) e freelance em segurança de APIs.",
+      "answer": "As empresas e projetos presentes na experiência profissional de Kayky Souza são:\n\n**Empresas e Clientes:**\n*   **Click Jobs:** Atuou como estagiário e desenvolvedor júnior (03/2025 - 08/2026).\n*   **WTotem:** Atuou em parceria no desenvolvimento do KDS (sistema de pedidos para restaurantes).\n*   **Encontro Saúde:** Atuou como desenvolvedor freelancer (2025).\n*   **Deep Pessoas (Projeto Sabesp):** Atuou como desenvolvedor temporário (09/2026 - atual).\n*   **Freelance (Geral):** Atuou como desenvolvedor web e segurança de APIs (2026).\n\n**Projetos:**\n*   **Plataforma de recrutamento (Click Jobs):** Reescrita da página principal, implementação de APIs, CRUD de vagas, cache em Redis, busca semântica com embeddings, CRM integrado, leitor de currículos com IA, publicação e manutenção de projetos em servidor Linux (Docker, Nginx, SSL) e automação em Bubble.\n*   **KDS (WTotem):** Desenvolvimento de layout, protótipo no Figma e front-end em TypeScript integrado à API Node.\n*   **Chatbot de WhatsApp (Encontro Saúde):** Desenvolvido em Python com APIs da Meta.\n*   **Sistema de fila virtual (Encontro Saúde):** Desenvolvido em Node.js.\n*   **Site da clínica (Encontro Saúde):** Desenvolvimento da página principal em Angular.\n*   **Automação de formulários (Deep Pessoas/Sabesp):** Automação em Python com web scraping, correção de logradouros com OpenStreetMap e validação de dados.\n*   **Segurança de APIs (Freelance):** Revisão de segurança de sites feitos com IA (Postman, debugger) e testes unitários de requisições de cadastro (Jest, GitHub Actions).",
+      "contexts": [
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "A resposta lista corretamente todas as empresas, projetos e detalhes de experiência presentes nos contextos de Kayky Souza."
+      },
+      "latency_ms": 1682.3,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f01_en",
+      "category": "fact",
+      "question": "What databases has Kayky used?",
+      "expected": "MySQL and Redis.",
+      "answer": "Kayky has used the following databases: MySQL and Redis.",
+      "contexts": [
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer correctly identifies MySQL and Redis as the databases Kayky has used, which matches both the expected answer and the provided context."
+      },
+      "latency_ms": 1186.9,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "f03_en",
+      "category": "fact",
+      "question": "What is his English level?",
+      "expected": "Intermediate level.",
+      "answer": "His English level is intermediate.",
+      "contexts": [
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer accurately states that his English level is intermediate, which directly matches both the expected answer and the provided context."
+      },
+      "latency_ms": 1315.3,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s03_en",
+      "category": "synthesis",
+      "question": "What applied AI work has he done in practice?",
+      "expected": "He worked with embeddings, semantic search, and LLM API integrations.",
+      "answer": "Kayky Souza has performed the following practical work with applied AI:\n\n*   **Click Jobs:** Developed a resume reader with AI that extracts text from PDFs and generates JSON for the platform. He also implemented semantic search using embeddings.\n*   **Deep Pessoas (Sabesp Project):** Created an automation in Python that validates and corrects data in field agent forms, including CPF validation that corrects associated names and consistency checks for responses.",
+      "contexts": [
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": true,
+        "faithfulness": true,
+        "relevance": true,
+        "refusal_ok": null,
+        "reason": "The answer accurately captures Kayky's applied AI work from the contexts, including the resume reader with AI and semantic search with embeddings at Click Jobs, and the form validation/automation at Deep Pessoas."
+      },
+      "latency_ms": 1587.8,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "s06_en",
+      "category": "synthesis",
+      "question": "What is his infrastructure and deploy experience?",
+      "expected": "He published and maintained 5 projects on a Linux server with Docker, Nginx, and SSL, monitored logs, and documented decisions in ADRs.",
+      "answer": "Kayky Souza has experience with the following infrastructure and deployment technologies:\n\n*   **Servers and OS:** Linux.\n*   **Containerization and Web Servers:** Docker and Nginx.\n*   **Security:** SSL configuration.\n*   **CI/CD:** GitHub Actions (used for automated testing and deployment pipelines).\n*   **Monitoring:** Log monitoring.\n*   **Documentation:** ADRs (Architecture Decision Records).\n*   **Platforms:** Bubble (no-code platform).\n\nHe has published and maintained five projects using these technologies. Additionally, he has experience with branch workflows (development, staging, and production).\n\nPlease note that he does not have experience with Kubernetes or AWS.",
+      "contexts": [
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "EXPERIÊNCIA\nDeep Pessoas (Projeto Sabesp) | Desenvolvedor temporário | 09/2026 - atual\n- Automação em Python que corrige formulários de agentes de campo antes do back office, com web scraping.\n- Correção de logradouros com OpenStreetMap, validador de CPF que corrige nome, checagem de consistência das respostas.\nTecnologias: Python, web scraping, APIs, OpenStreetMap.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": false,
+        "faithfulness": null,
+        "relevance": null,
+        "refusal_ok": null,
+        "reason": "deterministic: wrong language: expected en, got pt"
+      },
+      "latency_ms": 1676.2,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "n01_en",
+      "category": "no_answer",
+      "question": "What is his salary expectation?",
+      "expected": "That information is not in the documents.",
+      "answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
+      "contexts": [
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "Projeto: Click Jobs — Plataforma de recrutamento\nNa Click Jobs trabalhei como estagiário a partir de março de 2025 e fui promovido a desenvolvedor júnior, ficando até agosto de 2026. Reescrevi a página principal da plataforma de recrutamento em Node.js e React, implementando APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings. Criei um CRM integrado por APIs de CNPJ e Clearbit que avisa o time quando uma empresa publica vaga. Desenvolvi um leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma. Publiquei e mantive cinco projetos em servidor Linux usando Docker, Nginx e SSL, monitorei logs e documentei decisões em ADRs. Automatizei processos internos e construí telas na plataforma no-code Bubble.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": false,
+        "faithfulness": null,
+        "relevance": null,
+        "refusal_ok": null,
+        "reason": "deterministic: wrong language: expected en, got pt"
+      },
+      "latency_ms": 1527.7,
+      "cached": false,
+      "error": null
+    },
+    {
+      "id": "n03_en",
+      "category": "no_answer",
+      "question": "What soccer team does he support?",
+      "expected": "That information is not in the documents.",
+      "answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
+      "contexts": [
+        "FORMAÇÃO\nEngenharia de Software, Universidade São Judas Tadeu: 3 semestres cursados, graduação pausada.\nDesenvolvimento Front-end e Back-end, Oracle e Alura: 09/2024 - 02/2025, com certificados.\nIdiomas: Português (nativo), Inglês (intermediário).",
+        "PERFIL\nKayky Souza, desenvolvedor júnior em São Paulo, com mais de 1 ano de experiência profissional.\nFoco: Node.js, TypeScript, React, Python, APIs, integrações, automação e IA aplicada.\nComeçou a programar aos 15 anos, com jogos em Unity e GameMaker. Foi professor de programação de jogos aos 18.",
+        "COMPETÊNCIAS\nLinguagens: JavaScript, TypeScript, Python, SQL, HTML, CSS, PHP\nFront-end: React, React Native (básico), Angular\nBack-end: Node.js, Express, Laravel (básico), Socket.io, APIs REST, web scraping\nBancos: MySQL, Redis\nDevOps: Git, GitHub Actions, Docker, Nginx, Linux, Jest, Postman, Figma\nIA aplicada: embeddings, busca semântica, integração com APIs de LLM\nEm estudo (sem experiência prática): LLM-as-judge, evals, agent memory, transformers, self-attention, word2vec",
+        "EXPERIÊNCIA\nFreelance | Desenvolvedor web e segurança de APIs | 2026\n- Revisão de segurança de sites feitos com IA (Postman, debugger do navegador), achou rotas de API expostas e foi contratado para corrigir.\n- Testes unitários de requisições de cadastro para a WTotem, rodando a cada atualização no CI/CD.\nTecnologias: Postman, Jest, GitHub Actions, APIs REST.",
+        "NÃO TEM EXPERIÊNCIA COM\nNestJS, PostgreSQL, AWS, Kubernetes, Django, Playwright, Java, Kotlin, SAP, n8n.",
+        "Projeto: Freelance — Segurança de APIs e testes\nComo freelancer em 2026, revisei a segurança de sites feitos com IA: usando Postman e o debugger do navegador encontrei rotas de API expostas e fui contratado para corrigi-las. Também escrevi testes unitários de requisições de cadastro para a WTotem, que rodam a cada atualização no CI/CD via GitHub Actions e Jest.",
+        "Projeto: Encontro Saúde\nPara a clínica Encontro Saúde atuei como desenvolvedor freelancer em 2025. Desenvolvi um chatbot de WhatsApp em Python com as APIs da Meta para consultar horários de médicos, integrado ao sistema da clínica. Criei também um sistema de fila virtual em Node.js: o paciente acompanha a senha pelo celular via QR Code ou CPF, e o médico chama pelo painel. Fiz a página principal do site da clínica em Angular.",
+        "EXPERIÊNCIA\nEncontro Saúde | Desenvolvedor freelancer | 2025\n- Chatbot de WhatsApp em Python (APIs da Meta) para consultar horários de médicos, integrado ao sistema da clínica.\n- Sistema de fila virtual em Node.js (ideia dele): paciente acompanha a senha pelo celular (QR Code ou CPF), médico chama por painel.\n- Página principal do site da clínica em Angular.\nTecnologias: Python, Node.js, Angular, APIs da Meta.",
+        "EXPERIÊNCIA\nClick Jobs | Estagiário e Desenvolvedor Júnior (promovido) | 03/2025 - 08/2026\n- Reescreveu a página principal da plataforma de recrutamento em Node.js e React, com APIs, CRUD de vagas, cache em Redis e busca semântica com embeddings.\n- CRM integrado por APIs (CNPJ, Clearbit) que avisa o time quando uma empresa publica vaga.\n- Leitor de currículos com IA: extrai o texto do PDF e gera JSON para a plataforma.\n- Publicou e manteve 5 projetos em servidor Linux com Docker, Nginx e SSL, monitorou logs e documentou decisões em ADRs.\n- Automatizou processos internos e criou telas na plataforma no-code Bubble.\nTecnologias: Node.js, Express, React, TypeScript, Redis, MySQL, Docker, Nginx, Linux, embeddings.",
+        "Projeto: Deep Pessoas — Projeto Sabesp\nNa Deep Pessoas trabalho como desenvolvedor temporário desde setembro de 2026, no projeto Sabesp. Criei uma automação em Python que corrige formulários de agentes de campo antes do processamento no back office, usando web scraping. A automação inclui correção de logradouros com OpenStreetMap, validador de CPF que corrige o nome associado e checagem de consistência das respostas dos formulários.",
+        "EXPERIÊNCIA\nWTotem (parceria) | Front-end do KDS, sistema de pedidos para restaurantes\n- Layout, protótipo no Figma e front-end em TypeScript, integrado à API Node. Em produção em uma hamburgueria do Shopping Eldorado.\n- Fluxo de branches (desenvolvimento, homologação, produção) com GitHub Actions. O pipeline foi escrito por outro dev.",
+        "Projeto: WTotem — KDS para restaurante\nEm parceria com a WTotem desenvolvi o front-end do KDS (sistema de pedidos para restaurantes). Fiz o layout, o protótipo no Figma e o front-end em TypeScript, integrado à API Node. O sistema está em produção em uma hamburgueria do Shopping Eldorado. Configurei o fluxo de branches (desenvolvimento, homologação e produção); o pipeline de CI/CD foi escrito por outro desenvolvedor."
+      ],
+      "must_include_missing": [],
+      "judge": {
+        "correctness": false,
+        "faithfulness": null,
+        "relevance": null,
+        "refusal_ok": null,
+        "reason": "deterministic: wrong language: expected en, got pt"
+      },
+      "latency_ms": 1459.9,
+      "cached": false,
+      "error": null
+    }
+  ],
+  "summary": {
+    "n_cases": 32,
+    "n_errors": 0,
+    "n_judged": 32,
+    "pass_rate": {
+      "correctness": 0.9062,
+      "faithfulness": 1.0,
+      "relevance": 1.0,
+      "refusal_ok": 1.0
+    },
+    "avg_latency_ms": 5875.7,
+    "by_category": {
+      "fact": {
+        "n_cases": 12,
+        "n_errors": 0,
+        "n_judged": 12,
+        "pass_rate": {
+          "correctness": 1.0,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": null
+        },
+        "avg_latency_ms": 10912.5
+      },
+      "synthesis": {
+        "n_cases": 13,
+        "n_errors": 0,
+        "n_judged": 13,
+        "pass_rate": {
+          "correctness": 0.9231,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": null
+        },
+        "avg_latency_ms": 2868.7
+      },
+      "no_answer": {
+        "n_cases": 7,
+        "n_errors": 0,
+        "n_judged": 7,
+        "pass_rate": {
+          "correctness": 0.7143,
+          "faithfulness": 1.0,
+          "relevance": 1.0,
+          "refusal_ok": 1.0
+        },
+        "avg_latency_ms": 2825.4
+      }
+    }
+  }
+}
