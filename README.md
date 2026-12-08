@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/images/logo/bot.png" width="64" alt="RagTrial">
+</p>
+
 <h1 align="center">project-evals</h1>
 <p align="center">RAG sobre um currículo real, com painel de evals LLM-as-judge para medir e evoluir a qualidade das respostas.</p>
 
@@ -391,6 +395,36 @@ class Judge(Strict):
 **O que faz:** envolve o SDK do Gemini com cache em disco (evita repetir chamadas idênticas), retry com backoff e um limitador de RPM por thread.
 
 **Depende de:** SDK `google-genai`, `app/config.py` (Settings).
+
+---
+
+## Como ler o painel
+
+### 1. Visão geral
+
+<img src="frontend/public/images/explicacao/dashboard1.png" alt="Visão geral do painel" width="900">
+
+Uma **run** é uma execução completa da suíte de avaliação: todas as perguntas do dataset passam pelo RAG e cada resposta é avaliada pelo juiz (LLM-as-judge). As runs ficam numeradas (run-001, run-002...) e cada uma guarda a configuração usada, como `top_k`, versão do prompt e do juiz.
+
+A visão geral mostra a última run: quantos casos foram julgados, erros de API, e a taxa de aprovação em quatro critérios (correção, fidelidade, relevância e recusa correta). O gráfico mostra a correção ao longo das runs, e as linhas pontilhadas marcam mudanças de configuração. Na parte de baixo estão o resultado por categoria e os casos que falharam.
+
+### 2. Comparar
+
+<img src="frontend/public/images/explicacao/dashboard2.png" alt="Comparar execuções" width="900">
+
+Escolha duas runs, **Base A** e **Base B**, e o painel mostra o que mudou entre elas: a configuração que diferiu, as contagens e a taxa de aprovação por critério, com o delta em pontos percentuais (B − A). O botão **Inverter** troca A e B. É assim que se vê se uma mudança de prompt ou de parâmetro melhorou, piorou ou não mudou nada.
+
+### 3. Casos
+
+<img src="frontend/public/images/explicacao/dashboard3.png" alt="Casos de teste" width="900">
+
+Lista todos os casos da run escolhida, com o veredito do juiz em cada critério. As linhas com falha ficam destacadas, e dá para filtrar por categoria ou só por falhas e erros. Trocando a run no seletor, você vê o mesmo caso em versões diferentes do sistema.
+
+### 4. Detalhe do caso
+
+<img src="frontend/public/images/explicacao/dashboard4.png" alt="Detalhe do caso" width="900">
+
+Ao clicar num caso, abre um painel com a pergunta, a **resposta esperada**, a **resposta do modelo**, a avaliação por critério com a justificativa do juiz e os trechos recuperados do documento. Serve para entender por que um caso passou ou falhou.
 
 ---
 
