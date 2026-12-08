@@ -1,7 +1,10 @@
-"""gemini wrapper: disk cache, retry with backoff on 429/5xx, rpm rate limiter."""
+"""gemini wrapper: disk cache, retry com backoff/jitter, timeout, rpm limiter, logging."""
 
+import concurrent.futures
 import hashlib
 import json
+import logging
+import random
 import re
 import threading
 import time
@@ -16,8 +19,11 @@ from google.genai import errors, types
 
 from app.config import get_settings
 
+logger = logging.getLogger(__name__)
+
 EMBED_BATCH = 100  # max texts per embed request
-DAILY_QUOTA_DELAY_S = 300  # a 429 asking to wait longer than this is treated as daily quota
+DAILY_QUOTA_DELAY_S = 300  # 429 com retry delay > isso é cota diária
+SLOW_CALL_S = 8.0  # avisa no log se a chamada demorar mais que isso
 
 
 _waits = threading.local()
@@ -25,24 +31,25 @@ _cache_hits = threading.local()
 
 
 def waited_s() -> float:
-    """seconds this thread has spent in rate-limiter / backoff sleep (monotonic counter).
-
-    callers diff it around a block to exclude throttling from measured latency.
-    """
+    """segundos gastos em rate-limiter / backoff nesta thread (contador monotônico)."""
     return getattr(_waits, "s", 0.0)
 
 
 def last_was_cached() -> bool:
-    """true if the most recent generate() call on this thread was served from the disk cache."""
+    """true se a última chamada generate() desta thread veio do cache em disco."""
     return getattr(_cache_hits, "hit", False)
 
 
 class QuotaExhausted(Exception):
-    """daily quota hit: retrying today is pointless."""
+    """cota diária atingida: não adianta tentar hoje."""
+
+
+class CallTimeout(Exception):
+    """chamada http excedeu o timeout configurado."""
 
 
 class RateLimiter:
-    """sliding window: at most `rpm` calls in any 60s."""
+    """janela deslizante: no máximo `rpm` chamadas em qualquer janela de 60s."""
 
     def __init__(
         self,
@@ -70,7 +77,7 @@ class RateLimiter:
 
 class DiskCache:
     def __init__(self, path: Path | None):
-        self.path = path  # none disables caching
+        self.path = path  # none desativa cache
 
     @staticmethod
     def key(**parts: Any) -> str:
@@ -89,7 +96,7 @@ class DiskCache:
         self.path.mkdir(parents=True, exist_ok=True)
         tmp = self.path / f"{key}.tmp"
         tmp.write_text(json.dumps(value))
-        tmp.replace(self.path / f"{key}.json")  # atomic
+        tmp.replace(self.path / f"{key}.json")  # atômico
 
 
 def _error_details(e: errors.APIError) -> list[dict]:
@@ -99,7 +106,7 @@ def _error_details(e: errors.APIError) -> list[dict]:
 
 
 def retry_delay(e: errors.APIError) -> float | None:
-    """seconds from the google.rpc.RetryInfo detail, e.g. "52s" -> 52.0."""
+    """segundos do RetryInfo do google.rpc, ex: '52s' -> 52.0."""
     for d in _error_details(e):
         if d.get("@type", "").endswith("RetryInfo"):
             m = re.fullmatch(r"([\d.]+)s", str(d.get("retryDelay", "")))
@@ -114,7 +121,6 @@ def is_daily_quota(e: errors.APIError) -> bool:
     delay = retry_delay(e)
     if delay is not None and delay > DAILY_QUOTA_DELAY_S:
         return True
-    # QuotaFailure violations name the quota, e.g. "GenerateRequestsPerDayPerProjectPerModel"
     return any(
         "PerDay" in str(v.get("quotaId", ""))
         for d in _error_details(e)
@@ -127,6 +133,16 @@ def is_retryable(e: errors.APIError) -> bool:
     return (e.code == 429 or e.code >= 500) and not is_daily_quota(e)
 
 
+def _default_run(fn: Callable[[], Any], timeout_s: float) -> Any:
+    """executa fn() com timeout; levanta CallTimeout se exceder."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(fn)
+        try:
+            return future.result(timeout=timeout_s)
+        except concurrent.futures.TimeoutError:
+            raise CallTimeout(f"timeout após {timeout_s}s") from None
+
+
 class LLM:
     def __init__(
         self,
@@ -135,11 +151,14 @@ class LLM:
         embed_model: str,
         cache_dir: Path | None = None,
         rpm: int = 10,
-        max_retries: int = 5,
+        max_retries: int = 3,
         base_delay: float = 2.0,
         max_delay: float = 60.0,
+        timeout_s: float = 30.0,
+        jitter_factor: float = 0.25,  # fração do backoff adicionada como jitter aleatório
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        _run: Callable[[Callable, float], Any] | None = None,
     ):
         self.client = client
         self.answer_model = answer_model
@@ -149,17 +168,45 @@ class LLM:
         self.max_retries = max_retries
         self.base_delay = base_delay
         self.max_delay = max_delay
+        self.timeout_s = timeout_s
+        self.jitter_factor = jitter_factor
         self.sleep = sleep
+        self._clock = clock
+        self._run = _run if _run is not None else _default_run
 
     def _throttle(self, seconds: float) -> None:
         _waits.s = waited_s() + seconds
         self.sleep(seconds)
 
-    def _call(self, fn: Callable[[], Any]) -> Any:
-        for attempt in range(self.max_retries + 1):
+    def _call(self, fn: Callable[[], Any], label: str = "call") -> Any:
+        total = self.max_retries + 1
+        for attempt in range(total):
             self.limiter.acquire()
+            logger.info("[gemini] %s tentativa=%d/%d", label, attempt + 1, total)
+            t0 = self._clock()
             try:
-                return fn()
+                result = self._run(fn, self.timeout_s)
+                elapsed = self._clock() - t0
+                if elapsed > SLOW_CALL_S:
+                    logger.warning(
+                        "[gemini] resposta lenta (%.1fs), possível alta demanda", elapsed
+                    )
+                logger.info("[gemini] %s ok em %.1fs", label, elapsed)
+                return result
+            except CallTimeout:
+                elapsed = self._clock() - t0
+                if attempt == self.max_retries:
+                    raise
+                backoff = min(self.base_delay * 2**attempt, self.max_delay)
+                jitter = random.uniform(0, backoff * self.jitter_factor)
+                wait = backoff + jitter
+                logger.warning(
+                    "[gemini] timeout (tentativa %d/%d), aguardando %.1fs",
+                    attempt + 1,
+                    total,
+                    wait,
+                )
+                self._throttle(wait)
             except errors.APIError as e:
                 if is_daily_quota(e):
                     raise QuotaExhausted(
@@ -167,9 +214,19 @@ class LLM:
                     ) from e
                 if not is_retryable(e) or attempt == self.max_retries:
                     raise
-                # honor the server's RetryInfo when it asks for longer than our backoff
                 backoff = min(self.base_delay * 2**attempt, self.max_delay)
-                self._throttle(max(backoff, retry_delay(e) or 0))
+                jitter = random.uniform(0, backoff * self.jitter_factor)
+                wait = max(backoff + jitter, retry_delay(e) or 0)
+                logger.warning(
+                    "[gemini] %d alta demanda (tentativa %d/%d), aguardando %.1fs",
+                    e.code,
+                    attempt + 1,
+                    total,
+                    wait,
+                )
+                self._throttle(wait)
+        # nunca deve chegar aqui; silencia o type checker
+        raise RuntimeError("unreachable")  # pragma: no cover
 
     def generate(
         self,
@@ -201,15 +258,17 @@ class LLM:
             response_mime_type="application/json" if json_mode else None,
         )
         resp = self._call(
-            lambda: self.client.models.generate_content(model=model, contents=prompt, config=config)
+            lambda: self.client.models.generate_content(  # noqa: E501
+                model=model, contents=prompt, config=config
+            ),
+            label=f"generate model={model}",
         )
         text = resp.text or ""
-        if text:  # don't cache empty / blocked responses
+        if text:
             self.cache.set(key, text)
         return text
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        # cache per text so re-runs only embed what's new
         keys = [self.cache.key(op="embed", model=self.embed_model, text=t) for t in texts]
         out: list[list[float] | None] = [self.cache.get(k) for k in keys]
         missing = [i for i, v in enumerate(out) if v is None]
@@ -218,7 +277,10 @@ class LLM:
             idx = missing[start : start + EMBED_BATCH]
             batch = [texts[i] for i in idx]
             resp = self._call(
-                lambda b=batch: self.client.models.embed_content(model=self.embed_model, contents=b)
+                lambda b=batch: self.client.models.embed_content(  # noqa: E501
+                    model=self.embed_model, contents=b
+                ),
+                label=f"embed model={self.embed_model}",
             )
             for i, emb in zip(idx, resp.embeddings, strict=True):
                 out[i] = list(emb.values)
@@ -236,7 +298,8 @@ def default_llm() -> LLM:
         embed_model=s.embed_model,
         cache_dir=s.llm_cache_dir,
         rpm=s.llm_rpm,
-        max_retries=s.llm_max_retries,
+        max_retries=s.gemini_max_retries,
+        timeout_s=s.gemini_timeout_s,
     )
 
 

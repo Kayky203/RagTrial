@@ -20,9 +20,13 @@ from app.config import (
     get_cors_origins_at_startup,
     get_settings,
 )
-from app.llm import QuotaExhausted
+from app.llm import CallTimeout, QuotaExhausted
 
 logger = logging.getLogger(__name__)
+
+# configura logging: WARNING no root; INFO para chamadas gemini no terminal do uvicorn
+logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
+logging.getLogger("app.llm").setLevel(logging.INFO)
 
 # read cors from env / .env via pydantic-settings (never os.getenv); must happen before
 # the first request since add_middleware raises after the middleware stack is built.
@@ -235,20 +239,26 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
             top_k=s.rag_top_k,
             prompt_version=s.rag_prompt_version,
         )
-    except QuotaExhausted:
-        secs = _until_midnight()
+    except (CallTimeout, QuotaExhausted) as e:
+        secs = _until_midnight() if isinstance(e, QuotaExhausted) else 60
         return JSONResponse(
             status_code=503,
             headers={"Retry-After": str(secs)},
-            content={"error": "serviço temporariamente indisponível", "retry_after": secs},
+            content={
+                "erro": "alta_demanda",
+                "mensagem": "O modelo está com alta demanda. Tente novamente em instantes.",
+            },
         )
     except errors.APIError as e:
         if e.code == 429 or e.code >= 500:
             return JSONResponse(
                 status_code=503,
-                content={"error": "serviço temporariamente indisponível", "retry_after": 60},
+                content={
+                    "erro": "alta_demanda",
+                    "mensagem": "O modelo está com alta demanda. Tente novamente em instantes.",
+                },
             )
-        # unexpected 4xx (not 429): map to 502, never forward error details
+        # 4xx inesperado: 502, sem expor detalhes
         return JSONResponse(status_code=502, content={"error": "erro no modelo"})
 
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)

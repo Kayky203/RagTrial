@@ -89,6 +89,8 @@ class Settings(BaseSettings):
     llm_rpm: int = 10  # requests per minute, cache hits don't count
     llm_max_retries: int = 5
     llm_cache_dir: Path = ROOT / ".cache" / "llm"
+    gemini_timeout_s: int = 30  # timeout por chamada à api
+    gemini_max_retries: int = 3  # tentativas antes de retornar 503
 
     rag_top_k: int = 12  # chunks retrieved for /chat and default eval runs
     rag_prompt_version: str = "answer_v7"  # answer prompt for /chat and default eval runs
