@@ -352,9 +352,11 @@ def system_prompt(
     version: str = PROMPT_VERSION,
     subject: str = "",
     no_answer: str = "",
+    subject_en: str = "",
 ) -> str:
     text = prompt_path(version).read_text()
     text = text.replace("{{NO_ANSWER}}", no_answer or NO_ANSWER)
+    text = text.replace("{{subject_en}}", subject_en or subject)
     text = text.replace("{{subject}}", subject)
     return text
 
@@ -384,13 +386,16 @@ def answer(
 
     meta = get_corpus_meta(corpus_id)
     subject = meta.subject if meta else ""
+    subject_en = meta.subject_en if meta else ""
     effective_no_answer = meta.no_answer if meta else NO_ANSWER
 
     if not chunks_scored:
         return RagResult(answer=effective_no_answer, contexts=[])
 
     chunks = [c for c, _ in chunks_scored]
-    sys = system_prompt(prompt_version, subject=subject, no_answer=effective_no_answer)
+    sys = system_prompt(
+        prompt_version, subject=subject, no_answer=effective_no_answer, subject_en=subject_en
+    )
     if generate is None:
         text = llm.generate(
             build_prompt(question, chunks),

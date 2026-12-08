@@ -13,10 +13,11 @@ import json
 import re
 import sys
 import time
+import unicodedata
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import get_args
+from typing import Literal, get_args
 
 from app import rag
 from app.llm import QuotaExhausted, waited_s
@@ -45,6 +46,37 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 # sample.json is a schema fixture, not a real run: never indexed
 RESERVED_NAMES = {"index", "sample"}
+
+# homographs excluídos do conjunto PT para evitar falsos positivos:
+#   "do"/"a" → preposição/artigo PT, mas ambíguos com EN (removidos antes)
+#   "os" → artigo PT plural, mas colide com "OS" (sistema operacional) em EN
+_EN_STOPS = frozenset(
+    "the is are was were has have does do what which who how when where why did can "
+    "could would should tell me about his her their your my in on at to from with "
+    "and or not it he she they we you a an of for by been be had than that this "
+    "there these those".split()
+)
+_PT_STOPS = frozenset(
+    "o a as um uma que de da em no na por para com e nao se ele ela seu sua "
+    "seus suas qual quais quem como quando onde porque ja foi tem ter teve sao dos "
+    "das ao aos mais mas pelo pela pelos pelas isso este esta esses essas voce "
+    "nos eles elas".split()
+)
+
+
+def detect_lang(text: str) -> Literal["en", "pt"] | None:
+    """heurística de stopwords: "en", "pt" ou None (desconhecido).
+
+    retorna None quando empate ou zero hits; None não é falha no runner.
+    """
+    nfkd = unicodedata.normalize("NFKD", text.lower())
+    ascii_text = "".join(c for c in nfkd if not unicodedata.combining(c))
+    words = re.findall(r"[a-z]+", ascii_text)
+    en_count = sum(1 for w in words if w in _EN_STOPS)
+    pt_count = sum(1 for w in words if w in _PT_STOPS)
+    if en_count == pt_count:  # empate (incluindo 0 == 0)
+        return None
+    return "en" if en_count > pt_count else "pt"
 
 
 def corpus_results_dir(corpus_id: str = DEFAULT_CORPUS) -> Path:
@@ -81,21 +113,32 @@ def run_case(
         cached = getattr(res, "cached", False)
 
         missing = missing_terms(answer, dc.must_include)
-        if missing:
 
-            def _fmt(item):
-                return "[" + " | ".join(item) + "]" if isinstance(item, list) else item
+        def _fmt(item):
+            return "[" + " | ".join(item) + "]" if isinstance(item, list) else item
 
+        lang_fail: str | None = None
+        if dc.expected_lang is not None:
+            got = detect_lang(answer)
+            # None = desconhecido (margem insuficiente): não é falha
+            if got is not None and got != dc.expected_lang:
+                lang_fail = f"wrong language: expected {dc.expected_lang}, got {got}"
+
+        if missing or lang_fail:
+            reason_parts = []
+            if missing:
+                reason_parts.append(
+                    "answer missing required terms: " + ", ".join(_fmt(i) for i in missing)
+                )
+            if lang_fail:
+                reason_parts.append(lang_fail)
             # cheap deterministic fail, skip the judge call
             verdict = Judge(
                 correctness=False,
                 faithfulness=None,
                 relevance=None,
                 refusal_ok=None,
-                reason=(
-                    "deterministic: answer missing required terms: "
-                    + ", ".join(_fmt(i) for i in missing)
-                ),
+                reason="deterministic: " + "; ".join(reason_parts),
             )
         else:
             verdict = judge_fn(

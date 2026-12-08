@@ -3,7 +3,7 @@
 import unicodedata
 from collections import Counter
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATASETS_DIR = ROOT / "evals" / "datasets"
 CORPORA_DIR = ROOT / "backend" / "data"
 DEFAULT_CORPUS = "kayky"
-DATASET_VERSION = "v3"
+DATASET_VERSION = "v5"
 
 # default paths for the kayky corpus (backward compat)
 DATASET_PATH = DATASETS_DIR / f"{DEFAULT_CORPUS}.jsonl"
@@ -44,6 +44,8 @@ class DatasetCase(BaseModel):
     # key facts/dates the answer must contain; checked before the judge.
     # each item is a string (literal) or a list of alternatives (any-of).
     must_include: list[MustIncludeItem] = []
+    # expected language of the answer; none = not checked
+    expected_lang: Literal["en", "pt"] | None = None
 
     @model_validator(mode="after")
     def _source_required(self):

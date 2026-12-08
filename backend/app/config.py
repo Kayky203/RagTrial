@@ -18,6 +18,7 @@ class CorpusMeta:
     name: str
     description: str
     subject: str
+    subject_en: str  # nome do sujeito em inglês (fallback: subject)
     no_answer: str
     suggested_questions: list[str]
 
@@ -45,6 +46,7 @@ def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
             f"corpus {corpus_id!r}: corpus.json missing required fields: {sorted(missing)}"
         )
     subject = data["subject"]
+    subject_en = data.get("subject_en", subject)
     no_answer = data.get(
         "no_answer",
         f"Não sei: essa informação não está nos documentos sobre {subject}.",
@@ -54,6 +56,7 @@ def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
         name=data["name"],
         description=data["description"],
         subject=subject,
+        subject_en=subject_en,
         no_answer=no_answer,
         suggested_questions=data["suggested_questions"],
     )
