@@ -5,6 +5,12 @@
   "subject": "a Vitta Distribuidora",
   "subject_en": "Vitta Distribuidora",
   "fictional": true,
+  "rodape": "Demonstração com dados fictícios. Verifique informações importantes.",
+  "sugestoes": [
+    {"title": "Vencimento de contrato", "text": "Quando vence o contrato com a Plásticos Norte?"},
+    {"title": "Receita de dezembro", "text": "Qual foi a receita estimada para o dia 2 de dezembro de 2026?"},
+    {"title": "Purchasing policy", "text": "Who approves a purchase above R$ 50,000?"}
+  ],
   "regras": [
     "Ao citar um contrato, sempre inclua o nome do fornecedor junto ao ID (ex.: CT-2023-019 (Plásticos Norte))."
   ],
