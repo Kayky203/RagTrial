@@ -9,7 +9,7 @@
   "sugestoes": [
     {"title": "Vencimento de contrato", "text": "Quando vence o contrato com a Plásticos Norte?"},
     {"title": "Receita de dezembro", "text": "Qual foi a receita estimada para o dia 2 de dezembro de 2026?"},
-    {"title": "Purchasing policy", "text": "Who approves a purchase above R$ 50,000?"}
+    {"title": "Política de compras", "text": "Quem aprova uma compra acima de R$ 50.000?"}
   ],
   "regras": [
     "Ao citar um contrato, sempre inclua o nome do fornecedor junto ao ID (ex.: CT-2023-019 (Plásticos Norte))."
@@ -27,14 +27,14 @@
       "title": "Memorando – Revisão de Receita (nov/2026)",
       "type": "pdf",
       "description": "Memorando interno de revisão da receita de novembro de 2026.",
-      "public": true
+      "public": false
     },
     {
       "file": "pedido_compra_materiais.pdf",
       "title": "Pedido de Compra de Materiais",
       "type": "pdf",
       "description": "Pedido de compra de materiais para a Vitta Distribuidora.",
-      "public": true
+      "public": false
     },
     {
       "file": "politica_compras.pdf",

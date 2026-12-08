@@ -7,8 +7,8 @@
   "rodape": "Dados reais do currículo do autor. Verifique informações importantes.",
   "sugestoes": [
     {"title": "Stack técnica", "text": "Quais são as principais tecnologias do stack do Kayky?"},
-    {"title": "Experiência profissional", "text": "Fale sobre as experiências dele."},
-    {"title": "Professional background", "text": "What companies has he worked for?"}
+    {"title": "Experiência profissional", "text": "Fale sobre as experiências profissionais dele."},
+    {"title": "Empresas anteriores", "text": "Em quais empresas o Kayky trabalhou?"}
   ],
   "docs": [
     {
