@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { findMissingDocs } from './validate-docs.mjs'
 
 const resultsRoot = fileURLToPath(new URL('../../evals/results/', import.meta.url))
 const dstRoot = fileURLToPath(new URL('../public/data/', import.meta.url))
@@ -88,14 +89,15 @@ for (const corpus of corpora) {
   mkdirSync(dstDir, { recursive: true })
 
   const srcDir = `${dataRoot}${corpus}/sources/`
+  // falha em vez de ignorar silenciosamente
+  const missing = findMissingDocs(docEntries, (f) => existsSync(`${srcDir}${f}`))
+  if (missing.length > 0) {
+    for (const d of missing) console.error(`docs: arquivo ausente: ${srcDir}${d.file}`)
+    process.exit(1)
+  }
   const copied = []
   for (const doc of docEntries) {
-    const srcFile = `${srcDir}${doc.file}`
-    if (!existsSync(srcFile)) {
-      console.warn(`docs: arquivo não encontrado, ignorando: ${srcFile}`)
-      continue
-    }
-    copyFileSync(srcFile, `${dstDir}${doc.file}`)
+    copyFileSync(`${srcDir}${doc.file}`, `${dstDir}${doc.file}`)
     // manifest não expõe a flag "public" (já filtrado)
     const { public: _pub, ...entry } = doc
     copied.push(entry)

@@ -5,6 +5,7 @@
   "subject": "a Vitta Distribuidora",
   "subject_en": "Vitta Distribuidora",
   "fictional": true,
+  "nome_curto": "Vitta",
   "sugestoes": [
     {"title": "Vencimento de contrato", "text": "Quando vence o contrato com a Plásticos Norte?"},
     {"title": "Receita de dezembro", "text": "Qual foi a receita estimada para o dia 2 de dezembro de 2026?"},
@@ -26,14 +27,14 @@
       "title": "Memorando – Revisão de Receita (nov/2026)",
       "type": "pdf",
       "description": "Memorando interno de revisão da receita de novembro de 2026.",
-      "public": false
+      "public": true
     },
     {
       "file": "pedido_compra_materiais.pdf",
       "title": "Pedido de Compra de Materiais",
       "type": "pdf",
       "description": "Pedido de compra de materiais para a Vitta Distribuidora.",
-      "public": false
+      "public": true
     },
     {
       "file": "politica_compras.pdf",

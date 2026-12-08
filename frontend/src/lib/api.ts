@@ -35,6 +35,7 @@ export interface CorpusMeta {
   description: string
   suggested_questions: string[]
   sugestoes?: Sugestao[]
+  nome_curto?: string
 }
 
 export interface DocEntry {

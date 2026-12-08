@@ -165,6 +165,7 @@ class CorpusInfo(BaseModel):
     suggested_questions: list[str]
     sugestoes: list[SugestaoInfo] = []
     rodape: str = ""
+    nome_curto: str = ""
 
 
 # --- endpoints ---
@@ -190,6 +191,7 @@ def list_corpora() -> list[CorpusInfo]:
                     suggested_questions=meta.suggested_questions,
                     sugestoes=[SugestaoInfo(**s) for s in meta.sugestoes],
                     rodape=meta.rodape,
+                    nome_curto=meta.nome_curto,
                 )
             )
     return result

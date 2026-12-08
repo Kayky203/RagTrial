@@ -198,8 +198,13 @@ export default function App() {
           ))}
         </nav>
 
-        {/* rodapé: Documentos */}
+        {/* rodapé: hint + Documentos */}
         <div className="sidebar-bottom">
+          {corpus?.nome_curto && (
+            <p className="sidebar-docs-hint">
+              Confira as respostas da {corpus.nome_curto} nos documentos originais.
+            </p>
+          )}
           <a
             href={href('documentos', { corpus: corpusId })}
             className={`sidebar-item${route.view === 'documentos' ? ' sidebar-item--active' : ''}`}

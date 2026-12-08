@@ -190,6 +190,11 @@ button, select, input, textarea { font: inherit; color: inherit; }
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   margin-top: 8px;
 }
+.sidebar-docs-hint {
+  margin: 0 4px 8px; padding: 0 4px;
+  font-size: 11px; line-height: 1.45;
+  color: rgba(255,255,255,0.38); /* subtil no sidebar escuro */
+}
 .sidebar-badge {
   margin-left: auto;
   background: var(--sb-badge);
