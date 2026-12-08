@@ -694,38 +694,45 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--focus); outline-offs
   width: 75%; max-width: 820px; margin-inline: auto;
   display: grid; gap: 6px;
 }
-/* demo: chips de pergunta guiada */
-.demo-chips {
-  display: flex; flex-direction: column; gap: 8px;
-  width: 100%; max-width: 640px; margin-top: 12px;
+/* demo: saudação inline (antes da primeira mensagem) */
+.demo-greeting {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; padding: 24px 0 8px; gap: 8px;
 }
-.demo-chip {
-  text-align: left;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 14px;
+
+/* demo: deck de opções dentro da thread — alinhado à direita como bolha de usuário */
+.demo-deck {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: 8px; padding: 4px 0 2px; width: 100%;
+}
+.demo-deck-label {
+  width: 100%; font-size: 11px; color: var(--text-2);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  text-align: right; margin-bottom: 2px;
+}
+.demo-option-chip {
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
+  border-radius: 20px 20px 4px 20px;
+  padding: 10px 16px;
   font-size: 14px; line-height: 1.4;
   color: var(--text);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  width: fit-content; max-width: calc(50% - 4px);
+  text-align: left;
+  transition: background 0.15s, box-shadow 0.15s;
 }
-.demo-chip:hover  { background: var(--tint); border-color: var(--accent); }
-.demo-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .demo-chip { transition: none; } }
-.demo-next-label {
-  font-size: 11px; color: var(--text-2);
-  text-transform: uppercase; letter-spacing: 0.05em;
-  margin: 0 0 2px;
-}
+.demo-option-chip:hover { background: var(--tint); box-shadow: 0 1px 6px rgba(229,105,75,0.18); }
+.demo-option-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .demo-option-chip { transition: none; } }
+.demo-end-link { color: var(--accent); text-decoration: underline; }
+
+/* demo: textarea desabilitada no footer */
+.chat-input-wrap--disabled { opacity: 0.55; pointer-events: none; }
 .demo-footer-note {
   font-size: 12px; color: var(--text-2); line-height: 1.4;
-  margin-top: 10px; width: 100%;
+  margin: 0; width: 100%;
 }
-.demo-end {
-  font-size: 14px; color: var(--text); line-height: 1.4; width: 100%;
-}
-.demo-end-link { color: var(--accent); text-decoration: underline; }
 /* container único do input: textarea + botão dentro do mesmo pill */
 .chat-input-wrap {
   display: flex; align-items: flex-end;

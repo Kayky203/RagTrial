@@ -239,36 +239,44 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
 
   const isEmpty = messages.length === 0 && !waiting
 
+  // deck de opções da demo — renderizado dentro da thread de mensagens
+  function DemoOptionDeck() {
+    if (!isDemo || isExhausted || waiting || demoRemaining.length === 0) return null
+    return (
+      <div className="demo-deck" role="group" aria-label="Escolha a próxima pergunta">
+        <span className="demo-deck-label">{CHAT.demoNextLabel}</span>
+        {demoRemaining.map((c) => (
+          <button
+            key={c.id}
+            className="demo-option-chip"
+            aria-label={`Perguntar: ${c.question}`}
+            onClick={() => submitDemo(c)}
+          >
+            {c.question}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
   return (
     <div className="chat-wrap" aria-label={`Chat sobre ${corpusName}`}>
-      {/* área de mensagens / estado vazio */}
-      {isEmpty ? (
+      {/* área de mensagens: estado vazio (live) ou thread completa */}
+      {isEmpty && !isDemo ? (
         <div className="chat-empty">
           <HeroIcon />
           <span className="chat-evals-label">{CHAT.label}</span>
           <h2 className="chat-welcome">{CHAT.welcome}</h2>
           <p className="chat-subtitle">{CHAT.subtitle}</p>
-          {isDemo ? (
-            demoQueue.length > 0 && (
-              <div className="demo-chips" aria-label="Perguntas da demo">
-                {demoQueue.map((c) => (
-                  <button key={c.id} className="demo-chip" onClick={() => submitDemo(c)}>
-                    {c.question}
-                  </button>
-                ))}
-              </div>
-            )
-          ) : (
-            sugestoes.length > 0 && (
-              <div className="suggestion-cards">
-                {sugestoes.map((s, i) => (
-                  <button key={i} className="suggestion-card" onClick={() => void submit(s.text)}>
-                    <span className="suggestion-title">{s.title}</span>
-                    <span className="suggestion-text">{s.text}</span>
-                  </button>
-                ))}
-              </div>
-            )
+          {sugestoes.length > 0 && (
+            <div className="suggestion-cards">
+              {sugestoes.map((s, i) => (
+                <button key={i} className="suggestion-card" onClick={() => void submit(s.text)}>
+                  <span className="suggestion-title">{s.title}</span>
+                  <span className="suggestion-text">{s.text}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
       ) : (
@@ -282,58 +290,88 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           onScroll={handleScroll}
         >
           <div className="chat-messages-col">
-          {messages.map((m, i) => (
-            <div key={i} className={`message message-${m.role}`}>
-              {m.role === 'user' ? (
-                <div className="message-bubble">{m.content}</div>
-              ) : (
-                <div className="message-bubble message-bubble--asst">
-                  <span className="msg-label">
-                    {m.model === 'demo' ? CHAT.demoLabel : CHAT.msgLabel}
-                  </span>
-                  {m.error ? (
-                    <div className="msg-error" role="alert">
-                      <span>{m.error}</span>
-                      {m.retryQuestion && (
-                        <button
-                          className="retry-btn"
-                          onClick={() => void submit(m.retryQuestion!)}
-                        >
-                          Tentar novamente
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <>
-                      <div className="msg-answer">
-                        <MarkdownContent>{m.content}</MarkdownContent>
+            {/* saudação inline no modo demo (antes da primeira mensagem) */}
+            {isDemo && isEmpty && (
+              <div className="demo-greeting">
+                <HeroIcon />
+                <span className="chat-evals-label">{CHAT.label}</span>
+                <h2 className="chat-welcome">{CHAT.welcome}</h2>
+                <p className="chat-subtitle">{CHAT.subtitle}</p>
+              </div>
+            )}
+
+            {messages.map((m, i) => (
+              <div key={i} className={`message message-${m.role}`}>
+                {m.role === 'user' ? (
+                  <div className="message-bubble">{m.content}</div>
+                ) : (
+                  <div className="message-bubble message-bubble--asst">
+                    <span className="msg-label">
+                      {m.model === 'demo' ? CHAT.demoLabel : CHAT.msgLabel}
+                    </span>
+                    {m.error ? (
+                      <div className="msg-error" role="alert">
+                        <span>{m.error}</span>
+                        {m.retryQuestion && (
+                          <button
+                            className="retry-btn"
+                            onClick={() => void submit(m.retryQuestion!)}
+                          >
+                            Tentar novamente
+                          </button>
+                        )}
                       </div>
-                      {m.contexts && (
-                        <SourceToggle contexts={m.contexts} msgIdx={i} corpusId={corpusId} />
-                      )}
-                      {m.model && m.model !== 'demo' && m.latency != null && (
-                        <span className="msg-meta">{m.model} · {formatLatency(m.latency)}</span>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-          {waiting && (
-            <div className="message message-assistant" aria-live="assertive">
-              <div className="message-bubble message-bubble--asst">
-                <span className="msg-label">{CHAT.msgLabel}</span>
-                <TypingDots />
-                {slowWarning && (
-                  <p className="slow-warning">
-                    Ainda gerando… o modelo pode estar com alta demanda.
-                  </p>
+                    ) : (
+                      <>
+                        <div className="msg-answer">
+                          <MarkdownContent>{m.content}</MarkdownContent>
+                        </div>
+                        {m.contexts && (
+                          <SourceToggle contexts={m.contexts} msgIdx={i} corpusId={corpusId} />
+                        )}
+                        {m.model && m.model !== 'demo' && m.latency != null && (
+                          <span className="msg-meta">{m.model} · {formatLatency(m.latency)}</span>
+                        )}
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
-            </div>
-          )}
-          <div ref={bottomRef} />
+            ))}
+
+            {waiting && (
+              <div className="message message-assistant" aria-live="assertive">
+                <div className="message-bubble message-bubble--asst">
+                  <span className="msg-label">{CHAT.msgLabel}</span>
+                  <TypingDots />
+                  {slowWarning && (
+                    <p className="slow-warning">
+                      Ainda gerando… o modelo pode estar com alta demanda.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* deck de opções dentro da thread */}
+            <DemoOptionDeck />
+
+            {/* mensagem de fim da demo */}
+            {isDemo && isExhausted && (
+              <div className="message message-assistant">
+                <div className="message-bubble message-bubble--asst">
+                  <span className="msg-label">{CHAT.demoLabel}</span>
+                  <span>
+                    {CHAT.demoEnd}{' '}
+                    <a href={href('casos', { corpus: corpusId })} className="demo-end-link">
+                      {CHAT.demoEndLink}
+                    </a>
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div ref={bottomRef} />
           </div>
         </div>
       )}
@@ -348,26 +386,18 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                   Nova conversa
                 </button>
               )}
-              {!isEmpty && isExhausted ? (
-                <p className="demo-end">
-                  {CHAT.demoEnd}{' '}
-                  <a href={href('casos', { corpus: corpusId })} className="demo-end-link">
-                    {CHAT.demoEndLink}
-                  </a>
-                </p>
-              ) : !isEmpty && demoRemaining.length > 0 ? (
-                <>
-                  <p className="demo-next-label">{CHAT.demoNextLabel}</p>
-                  <div className="demo-chips" aria-label="Perguntas restantes">
-                    {demoRemaining.map((c) => (
-                      <button key={c.id} className="demo-chip" onClick={() => submitDemo(c)}>
-                        {c.question}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : null}
               <p className="demo-footer-note">{CHAT.demoNote}</p>
+              <div className="chat-input-wrap chat-input-wrap--disabled">
+                <label htmlFor="chat-input-demo" className="skip">Escolha uma pergunta</label>
+                <textarea
+                  id="chat-input-demo"
+                  className="chat-textarea"
+                  placeholder="Escolha uma pergunta acima (demo)"
+                  disabled
+                  rows={1}
+                  aria-label="Campo de texto desabilitado — escolha uma das opções acima"
+                />
+              </div>
             </>
           ) : (
             <>
