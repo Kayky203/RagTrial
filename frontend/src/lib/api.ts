@@ -31,6 +31,20 @@ export interface CorpusMeta {
   suggested_questions: string[]
 }
 
+export interface DocEntry {
+  file: string
+  title: string
+  type: 'pdf' | 'md'
+  pages?: number
+  description?: string
+}
+
+export interface DocManifest {
+  corpus_id: string
+  fictional: boolean
+  docs: DocEntry[]
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly retryAfter: number | undefined

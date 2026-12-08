@@ -1,6 +1,6 @@
 // static data: public/data/*.json, copied by `npm run sync-data`. relative urls work under any base
 import { useEffect, useState } from 'react'
-import type { CorpusMeta } from './api'
+import type { CorpusMeta, DocManifest } from './api'
 import type { Run, RunIndex } from '../types'
 
 const url = (file: string) => `${import.meta.env.BASE_URL}data/${file}`
@@ -15,6 +15,12 @@ const runCache = new Map<string, Promise<Run>>()
 
 export const loadCorpora = () => getJson<CorpusMeta[]>('corpora.json')
 export const loadIndex = (corpusId: string) => getJson<RunIndex>(`${corpusId}/index.json`)
+// manifest.json está em public/docs/ (separado de public/data/)
+export const loadDocManifest = (corpusId: string) =>
+  fetch(`${import.meta.env.BASE_URL}docs/${corpusId}/manifest.json`).then((r) => {
+    if (!r.ok) throw new Error(`manifest: HTTP ${r.status}`)
+    return r.json() as Promise<DocManifest>
+  })
 
 export function loadRun(id: string, corpusId: string): Promise<Run> {
   const key = `${corpusId}/${id}`

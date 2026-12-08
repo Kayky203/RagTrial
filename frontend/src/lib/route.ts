@@ -1,13 +1,13 @@
 // hash routing (#/cases?run=x): works on github pages without server rewrites
 import { useEffect, useState } from 'react'
 
-export type View = 'chat' | 'overview' | 'compare' | 'cases'
+export type View = 'chat' | 'overview' | 'compare' | 'cases' | 'docs'
 export interface Route {
   view: View
   params: URLSearchParams
 }
 
-const VIEWS: View[] = ['chat', 'overview', 'compare', 'cases']
+const VIEWS: View[] = ['chat', 'overview', 'compare', 'cases', 'docs']
 
 export function parseHash(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')

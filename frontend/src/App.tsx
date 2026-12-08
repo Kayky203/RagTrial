@@ -8,12 +8,14 @@ import { href, navigate, useRoute, type View } from './lib/route'
 import { Cases } from './views/Cases'
 import { Chat } from './views/Chat'
 import { Compare } from './views/Compare'
+import { Docs } from './views/Docs'
 import { Overview } from './views/Overview'
 
 const BRAND_NAME = 'Evals'
 
 const NAV: { view: View; label: string }[] = [
   { view: 'chat', label: 'Chat' },
+  { view: 'docs', label: 'Documentos' },
   { view: 'overview', label: 'Visão geral' },
   { view: 'compare', label: 'Comparar' },
   { view: 'cases', label: 'Casos' },
@@ -195,10 +197,13 @@ export default function App() {
         {route.view === 'chat' && (
           <Chat corpusId={corpusId} corpora={corpora} mode={mode} />
         )}
-        {route.view !== 'chat' && indexState.status === 'loading' && (
+        {route.view === 'docs' && (
+          <Docs corpusId={corpusId} params={route.params} />
+        )}
+        {route.view !== 'chat' && route.view !== 'docs' && indexState.status === 'loading' && (
           <Loading label="Carregando runs…" />
         )}
-        {route.view !== 'chat' && indexState.status === 'error' && (
+        {route.view !== 'chat' && route.view !== 'docs' && indexState.status === 'error' && (
           <ErrorState message={indexState.error}>
             <p>
               Gere os dados com <code>npm run sync-data</code> (copia <code>evals/results</code>{' '}
@@ -206,7 +211,7 @@ export default function App() {
             </p>
           </ErrorState>
         )}
-        {route.view !== 'chat' && indexState.status === 'ok' && (
+        {route.view !== 'chat' && route.view !== 'docs' && indexState.status === 'ok' && (
           <>
             {indexState.data.runs.length === 0 && (
               <Empty title="Nenhum run ainda">
