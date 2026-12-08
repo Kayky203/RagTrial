@@ -82,6 +82,7 @@ export function CaseDrawer({
                 <h2 id="drawer-title" className="mono">{displayed.id}</h2>
                 <span className="sub">
                   {CATEGORY_LABEL[displayed.category]} · latência {ms(displayed.latency_ms)}
+                  {displayed.cached && ' (resposta em cache)'}
                 </span>
               </div>
               <button className="btn" onClick={triggerClose}>Fechar</button>
