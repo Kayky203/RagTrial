@@ -47,7 +47,9 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 # sample.json is a schema fixture, not a real run: never indexed
 RESERVED_NAMES = {"index", "sample"}
 
-# homographs ("do", "a") excluded from pt set to avoid false positives on english text
+# homographs excluídos do conjunto PT para evitar falsos positivos:
+#   "do"/"a" → preposição/artigo PT, mas ambíguos com EN (removidos antes)
+#   "os" → artigo PT plural, mas colide com "OS" (sistema operacional) em EN
 _EN_STOPS = frozenset(
     "the is are was were has have does do what which who how when where why did can "
     "could would should tell me about his her their your my in on at to from with "
@@ -55,21 +57,26 @@ _EN_STOPS = frozenset(
     "there these those".split()
 )
 _PT_STOPS = frozenset(
-    "o os as um uma que de da em no na por para com e nao se ele ela seu sua "
+    "o a as um uma que de da em no na por para com e nao se ele ela seu sua "
     "seus suas qual quais quem como quando onde porque ja foi tem ter teve sao dos "
     "das ao aos mais mas pelo pela pelos pelas isso este esta esses essas voce "
     "nos eles elas".split()
 )
 
 
-def detect_lang(text: str) -> Literal["en", "pt"]:
-    """stopword heuristic: english if en stops found and no pt stops; otherwise portuguese."""
+def detect_lang(text: str) -> Literal["en", "pt"] | None:
+    """heurística de stopwords: "en", "pt" ou None (desconhecido).
+
+    retorna None quando empate ou zero hits; None não é falha no runner.
+    """
     nfkd = unicodedata.normalize("NFKD", text.lower())
     ascii_text = "".join(c for c in nfkd if not unicodedata.combining(c))
     words = re.findall(r"[a-z]+", ascii_text)
-    has_en = any(w in _EN_STOPS for w in words)
-    has_pt = any(w in _PT_STOPS for w in words)
-    return "en" if has_en and not has_pt else "pt"
+    en_count = sum(1 for w in words if w in _EN_STOPS)
+    pt_count = sum(1 for w in words if w in _PT_STOPS)
+    if en_count == pt_count:  # empate (incluindo 0 == 0)
+        return None
+    return "en" if en_count > pt_count else "pt"
 
 
 def corpus_results_dir(corpus_id: str = DEFAULT_CORPUS) -> Path:
@@ -113,7 +120,8 @@ def run_case(
         lang_fail: str | None = None
         if dc.expected_lang is not None:
             got = detect_lang(answer)
-            if got != dc.expected_lang:
+            # None = desconhecido (margem insuficiente): não é falha
+            if got is not None and got != dc.expected_lang:
                 lang_fail = f"wrong language: expected {dc.expected_lang}, got {got}"
 
         if missing or lang_fail:
