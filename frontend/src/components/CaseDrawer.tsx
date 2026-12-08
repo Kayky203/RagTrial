@@ -19,11 +19,11 @@ export function CaseDrawer({
   const prevC = useRef<Case | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  // foca o painel ao abrir
+  // foca o painel ao abrir sem rolar o container
   useEffect(() => {
     if (c && !closing) {
       prevC.current = c
-      panelRef.current?.focus()
+      panelRef.current?.focus({ preventScroll: true })
     }
   }, [c, closing])
 
@@ -57,7 +57,8 @@ export function CaseDrawer({
   if (!isOpen || !container) return null
 
   return createPortal(
-    <>
+    // camada absoluta com overflow hidden: painel não estende área scrollável
+    <div className="drawer-layer">
       {/* scrim cobre só o interior da janela */}
       <div
         className={`drawer-scrim${closing ? ' drawer-scrim--closing' : ''}`}
@@ -150,7 +151,7 @@ export function CaseDrawer({
           </>
         )}
       </div>
-    </>,
+    </div>,
     container,
   )
 }
