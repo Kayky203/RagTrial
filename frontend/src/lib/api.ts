@@ -24,11 +24,18 @@ export interface DemoChat {
   cases: DemoCase[]
 }
 
+export interface Sugestao {
+  title: string
+  text: string
+}
+
 export interface CorpusMeta {
   id: string
   name: string
   description: string
   suggested_questions: string[]
+  sugestoes?: Sugestao[]
+  rodape?: string
 }
 
 export interface DocEntry {
