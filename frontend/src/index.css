@@ -258,6 +258,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 /* ── content row ────────────────────────────────────────────────────────── */
 .content-row {
   flex: 1; display: flex; overflow: hidden;
+  /* âncora para o drawer absoluto */
+  position: relative;
 }
 
 /* main para views de evals */
@@ -459,19 +461,50 @@ details.as-table summary { cursor: pointer; color: var(--text-2); font-size: 0.8
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── drawer ──────────────────────────────────────────────────────────────── */
-dialog.drawer {
-  margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(640px, 100vw);
-  border: 0; border-left: 1px solid var(--card-border); padding: 0;
-  background: var(--card); color: var(--text);
+/* ── drawer dentro da janela ─────────────────────────────────────────────── */
+/* scrim cobre apenas o content-row */
+.drawer-scrim {
+  position: absolute; inset: 0; z-index: 10;
+  background: rgba(0, 0, 0, 0.35);
+  animation: drawer-fade-in 0.2s ease forwards;
 }
-dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
+.drawer-scrim--closing { animation: drawer-fade-out 0.2s ease forwards; }
+
+/* painel deslizante da direita */
+.drawer-panel {
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 11;
+  width: 420px; max-width: 90%;
+  background: var(--card); color: var(--text);
+  border-left: 1px solid var(--card-border);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.14);
+  display: flex; flex-direction: column;
+  outline: none; /* foco via tabIndex, sem anel visível no painel */
+  animation: drawer-slide-in 0.2s ease forwards;
+}
+.drawer-panel--closing { animation: drawer-slide-out 0.2s ease forwards; }
+
+@keyframes drawer-slide-in  { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes drawer-slide-out { from { transform: translateX(0); }   to { transform: translateX(100%); } }
+@keyframes drawer-fade-in   { from { opacity: 0; }  to { opacity: 1; } }
+@keyframes drawer-fade-out  { from { opacity: 1; }  to { opacity: 0; } }
+
 .drawer-head {
-  position: sticky; top: 0; background: var(--card); border-bottom: 1px solid var(--card-border);
+  flex-shrink: 0; background: var(--card); border-bottom: 1px solid var(--card-border);
   display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px;
 }
-.drawer-body { padding: 16px; display: grid; gap: 20px; overflow-y: auto; }
+.drawer-body { flex: 1; padding: 16px; display: grid; gap: 20px; overflow-y: auto; align-content: start; }
 .drawer-body section { display: grid; gap: 6px; }
+
+/* coluna chevron nas linhas da tabela */
+.col-chevron { width: 20px; padding-inline: 4px; }
+.row-chevron {
+  color: var(--text-2); font-size: 1.1rem; line-height: 1;
+  display: inline-block; transition: transform 0.15s;
+}
+tbody tr.clickable:hover .row-chevron,
+tbody tr.clickable:focus-visible .row-chevron { transform: translateX(2px); color: var(--accent); }
+/* foco visível na linha */
+tbody tr.clickable:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .prose {
   white-space: pre-wrap; margin: 0; background: var(--surface-2);
   border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 14px;
@@ -814,4 +847,6 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
   .right-rail           { transition: none; }
   .sidebar-subnav-wrap  { transition: none; }
   .sidebar-item > svg:last-child { transition: none; }
+  .drawer-panel, .drawer-scrim { animation-duration: 0.01s; }
+  .row-chevron { transition: none; }
 }
