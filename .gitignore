@@ -29,6 +29,9 @@ dist/
 .DS_Store
 *.log
 
+# chat log local (gerado em runtime, não versionado)
+evals/results/*/chat-log.jsonl
+
 # dashboard data e docs (gerados por npm run sync-data)
 frontend/public/data/
 frontend/public/docs/

@@ -537,7 +537,7 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--focus); outline-offs
   background: var(--surface-2); border-radius: 4px;
 }
 
-/* chat-log section */
+/* session section */
 .chat-log-help {
   display: inline-flex; align-items: center; justify-content: center;
   width: 18px; height: 18px; border-radius: 50%;
@@ -552,10 +552,6 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--focus); outline-offs
 }
 .chat-verdict-pass { background: rgba(59,138,68,0.12); color: var(--pass, #3B8A44); }
 .chat-verdict-fail { background: rgba(192,57,43,0.12); color: var(--fail, #C0392B); }
-.chat-log-toast {
-  padding: 10px 14px; background: var(--tint); border-radius: 4px;
-  font-size: 13px; color: var(--text);
-}
 .legend {
   list-style: none; margin: 4px 0 0; padding: 0;
   display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px;
