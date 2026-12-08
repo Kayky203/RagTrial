@@ -85,7 +85,7 @@ export function Docs({ corpusId, params }: DocsProps) {
       !selectedFile &&
       manifestState.data.docs.length > 0
     ) {
-      navigate('docs', { corpus: corpusId, doc: manifestState.data.docs[0].file })
+      navigate('documentos', { corpus: corpusId, doc: manifestState.data.docs[0].file })
     }
   }, [manifestState, selectedFile, corpusId])
 
@@ -119,7 +119,7 @@ export function Docs({ corpusId, params }: DocsProps) {
           return (
             <a
               key={doc.file}
-              href={href('docs', { corpus: corpusId, doc: doc.file })}
+              href={href('documentos', { corpus: corpusId, doc: doc.file })}
               className={`docs-sidebar-item${active ? ' docs-sidebar-item--active' : ''}`}
               aria-current={active ? 'page' : undefined}
             >

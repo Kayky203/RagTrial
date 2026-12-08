@@ -30,7 +30,7 @@ export function Cases({
     failed: params.get('failed') ?? undefined,
     case: params.get('case') ?? undefined,
   }
-  const set = (next: Partial<Filters>) => navigate('cases', { ...f, ...next, corpus: corpusId })
+  const set = (next: Partial<Filters>) => navigate('casos', { ...f, ...next, corpus: corpusId })
   const state = useAsync(() => loadRun(f.run, corpusId), `${corpusId}/${f.run}`)
 
   return (
