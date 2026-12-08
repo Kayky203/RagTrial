@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATASETS_DIR = ROOT / "evals" / "datasets"
 CORPORA_DIR = ROOT / "backend" / "data"
 DEFAULT_CORPUS = "kayky"
-DATASET_VERSION = "v5"
+DATASET_VERSION = "v6"
 
 # default paths for the kayky corpus (backward compat)
 DATASET_PATH = DATASETS_DIR / f"{DEFAULT_CORPUS}.jsonl"
@@ -44,6 +44,8 @@ class DatasetCase(BaseModel):
     # key facts/dates the answer must contain; checked before the judge.
     # each item is a string (literal) or a list of alternatives (any-of).
     must_include: list[MustIncludeItem] = []
+    # termos proibidos na resposta: qualquer hit = falha determinística antes do juiz
+    must_not_include: list[str] = []
     # expected language of the answer; none = not checked
     expected_lang: Literal["en", "pt"] | None = None
 
@@ -80,6 +82,14 @@ def missing_terms(text: str, terms: list[MustIncludeItem]) -> list[MustIncludeIt
             if normalize(item) not in haystack:
                 missing.append(item)
     return missing
+
+
+def forbidden_terms(text: str, terms: list[str]) -> list[str]:
+    """termos de terms que aparecem em text (case/accent-insensitive).
+    qualquer hit = falha determinística.
+    """
+    haystack = normalize(text)
+    return [t for t in terms if normalize(t) in haystack]
 
 
 def _fmt(e: ValidationError) -> str:
@@ -121,6 +131,9 @@ def validate(
         for item in missing_terms(case.expected, case.must_include):
             label = "[" + " | ".join(item) + "]" if isinstance(item, list) else item
             errors.append(f"line {n}: must_include {label!r} not in expected")
+
+        for term in forbidden_terms(case.expected, case.must_not_include):
+            errors.append(f"line {n}: must_not_include {term!r} found in expected")
 
         cases.append(case)
 

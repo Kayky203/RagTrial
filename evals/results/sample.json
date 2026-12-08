@@ -25,6 +25,7 @@
         "Example passage with KEY_FACT."
       ],
       "must_include_missing": [],
+      "must_not_include_found": [],
       "judge": {
         "correctness": true,
         "faithfulness": true,
@@ -48,6 +49,7 @@
       "must_include_missing": [
         "KEY_DATE"
       ],
+      "must_not_include_found": [],
       "judge": {
         "correctness": false,
         "faithfulness": null,
@@ -70,6 +72,7 @@
         "Passage with fact B."
       ],
       "must_include_missing": [],
+      "must_not_include_found": [],
       "judge": {
         "correctness": false,
         "faithfulness": true,
@@ -89,6 +92,7 @@
       "answer": "",
       "contexts": [],
       "must_include_missing": [],
+      "must_not_include_found": [],
       "judge": null,
       "latency_ms": null,
       "cached": false,
@@ -102,6 +106,7 @@
       "answer": "I don't have that information.",
       "contexts": [],
       "must_include_missing": [],
+      "must_not_include_found": [],
       "judge": {
         "correctness": true,
         "faithfulness": true,

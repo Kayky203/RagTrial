@@ -6,6 +6,7 @@ from evals.dataset import (
     DATASET_PATH,
     DATASET_VERSION,
     DatasetError,
+    forbidden_terms,
     load,
     missing_terms,
     normalize,
@@ -186,7 +187,7 @@ def test_validator_rejects_anyof_when_no_alternative_in_expected(tmp_path, sourc
 
 
 def test_dataset_version_constant():
-    assert DATASET_VERSION == "v5"
+    assert DATASET_VERSION == "v6"
 
 
 def test_cli_reports_counts_and_exit_code(tmp_path, sources, capsys):
@@ -226,3 +227,57 @@ def test_expected_lang_none_by_default():
 def test_repo_dataset_is_valid():
     _, errors = validate(DATASET_PATH)
     assert errors == []
+
+
+# --- forbidden_terms / must_not_include ---
+
+
+def test_forbidden_terms_hit():
+    assert forbidden_terms("He used NestJS and Docker.", ["NestJS"]) == ["NestJS"]
+
+
+def test_forbidden_terms_no_hit():
+    assert forbidden_terms("He used Node.js and Docker.", ["NestJS", "Kubernetes"]) == []
+
+
+def test_forbidden_terms_case_insensitive():
+    assert forbidden_terms("He used nestjs here.", ["NestJS"]) == ["NestJS"]
+
+
+def test_forbidden_terms_accent_insensitive():
+    # "não" normaliza para "nao"
+    assert forbidden_terms("Ele não usa Django.", ["Django"]) == ["Django"]
+    assert forbidden_terms("nao tem experiencia", ["não"]) == ["não"]
+
+
+def test_forbidden_terms_empty_list():
+    assert forbidden_terms("qualquer texto", []) == []
+
+
+def test_forbidden_terms_empty_text():
+    assert forbidden_terms("", ["NestJS"]) == []
+
+
+def test_must_not_include_accepted(tmp_path, sources):
+    row = good(must_not_include=["Kubernetes"])
+    _, errors = validate(write(tmp_path, row), sources)
+    assert errors == []
+
+
+def test_must_not_include_found_in_expected_rejected(tmp_path, sources):
+    # expected contém termo proibido → erro de validação
+    row = good(
+        expected="joined in 2021 as engineer using Kubernetes",
+        must_not_include=["Kubernetes"],
+    )
+    _, errors = validate(write(tmp_path, row), sources)
+    assert any("must_not_include" in e and "Kubernetes" in e for e in errors)
+
+
+def test_must_not_include_default_empty():
+    from evals.dataset import DatasetCase
+
+    dc = DatasetCase.model_validate(
+        {"id": "x", "category": "fact", "question": "q", "expected": "e", "source": "cv.md"}
+    )
+    assert dc.must_not_include == []

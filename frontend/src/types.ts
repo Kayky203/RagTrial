@@ -8,6 +8,7 @@ export interface Case {
   answer: string;
   contexts: string[];
   must_include_missing: (string | string[])[];
+  must_not_include_found: string[];
   judge: Judge | null;
   latency_ms: number | null;
   cached: boolean;
