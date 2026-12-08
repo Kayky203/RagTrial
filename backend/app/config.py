@@ -119,6 +119,7 @@ class Settings(BaseSettings):
 
     chat_rpm: int = 30  # per-IP requests per minute for /chat; 0 = disabled
     chat_daily_cap: int = 0  # global daily cap for /chat; 0 = disabled
+    chat_log: bool = False  # quando true, persiste perguntas/respostas em chat-log.jsonl
 
     # cors origins: comma-separated string or JSON list in env/CORS_ORIGINS.
     # stored as str to avoid pydantic-settings' automatic JSON parsing for list fields.

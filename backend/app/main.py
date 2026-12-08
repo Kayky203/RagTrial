@@ -6,12 +6,13 @@ import time
 from collections import deque
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from google.genai import errors
 from pydantic import BaseModel, Field, field_validator
 
+from app import chat_log as chat_log_mod
 from app import rag
 from app.config import (
     Settings,
@@ -264,6 +265,32 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
         return JSONResponse(status_code=502, content={"error": "erro no modelo"})
 
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+
+    if s.chat_log:
+        try:
+            entry = chat_log_mod.ChatLogEntry(
+                id=chat_log_mod.new_id(),
+                ts=datetime.now(UTC),
+                corpus=corpus_id,
+                question=req.question,
+                answer=result.answer,
+                contexts=[
+                    chat_log_mod.LogContextItem(
+                        text=c.text, score=c.score, source=c.source, page=c.page
+                    )
+                    for c in result.contexts
+                ],
+                model_used=result.model_used or s.answer_model,
+                config={
+                    "answer_model": result.model_used or s.answer_model,
+                    "top_k": s.rag_top_k,
+                    "prompt_version": s.rag_prompt_version,
+                },
+            )
+            chat_log_mod.append(entry)
+        except Exception:
+            logger.warning("falha ao salvar no chat-log", exc_info=True)
+
     return ChatResponse(
         answer=result.answer,
         contexts=[
@@ -273,3 +300,133 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
         answer_model=result.model_used or s.answer_model,
         latency_ms=latency_ms,
     )
+
+
+# --- chat-log endpoints ---
+
+_LOG_DISABLED = JSONResponse(status_code=404, content={"erro": "chat_log desabilitado"})
+
+
+def _assert_log_enabled(s: Settings) -> None | JSONResponse:
+    if not s.chat_log:
+        return _LOG_DISABLED
+    return None
+
+
+class JudgeBody(BaseModel):
+    expected: str | None = None
+
+
+class SaveCaseBody(BaseModel):
+    expected: str = Field(min_length=1)
+    category: str
+
+
+@app.get("/chat-log")
+def get_chat_log(
+    corpus: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    s: Settings = Depends(get_settings),  # noqa: B008
+):
+    if not s.chat_log:
+        return _LOG_DISABLED
+    corpus_id = corpus or s.default_corpus
+    if corpus_id not in get_corpora():
+        return JSONResponse(
+            status_code=404, content={"erro": f"corpus {corpus_id!r} não encontrado"}
+        )
+    entries = chat_log_mod.list_recent(corpus_id, limit)
+    return [e.model_dump(mode="json") for e in entries]
+
+
+@app.post("/chat-log/{entry_id}/judge")
+def judge_chat_entry(
+    entry_id: str,
+    body: JudgeBody,
+    corpus: str | None = Query(default=None),
+    s: Settings = Depends(get_settings),  # noqa: B008
+):
+    if not s.chat_log:
+        return _LOG_DISABLED
+    corpus_id = corpus or s.default_corpus
+    entry = chat_log_mod.get_entry(corpus_id, entry_id)
+    if entry is None:
+        return JSONResponse(status_code=404, content={"erro": "entrada não encontrada"})
+
+    if not chat_log_mod.acquire_judge_lock(entry_id):
+        return JSONResponse(status_code=409, content={"erro": "avaliação em andamento"})
+    try:
+        verdict = chat_log_mod.judge_entry(entry, expected=body.expected or None)
+        updated = chat_log_mod.update_judge(corpus_id, entry_id, verdict)
+        return updated.model_dump(mode="json") if updated else verdict.model_dump(mode="json")
+    except Exception as e:
+        logger.warning("erro ao julgar entrada %s: %s", entry_id, e)
+        return JSONResponse(
+            status_code=503, content={"erro": "falha ao avaliar", "detalhe": str(e)}
+        )
+    finally:
+        chat_log_mod.release_judge_lock(entry_id)
+
+
+@app.post("/chat-log/{entry_id}/save-case")
+def save_chat_case(
+    entry_id: str,
+    body: SaveCaseBody,
+    corpus: str | None = Query(default=None),
+    s: Settings = Depends(get_settings),  # noqa: B008
+):
+    if not s.chat_log:
+        return _LOG_DISABLED
+    corpus_id = corpus or s.default_corpus
+    entry = chat_log_mod.get_entry(corpus_id, entry_id)
+    if entry is None:
+        return JSONResponse(status_code=404, content={"erro": "entrada não encontrada"})
+
+    from app.schemas import Category
+    from evals.dataset import DatasetCase, corpus_dataset_path, corpus_sources_dir, validate
+
+    try:
+        category = Category(body.category)
+    except ValueError:
+        return JSONResponse(
+            status_code=422, content={"erro": f"categoria inválida: {body.category!r}"}
+        )
+
+    dataset_path = corpus_dataset_path(corpus_id)
+    case_id = chat_log_mod.next_chat_case_id(dataset_path)
+
+    # infer source from top context (required for fact/synthesis)
+    source: str | None = None
+    if category != Category.no_answer:
+        for ctx in entry.contexts:
+            if ctx.source:
+                source = ctx.source
+                break
+        if not source:
+            return JSONResponse(
+                status_code=422,
+                content={"erro": "nenhuma fonte nos contextos; forneça source manualmente"},
+            )
+
+    new_case = DatasetCase(
+        id=case_id,
+        category=category,
+        question=entry.question,
+        expected=body.expected,
+        source=source,
+    )
+
+    # validate that the dataset + new case has no errors
+    with open(dataset_path, "a") as f:
+        f.write(new_case.model_dump_json() + "\n")
+
+    _, errors = validate(dataset_path, corpus_sources_dir(corpus_id))
+    # errors about other cases: ignore them (pre-existing). check only new case line.
+    new_errors = [e for e in errors if case_id in e]
+    if new_errors:
+        # roll back
+        lines = dataset_path.read_text().splitlines()
+        dataset_path.write_text("\n".join(lines[:-1]) + "\n" if len(lines) > 1 else "")
+        return JSONResponse(status_code=422, content={"erro": "; ".join(new_errors)})
+
+    return {"case_id": case_id, "corpus": corpus_id}
