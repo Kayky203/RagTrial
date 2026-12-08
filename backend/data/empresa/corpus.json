@@ -4,8 +4,46 @@
   "description": "Empresa fictícia: receita diária, contratos com fornecedores, política de compras, pedidos e memorando de revisão.",
   "subject": "a Vitta Distribuidora",
   "subject_en": "Vitta Distribuidora",
+  "fictional": true,
   "regras": [
     "Ao citar um contrato, sempre inclua o nome do fornecedor junto ao ID (ex.: CT-2023-019 (Plásticos Norte))."
+  ],
+  "docs": [
+    {
+      "file": "contratos_fornecedores.pdf",
+      "title": "Contratos com Fornecedores",
+      "type": "pdf",
+      "description": "Contratos ativos com fornecedores da Vitta Distribuidora.",
+      "public": true
+    },
+    {
+      "file": "memorando_revisao_receita_nov2026.pdf",
+      "title": "Memorando – Revisão de Receita (nov/2026)",
+      "type": "pdf",
+      "description": "Memorando interno de revisão da receita de novembro de 2026.",
+      "public": true
+    },
+    {
+      "file": "pedido_compra_materiais.pdf",
+      "title": "Pedido de Compra de Materiais",
+      "type": "pdf",
+      "description": "Pedido de compra de materiais para a Vitta Distribuidora.",
+      "public": true
+    },
+    {
+      "file": "politica_compras.pdf",
+      "title": "Política de Compras",
+      "type": "pdf",
+      "description": "Política interna de aquisições e aprovações de compras.",
+      "public": true
+    },
+    {
+      "file": "receita_diaria_dez2026.pdf",
+      "title": "Receita Diária – Dezembro 2026",
+      "type": "pdf",
+      "description": "Registro de receita diária de dezembro de 2026.",
+      "public": true
+    }
   ],
   "suggested_questions": [
     "Qual foi a receita estimada para o dia 2 de dezembro de 2026?",

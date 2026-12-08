@@ -1,5 +1,6 @@
 // copies evals/results/<corpus_id>/*.json into public/data/<corpus_id>/ for the static dashboard,
-// generates per-corpus demo-chat.json from the latest run, and writes corpora.json manifest.
+// generates per-corpus demo-chat.json from the latest run, writes corpora.json manifest,
+// and copies corpus source files (docs) to public/docs/<corpus_id>/.
 import {
   copyFileSync,
   existsSync,
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const resultsRoot = fileURLToPath(new URL('../../evals/results/', import.meta.url))
 const dstRoot = fileURLToPath(new URL('../public/data/', import.meta.url))
+const docsRoot = fileURLToPath(new URL('../public/docs/', import.meta.url))
 const dataRoot = fileURLToPath(new URL('../../backend/data/', import.meta.url))
 
 // discover corpora: subdirectories of evals/results/ that contain index.json
@@ -72,3 +74,38 @@ for (const corpus of corpora) {
 }
 writeFileSync(`${dstRoot}corpora.json`, JSON.stringify(corpusMeta, null, 2))
 console.log(`generated corpora.json with ${corpusMeta.length} entry/entries`)
+
+// copia arquivos-fonte (docs) para public/docs/<corpus>/ e escreve manifest.json
+rmSync(docsRoot, { recursive: true, force: true })
+for (const corpus of corpora) {
+  const metaPath = `${dataRoot}${corpus}/corpus.json`
+  if (!existsSync(metaPath)) continue
+  const meta = JSON.parse(readFileSync(metaPath, 'utf8'))
+  const docEntries = (meta.docs ?? []).filter((d) => d.public !== false)
+  if (docEntries.length === 0) continue
+
+  const dstDir = `${docsRoot}${corpus}/`
+  mkdirSync(dstDir, { recursive: true })
+
+  const srcDir = `${dataRoot}${corpus}/sources/`
+  const copied = []
+  for (const doc of docEntries) {
+    const srcFile = `${srcDir}${doc.file}`
+    if (!existsSync(srcFile)) {
+      console.warn(`docs: arquivo não encontrado, ignorando: ${srcFile}`)
+      continue
+    }
+    copyFileSync(srcFile, `${dstDir}${doc.file}`)
+    // manifest não expõe a flag "public" (já filtrado)
+    const { public: _pub, ...entry } = doc
+    copied.push(entry)
+  }
+
+  const manifest = {
+    corpus_id: corpus,
+    fictional: meta.fictional ?? false,
+    docs: copied,
+  }
+  writeFileSync(`${dstDir}manifest.json`, JSON.stringify(manifest, null, 2))
+  console.log(`docs: ${copied.length} arquivo(s) → public/docs/${corpus}: ${copied.map((d) => d.file).join(', ')}`)
+}
