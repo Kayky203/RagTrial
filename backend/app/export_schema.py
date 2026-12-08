@@ -45,13 +45,17 @@ def ts_type(s: dict) -> str:
     )
 
 
+# fields added after the initial schema; absent in old result files, treated as null when missing
+_BACKWARDS_COMPAT_OPTIONAL = {"model_used"}
+
+
 def ts_decl(name: str, s: dict) -> str:
     if "properties" not in s:
         return f"export type {name} = {ts_type(s)};\n"
     required = set(s.get("required", []))
     lines = [f"export interface {name} {{"]
     for prop, ps in s["properties"].items():
-        opt = "" if prop in required else "?"
+        opt = "" if (prop in required and prop not in _BACKWARDS_COMPAT_OPTIONAL) else "?"
         lines.append(f"  {prop}{opt}: {ts_type(ps)};")
     return "\n".join(lines) + "\n}\n"
 
