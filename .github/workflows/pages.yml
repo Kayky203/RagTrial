@@ -1,0 +1,56 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# uma execução por vez; não cancela a em andamento (evita deploy parcial)
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci --prefix frontend
+
+      # sync-data lê apenas arquivos commitados (evals/results/ e backend/data/);
+      # gera frontend/public/data/ e frontend/public/docs/ — ambos no .gitignore
+      - name: Gerar dados estáticos
+        run: npm run sync-data --prefix frontend
+
+      - name: Build (demo estática, base /RagTrial/)
+        run: npm run build --prefix frontend
+        env:
+          VITE_DEMO: 'true'
+          VITE_BASE: '/RagTrial/'
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
