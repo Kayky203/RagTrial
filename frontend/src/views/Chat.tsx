@@ -18,74 +18,21 @@ const BASE = import.meta.env.VITE_API_URL ?? ''
 
 function SendIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   )
 }
 
-function DocsToggle({
-  contexts,
-  msgIdx,
-  corpusId,
-}: {
-  contexts: ChatContext[]
-  msgIdx: number
-  corpusId: string
-}) {
-  const [open, setOpen] = useState(false)
-  // dedupe by (source, page), preserve retrieval order
-  const seen = new Set<string>()
-  const chips = contexts.filter((c) => {
-    if (!c.source) return false
-    const key = `${c.source}\0${c.page ?? ''}`
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-  if (!chips.length) return null
-  const panelId = `docs-${msgIdx}`
+function HeroIcon() {
   return (
-    <div className="docs-toggle">
-      <button
-        type="button"
-        className="docs-toggle-btn"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
-      >
-        Documentos consultados ({chips.length})
-        <svg
-          className={`chevron${open ? ' chevron-open' : ''}`}
-          width="14" height="14" viewBox="0 0 24 24" fill="none"
-          aria-hidden="true"
-        >
-          <path d="M9 18l6-6-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </button>
-      {open && (
-        <div id={panelId} className="source-chips">
-          {chips.map((c, i) => (
-            <a
-              key={i}
-              className="source-chip source-chip--link"
-              href={href('docs', {
-                corpus: corpusId,
-                doc: c.source,
-                page: c.page != null ? String(c.page) : undefined,
-              })}
-            >
-              {c.source}{c.page != null ? `, p.${c.page}` : ''}
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
+    <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <rect width="48" height="48" rx="14" fill="var(--tint)"/>
+      <path d="M14 16h20M14 23h16M14 30h12" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx="36" cy="30" r="6" fill="var(--accent)"/>
+      <path d="M34 30h4M36 28v4" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+    </svg>
   )
-}
-
-function formatLatency(ms: number): string {
-  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`
 }
 
 function TypingDots() {
@@ -98,13 +45,76 @@ function TypingDots() {
   )
 }
 
+function formatLatency(ms: number): string {
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`
+}
+
+function SourceToggle({
+  contexts,
+  msgIdx,
+  corpusId,
+}: {
+  contexts: ChatContext[]
+  msgIdx: number
+  corpusId: string
+}) {
+  const [open, setOpen] = useState(false)
+  const seen = new Set<string>()
+  const chips = contexts.filter((c) => {
+    if (!c.source) return false
+    const key = `${c.source}\0${c.page ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  if (!chips.length) return null
+  const panelId = `src-${msgIdx}`
+  return (
+    <div className="source-toggle">
+      <button
+        type="button"
+        className="source-toggle-btn"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+      >
+        Fontes ({chips.length})
+        <svg
+          className={`chevron${open ? ' chevron-open' : ''}`}
+          width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+        >
+          <path d="M9 18l6-6-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+      {open && (
+        <div id={panelId} className="source-chips">
+          {chips.map((c, i) => (
+            <a
+              key={i}
+              className="source-chip source-chip--link"
+              href={href('documentos', {
+                corpus: corpusId,
+                doc: c.source,
+                page: c.page != null ? String(c.page) : undefined,
+              })}
+            >
+              {c.source}{c.page != null ? ` p.${c.page}` : ''}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 interface ChatProps {
   corpusId: string
   corpora: CorpusMeta[]
   mode: Mode
+  onContexts?: (c: ChatContext[]) => void
 }
 
-export function Chat({ corpusId, corpora, mode }: ChatProps) {
+export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
   const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>({})
   const messages = useMemo(() => messagesMap[corpusId] ?? [], [messagesMap, corpusId])
 
@@ -115,21 +125,16 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const [waiting, setWaiting] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const messagesBoxRef = useRef<HTMLDivElement>(null)
-  // true quando o usuário rolou para cima manualmente
+  const msgsRef = useRef<HTMLDivElement>(null)
   const userScrolledUp = useRef(false)
 
-  useEffect(() => {
-    setInput('')
-  }, [corpusId])
+  useEffect(() => { setInput('') }, [corpusId])
 
   useEffect(() => {
     if (mode !== 'demo' || demoMap[corpusId]) return
     fetch(`${import.meta.env.BASE_URL}data/${corpusId}/demo-chat.json`)
       .then((r) => (r.ok ? (r.json() as Promise<DemoChat>) : null))
-      .then((data) => {
-        if (data) setDemoMap((prev) => ({ ...prev, [corpusId]: data }))
-      })
+      .then((data) => { if (data) setDemoMap((prev) => ({ ...prev, [corpusId]: data })) })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, corpusId])
@@ -140,16 +145,16 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     }
   }, [messages, waiting])
 
-  function handleMessagesScroll() {
-    const el = messagesBoxRef.current
+  function handleScroll() {
+    const el = msgsRef.current
     if (!el) return
-    // considera "no fundo" quando distância até o fim é < 60px
     userScrolledUp.current = el.scrollHeight - el.scrollTop - el.clientHeight > 60
   }
 
   const corpus = corpora.find((c) => c.id === corpusId)
-  const suggestions = corpus?.suggested_questions ?? []
   const corpusName = corpus?.name ?? corpusId
+  const sugestoes = corpus?.sugestoes ?? []
+  const rodape = corpus?.rodape
 
   function setMessages(updater: Message[] | ((prev: Message[]) => Message[])) {
     setMessagesMap((prev) => {
@@ -162,7 +167,6 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   async function submit(question: string) {
     const q = question.trim()
     if (!q || waiting) return
-    // nova mensagem do usuário → sempre rolar para o fim
     userScrolledUp.current = false
     setInput('')
     setMessages((prev) => [...prev, { role: 'user', content: q }])
@@ -185,6 +189,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           latency: res.latency_ms,
         },
       ])
+      if (res.contexts?.length) onContexts?.(res.contexts)
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
       setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg }])
@@ -194,90 +199,91 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     }
   }
 
-  if (mode === 'loading') {
-    return (
-      <section className="panel panel--chat">
-        <div className="state">
-          <div className="spinner" aria-hidden="true" />
-          Iniciando…
-        </div>
-      </section>
-    )
-  }
+  const isEmpty = messages.length === 0 && !waiting
 
   return (
-    <section className="panel panel--chat" aria-label={`Chat sobre ${corpusName}`}>
-      {messages.length === 0 && suggestions.length > 0 && (
-        <div className="chat-suggestions" aria-label="Sugestões de perguntas">
-          {suggestions.map((s) => (
-            <button key={s} className="chip" onClick={() => void submit(s)}>
-              {s}
-            </button>
+    <div className="chat-wrap" aria-label={`Chat sobre ${corpusName}`}>
+      {/* área de mensagens / estado vazio */}
+      {isEmpty ? (
+        <div className="chat-empty">
+          <HeroIcon />
+          <span className="chat-evals-label">EVALS</span>
+          <h2 className="chat-welcome">Como posso ajudar?</h2>
+          <p className="chat-subtitle">Pergunte sobre os documentos de {corpusName}</p>
+          {sugestoes.length > 0 && (
+            <div className="suggestion-cards">
+              {sugestoes.map((s, i) => (
+                <button key={i} className="suggestion-card" onClick={() => void submit(s.text)}>
+                  <span className="suggestion-title">{s.title}</span>
+                  <span className="suggestion-text">{s.text}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          ref={msgsRef}
+          className="chat-messages"
+          aria-live="polite"
+          aria-label="Mensagens"
+          aria-atomic="false"
+          aria-relevant="additions"
+          onScroll={handleScroll}
+        >
+          {messages.map((m, i) => (
+            <div key={i} className={`message message-${m.role}`}>
+              {m.role === 'user' ? (
+                <div className="message-bubble">{m.content}</div>
+              ) : (
+                <div className="message-bubble message-bubble--asst">
+                  <span className="msg-label">EVALS</span>
+                  {m.error ? (
+                    <span className="error-inline" role="alert">{m.error}</span>
+                  ) : (
+                    <>
+                      <div className="msg-answer">
+                        <MarkdownContent>{m.content}</MarkdownContent>
+                      </div>
+                      {m.contexts && (
+                        <SourceToggle contexts={m.contexts} msgIdx={i} corpusId={corpusId} />
+                      )}
+                      {m.model && m.model !== 'demo' && m.latency != null && (
+                        <span className="msg-meta">{m.model} · {formatLatency(m.latency)}</span>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           ))}
+          {waiting && (
+            <div className="message message-assistant" aria-live="assertive">
+              <div className="message-bubble message-bubble--asst">
+                <span className="msg-label">EVALS</span>
+                <TypingDots />
+              </div>
+            </div>
+          )}
+          <div ref={bottomRef} />
         </div>
       )}
 
-      <div
-        ref={messagesBoxRef}
-        className="chat-messages"
-        aria-live="polite"
-        aria-label="Mensagens"
-        aria-atomic="false"
-        aria-relevant="additions"
-        onScroll={handleMessagesScroll}
-      >
-        {messages.map((m, i) => (
-          <div key={i} className={`message message-${m.role}`}>
-            {m.role === 'user' ? (
-              <div className="message-bubble">{m.content}</div>
-            ) : (
-              <div className="message-bubble">
-                <span className="msg-label">Evals</span>
-                {m.error ? (
-                  <span className="error-inline" role="alert">
-                    {m.error}
-                  </span>
-                ) : (
-                  <>
-                    <div className="msg-answer">
-                    <MarkdownContent>{m.content}</MarkdownContent>
-                  </div>
-                    {m.contexts && (
-                      <DocsToggle contexts={m.contexts} msgIdx={i} corpusId={corpusId} />
-                    )}
-                    {m.model && m.model !== 'demo' && m.latency != null && (
-                      <span className="msg-meta">
-                        {m.model} · {formatLatency(m.latency)}
-                      </span>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-        {waiting && (
-          <div className="message message-assistant" aria-live="assertive">
-            <div className="message-bubble">
-              <span className="msg-label">Evals</span>
-              <TypingDots />
-            </div>
-          </div>
-        )}
-        <div ref={bottomRef} />
-      </div>
-
+      {/* rodapé fixo: input + footer text */}
       <div className="chat-footer">
+        {messages.length > 0 && (
+          <button className="clear-btn" onClick={() => setMessages([])}>
+            Nova conversa
+          </button>
+        )}
         <div className="chat-input-row">
-          <label htmlFor="chat-input" className="skip">
-            Sua pergunta
-          </label>
+          <label htmlFor="chat-input" className="skip">Sua pergunta</label>
           <textarea
             id="chat-input"
             ref={inputRef}
             className="chat-textarea"
             value={input}
-            placeholder={`Pergunte sobre os documentos de ${corpusName}…`}
+            placeholder={`Pergunte sobre ${corpusName}…`}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -296,24 +302,11 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             disabled={waiting || !input.trim()}
             aria-label="Enviar pergunta"
           >
-            {waiting ? (
-              <span style={{ fontSize: 18, lineHeight: 1 }}>…</span>
-            ) : (
-              <SendIcon />
-            )}
+            {waiting ? <span className="send-spinner" aria-hidden="true" /> : <SendIcon />}
           </button>
         </div>
-        {messages.length > 0 && (
-          <button className="clear-btn" onClick={() => setMessages([])}>
-            Limpar conversa
-          </button>
-        )}
-        {mode === 'demo' && (
-          <p className="demo-footnote">
-            Demonstração com dados fictícios. Nenhum PDF real é consultado.
-          </p>
-        )}
+        {rodape && <p className="chat-rodape">{rodape}</p>}
       </div>
-    </section>
+    </div>
   )
 }
