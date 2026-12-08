@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATASETS_DIR = ROOT / "evals" / "datasets"
 CORPORA_DIR = ROOT / "backend" / "data"
 DEFAULT_CORPUS = "kayky"
-DATASET_VERSION = "v4"
+DATASET_VERSION = "v5"
 
 # default paths for the kayky corpus (backward compat)
 DATASET_PATH = DATASETS_DIR / f"{DEFAULT_CORPUS}.jsonl"

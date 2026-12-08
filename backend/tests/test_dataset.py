@@ -186,7 +186,7 @@ def test_validator_rejects_anyof_when_no_alternative_in_expected(tmp_path, sourc
 
 
 def test_dataset_version_constant():
-    assert DATASET_VERSION == "v4"
+    assert DATASET_VERSION == "v5"
 
 
 def test_cli_reports_counts_and_exit_code(tmp_path, sources, capsys):
