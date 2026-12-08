@@ -406,31 +406,43 @@ class Judge(Strict):
 
 ## Como ler o painel
 
-### 1. Visão geral
+> **O painel mostra principalmente testes já executados.** As abas de "Evolução do RAG" (Visão geral, Comparar, Casos) leem runs salvas em `evals/results/`, medidas durante o desenvolvimento. Nada é recalculado ao abrir o painel. Para gerar uma run nova, rode `python -m evals.run` com a sua chave do Gemini. As perguntas feitas no chat não viram runs.
 
-<img src="frontend/public/images/explicacao/dashboard1.png" alt="Visão geral do painel" width="900">
+### Evolução do RAG: testes já executados
 
-Uma **run** é uma execução completa da suíte de avaliação: todas as perguntas do dataset passam pelo RAG e cada resposta é avaliada pelo juiz (LLM-as-judge). As runs ficam numeradas (run-001, run-002...) e cada uma guarda a configuração usada, como `top_k`, versão do prompt e do juiz.
+#### 1. Visão geral
+<img src="frontend/public/images/explicacao/dashboard1.png" alt="Visão geral dos testes já executados" width="900">
 
-A visão geral mostra a última run: quantos casos foram julgados, erros de API, e a taxa de aprovação em quatro critérios (correção, fidelidade, relevância e recusa correta). O gráfico mostra a correção ao longo das runs, e as linhas pontilhadas marcam mudanças de configuração. Na parte de baixo estão o resultado por categoria e os casos que falharam.
+Uma **run** é uma execução completa da suíte de avaliação: todas as perguntas do dataset passam pelo RAG e o juiz (LLM-as-judge) avalia cada resposta. As runs são numeradas (run-001, run-002...) e guardam a configuração usada (`top_k`, versão do prompt e do juiz). Esta aba mostra a última run: casos julgados, erros de API, a taxa de aprovação por critério e os casos que falharam. O gráfico mostra a correção ao longo das runs, e as linhas pontilhadas marcam mudanças de configuração.
 
-### 2. Comparar
+#### 2. Comparar
+<img src="frontend/public/images/explicacao/dashboard2.png" alt="Comparação entre duas runs" width="900">
 
-<img src="frontend/public/images/explicacao/dashboard2.png" alt="Comparar execuções" width="900">
+Escolha duas runs salvas, **Base A** e **Base B**, e veja o que mudou: a configuração que diferiu, as contagens e o delta de aprovação por critério em pontos percentuais (B − A). O botão **Inverter** troca A e B. É assim que se vê se uma mudança de prompt ou de parâmetro melhorou, piorou ou não alterou nada.
 
-Escolha duas runs, **Base A** e **Base B**, e o painel mostra o que mudou entre elas: a configuração que diferiu, as contagens e a taxa de aprovação por critério, com o delta em pontos percentuais (B − A). O botão **Inverter** troca A e B. É assim que se vê se uma mudança de prompt ou de parâmetro melhorou, piorou ou não mudou nada.
+#### 3. Casos
+<img src="frontend/public/images/explicacao/dashboard3.png" alt="Casos de teste de uma run" width="900">
 
-### 3. Casos
+Lista os casos do dataset de testes para a run escolhida, com o veredito do juiz em cada critério. Linhas com falha ficam destacadas, e dá para filtrar por categoria ou só por falhas e erros. Trocando a run no seletor, o mesmo caso aparece em versões diferentes do sistema.
 
-<img src="frontend/public/images/explicacao/dashboard3.png" alt="Casos de teste" width="900">
+#### 4. Detalhe do caso
+<img src="frontend/public/images/explicacao/dashboard4.png" alt="Detalhe de um caso" width="900">
 
-Lista todos os casos da run escolhida, com o veredito do juiz em cada critério. As linhas com falha ficam destacadas, e dá para filtrar por categoria ou só por falhas e erros. Trocando a run no seletor, você vê o mesmo caso em versões diferentes do sistema.
+Ao clicar num caso, abre o painel com a pergunta, o **gabarito** (a resposta correta, escrita no dataset antes da run), a **resposta do modelo**, a avaliação por critério com a justificativa do juiz e os trechos recuperados dos documentos. O juiz não tem expectativa própria: ele compara a resposta com o gabarito e com os trechos.
 
-### 4. Detalhe do caso
+### Perguntas da sessão (só no modo local)
 
-<img src="frontend/public/images/explicacao/dashboard4.png" alt="Detalhe do caso" width="900">
+Com o backend rodando, a aba Casos ganha a seção **Perguntas desta sessão**. Ela lista o que você perguntou no chat desde que abriu a página. Essas perguntas não ficam salvas (somem ao recarregar), não viram runs e não têm gabarito.
 
-Ao clicar num caso, abre um painel com a pergunta, a **resposta esperada**, a **resposta do modelo**, a avaliação por critério com a justificativa do juiz e os trechos recuperados do documento. Serve para entender por que um caso passou ou falhou.
+#### 5. Lista da sessão
+<img src="frontend/public/images/explicacao/dashboard5.png" alt="Perguntas desta sessão" width="900">
+
+Cada linha mostra a hora, a pergunta e, se já foi avaliada, os selos de Fidelidade e Relevância.
+
+#### 6. Detalhe da pergunta
+<img src="frontend/public/images/explicacao/dashboard6.png" alt="Detalhe de uma pergunta da sessão" width="900">
+
+Ao clicar, você vê a pergunta, a resposta, os **contextos recuperados** (por exemplo, o trecho do aditivo contratual que traz a nova data de vencimento) e o botão **Avaliar**. A avaliação é feita **sem gabarito**, então mede só duas coisas: **Fidelidade** (a resposta está apoiada nos trechos recuperados?) e **Relevância** (ela responde à pergunta feita?). A correção não é avaliada, porque ninguém definiu a resposta certa. O juiz não foi calibrado contra avaliação humana, então o veredito é um indicativo, não uma garantia.
 
 ---
 
