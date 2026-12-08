@@ -31,11 +31,11 @@ export function Compare({
     <>
       <section className="panel" aria-label="Escolher runs">
         <div className="controls">
-          <RunSelect label="Base (A)" value={a} ids={ids} onChange={(v) => set({ a: v })} />
+          <RunSelect label="Base A" value={a} ids={ids} onChange={(v) => set({ a: v })} />
           <button className="btn" onClick={() => set({ a: b, b: a })} aria-label="Inverter A e B">
             ⇄ Inverter
           </button>
-          <RunSelect label="Candidato (B)" value={b} ids={ids} onChange={(v) => set({ b: v })} />
+          <RunSelect label="Base B" value={b} ids={ids} onChange={(v) => set({ b: v })} />
         </div>
       </section>
       <CompareBody a={a} b={b} corpusId={corpusId} />
