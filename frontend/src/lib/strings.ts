@@ -14,6 +14,30 @@ export const ROUTE_TITLE: Record<string, string> = {
   'documentos':  'Documentos-fonte',
 }
 
+/** textos da seção de log de chat em Casos */
+export const CHAT_LOG = {
+  sectionTitle:  'Últimas perguntas do chat',
+  helpText:
+    'Perguntas feitas ao chat ao vivo nesta sessão. Diferentes dos casos do dataset: ' +
+    'não têm resposta esperada nem veredito salvo. ' +
+    'Avalie aqui para checar fidelidade e relevância, ou salve como novo caso.',
+  noEntries:     'Nenhuma pergunta registrada ainda. Certifique-se de que CHAT_LOG=true no backend.',
+  labelExpected: 'Resposta esperada (opcional)',
+  placeholderExpected: 'Cole a resposta correta para avaliar também a correção…',
+  btnJudge:      'Avaliar',
+  btnSave:       'Salvar como caso',
+  judging:       'Avaliando…',
+  saving:        'Salvando…',
+  saveSuccess:   (id: string) =>
+    `Caso ${id} salvo. Rode evals.run para incluí-lo nas próximas runs.`,
+  categoryLabel: 'Categoria',
+  refFree:       'Checagem ao vivo (sem resposta esperada)',
+  faithfulness:  'Fidelidade',
+  relevance:     'Relevância',
+  correctness:   'Correção',
+  modelLabel:    'modelo',
+} as const
+
 /** textos da view Chat */
 export const CHAT = {
   label:        'RAG',

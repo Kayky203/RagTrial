@@ -118,6 +118,96 @@ export async function postChat(
   return r.json() as Promise<ChatResponse>
 }
 
+// --- chat-log api ---
+
+export interface LogContextItem {
+  text: string
+  score: number
+  source?: string
+  page?: number | null
+}
+
+export interface ChatVerdict {
+  faithfulness: boolean
+  relevance: boolean
+  correctness: boolean | null
+  reason: string
+}
+
+export interface ChatLogEntry {
+  id: string
+  ts: string
+  corpus: string
+  question: string
+  answer: string
+  contexts: LogContextItem[]
+  model_used: string
+  config: Record<string, unknown>
+  judge?: ChatVerdict | null
+}
+
+export interface SaveCaseResult {
+  case_id: string
+  corpus: string
+}
+
+/** GET /chat-log?corpus=&limit=. returns null when chat log is disabled (404). */
+export async function getChatLog(
+  base: string,
+  corpus: string,
+  limit = 5,
+): Promise<ChatLogEntry[] | null> {
+  const r = await fetch(`${base}/chat-log?corpus=${encodeURIComponent(corpus)}&limit=${limit}`)
+  if (r.status === 404) return null
+  if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`)
+  return r.json() as Promise<ChatLogEntry[]>
+}
+
+/** POST /chat-log/{id}/judge */
+export async function judgeEntry(
+  base: string,
+  id: string,
+  corpus: string,
+  expected?: string,
+): Promise<ChatLogEntry> {
+  const r = await fetch(
+    `${base}/chat-log/${encodeURIComponent(id)}/judge?corpus=${encodeURIComponent(corpus)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expected: expected || null }),
+    },
+  )
+  if (!r.ok) {
+    const bd = (await r.json().catch(() => null)) as Record<string, unknown> | null
+    throw new ApiError(r.status, typeof bd?.erro === 'string' ? bd.erro : `HTTP ${r.status}`)
+  }
+  return r.json() as Promise<ChatLogEntry>
+}
+
+/** POST /chat-log/{id}/save-case */
+export async function saveCase(
+  base: string,
+  id: string,
+  corpus: string,
+  expected: string,
+  category: string,
+): Promise<SaveCaseResult> {
+  const r = await fetch(
+    `${base}/chat-log/${encodeURIComponent(id)}/save-case?corpus=${encodeURIComponent(corpus)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expected, category }),
+    },
+  )
+  if (!r.ok) {
+    const bd = (await r.json().catch(() => null)) as Record<string, unknown> | null
+    throw new ApiError(r.status, typeof bd?.erro === 'string' ? bd.erro : `HTTP ${r.status}`)
+  }
+  return r.json() as Promise<SaveCaseResult>
+}
+
 /** pick the best matching demo case; falls back to first case or empty answer. */
 export function demoAnswer(question: string, demo: DemoChat): ChatResponse {
   const q = question.toLowerCase().trim()

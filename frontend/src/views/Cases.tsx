@@ -1,12 +1,19 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ErrorBadge, VerdictBadge } from '../components/Badge'
 import { CaseDrawer } from '../components/CaseDrawer'
+import { ChatLogDrawer } from '../components/ChatLogDrawer'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { CATEGORY_LABEL } from '../lib/format'
 import { loadRun, useAsync } from '../lib/data'
 import { CATEGORIES, CRITERIA, caseFailed, verdict } from '../lib/metrics'
 import { navigate } from '../lib/route'
+import type { ChatLogEntry } from '../lib/api'
+import { getChatLog } from '../lib/api'
+import { CHAT_LOG } from '../lib/strings'
 import type { Category, Run, RunIndexEntry } from '../types'
+
+const BASE = import.meta.env.VITE_API_URL ?? ''
+const IS_DEMO = import.meta.env.VITE_DEMO === 'true' || !BASE
 
 interface Filters {
   run: string
@@ -36,6 +43,7 @@ export function Cases({
 
   return (
     <>
+      {!IS_DEMO && <ChatLogSection corpusId={corpusId} />}
       <section className="panel" aria-label="Filtros">
         <div className="controls">
           <label className="field">
@@ -160,6 +168,97 @@ function CaseTable({ run, f, set }: { run: Run; f: Filters; set: (n: Partial<Fil
         c={open}
         onClose={() => set({ case: undefined })}
         returnRef={activeRowRef as React.RefObject<HTMLElement | null>}
+      />
+    </section>
+  )
+}
+
+function ChatLogSection({ corpusId }: { corpusId: string }) {
+  const state = useAsync(() => getChatLog(BASE, corpusId, 5), `chat-log/${corpusId}`)
+  const [openEntry, setOpenEntry] = useState<ChatLogEntry | null>(null)
+  const [entries, setEntries] = useState<ChatLogEntry[] | null>(null)
+  const activeRowRef = useRef<HTMLTableRowElement | null>(null)
+
+  // sync entries from async state on first load
+  if (state.status === 'ok' && entries === null) {
+    setEntries(state.data)
+  }
+
+  // null = disabled (404), [] = enabled but empty, [...] = has entries
+  if (state.status === 'loading' || state.status === 'error') return null
+  if (state.data === null) return null  // chat log disabled
+
+  const rows = entries ?? state.data ?? []
+
+  return (
+    <section className="panel" aria-labelledby="chat-log-title">
+      <div className="panel-head">
+        <h2 id="chat-log-title">{CHAT_LOG.sectionTitle}</h2>
+        <span
+          className="sub chat-log-help"
+          title={CHAT_LOG.helpText}
+          aria-label={CHAT_LOG.helpText}
+        >
+          ?
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <p className="sub" style={{ padding: '0 0 8px' }}>{CHAT_LOG.noEntries}</p>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Hora</th>
+                <th scope="col">Pergunta</th>
+                <th scope="col">Fidelidade</th>
+                <th scope="col">Relevância</th>
+                <th scope="col" className="col-chevron" aria-hidden="true" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((e) => (
+                <tr
+                  key={e.id}
+                  className="clickable"
+                  tabIndex={0}
+                  onClick={(ev) => { activeRowRef.current = ev.currentTarget; setOpenEntry(e) }}
+                  onKeyDown={(ev) => {
+                    if (ev.key === 'Enter') { activeRowRef.current = ev.currentTarget; setOpenEntry(e) }
+                  }}
+                >
+                  <td style={{ whiteSpace: 'nowrap', fontSize: '12px', color: 'var(--text-2)' }}>
+                    {new Date(e.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </td>
+                  <td><div className="question">{e.question}</div></td>
+                  <td>
+                    {e.judge != null
+                      ? <span className={e.judge.faithfulness ? 'badge-pass' : 'badge-fail'}>
+                          {e.judge.faithfulness ? '✓' : '✗'}
+                        </span>
+                      : <span className="sub">—</span>}
+                  </td>
+                  <td>
+                    {e.judge != null
+                      ? <span className={e.judge.relevance ? 'badge-pass' : 'badge-fail'}>
+                          {e.judge.relevance ? '✓' : '✗'}
+                        </span>
+                      : <span className="sub">—</span>}
+                  </td>
+                  <td className="col-chevron" aria-hidden="true">
+                    <span className="row-chevron">›</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <ChatLogDrawer
+        entry={openEntry}
+        corpus={corpusId}
+        onClose={() => setOpenEntry(null)}
+        onSaved={() => setOpenEntry(null)}
       />
     </section>
   )
