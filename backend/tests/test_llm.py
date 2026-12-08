@@ -4,7 +4,15 @@ from unittest.mock import MagicMock
 import pytest
 from google.genai import errors
 
-from app.llm import LLM, QuotaExhausted, RateLimiter, is_daily_quota, retry_delay, waited_s
+from app.llm import (
+    LLM,
+    CallTimeout,
+    QuotaExhausted,
+    RateLimiter,
+    is_daily_quota,
+    retry_delay,
+    waited_s,
+)
 
 
 class FakeTime:
@@ -28,8 +36,20 @@ def embed_resp(vectors):
     return SimpleNamespace(embeddings=[SimpleNamespace(values=v) for v in vectors])
 
 
-def make_llm(tmp_path, client=None, **kw):
+def direct_run(fn, timeout_s):
+    """substituto de _default_run que chama fn() diretamente, sem timeout real."""
+    return fn()
+
+
+def timeout_run(fn, timeout_s):
+    """simula timeout: sempre levanta CallTimeout."""
+    raise CallTimeout(f"timeout após {timeout_s}s")
+
+
+def make_llm(tmp_path, client=None, run=None, **kw):
     t = FakeTime()
+    # jitter_factor=0 por padrão: backoff determinístico nos testes
+    kw.setdefault("jitter_factor", 0.0)
     llm = LLM(
         client=client or MagicMock(),
         answer_model="answer-m",
@@ -37,6 +57,7 @@ def make_llm(tmp_path, client=None, **kw):
         cache_dir=tmp_path,
         sleep=t.sleep,
         clock=t.clock,
+        _run=run if run is not None else direct_run,
         **kw,
     )
     return llm, t
@@ -255,3 +276,69 @@ def test_waited_s_counts_limiter_and_backoff_sleep(tmp_path):
     llm.generate("q2")  # limiter waits 60s, fails, backoff 2s, limiter waits again
     assert waited_s() - w0 == pytest.approx(sum(t.sleeps))
     assert sum(t.sleeps) > 60
+
+
+# --- timeout ---
+
+
+def test_timeout_retries_then_succeeds(tmp_path):
+    calls = [0]
+
+    def run(fn, timeout_s):
+        calls[0] += 1
+        if calls[0] < 2:
+            raise CallTimeout("timeout")
+        return fn()
+
+    llm, _ = make_llm(tmp_path, run=run, max_retries=2, base_delay=1.0)
+    llm.client.models.generate_content.return_value = text_resp("ok")
+    assert llm.generate("q") == "ok"
+    assert calls[0] == 2
+
+
+def test_timeout_exhausts_retries(tmp_path):
+    llm, _ = make_llm(tmp_path, run=timeout_run, max_retries=2, base_delay=1.0)
+    with pytest.raises(CallTimeout):
+        llm.generate("q")
+
+
+def test_503_retry_then_success(tmp_path):
+    llm, _ = make_llm(tmp_path, max_retries=2, base_delay=1.0)
+    err = errors.APIError(503, {})
+    llm.client.models.generate_content.side_effect = [err, err, text_resp("ok")]
+    assert llm.generate("q") == "ok"
+    assert llm.client.models.generate_content.call_count == 3
+
+
+def test_final_failure_propagates(tmp_path):
+    llm, _ = make_llm(tmp_path, max_retries=2, base_delay=1.0)
+    llm.client.models.generate_content.side_effect = errors.APIError(503, {})
+    with pytest.raises(errors.APIError):
+        llm.generate("q")
+    assert llm.client.models.generate_content.call_count == 3
+
+
+def test_jitter_is_added_to_backoff(tmp_path):
+    llm, t = make_llm(tmp_path, max_retries=1, base_delay=10.0, max_delay=100.0, jitter_factor=0.25)
+    err = errors.APIError(503, {})
+    llm.client.models.generate_content.side_effect = [err, text_resp("ok")]
+    llm.generate("q")
+    # backoff base = 10s; jitter pode adicionar até 25% → sleep entre 10 e 12.5
+    assert len(t.sleeps) == 1
+    assert 10.0 <= t.sleeps[0] <= 12.5
+
+
+def test_embed_timeout_retries(tmp_path):
+    calls = [0]
+
+    def run(fn, timeout_s):
+        calls[0] += 1
+        if calls[0] < 2:
+            raise CallTimeout("timeout")
+        return fn()
+
+    llm, _ = make_llm(tmp_path, run=run, max_retries=2, base_delay=1.0)
+    llm.client.models.embed_content.return_value = embed_resp([[1.0, 2.0]])
+    result = llm.embed(["texto"])
+    assert result == [[1.0, 2.0]]
+    assert calls[0] == 2

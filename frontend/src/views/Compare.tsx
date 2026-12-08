@@ -25,17 +25,17 @@ export function Compare({
   const a = ids.includes(params.get('a') ?? '') ? params.get('a')! : ids[1]
   const b = ids.includes(params.get('b') ?? '') ? params.get('b')! : ids[0]
   const set = (next: { a?: string; b?: string }) =>
-    navigate('compare', { a, b, ...next, corpus: corpusId })
+    navigate('comparar', { a, b, ...next, corpus: corpusId })
 
   return (
     <>
       <section className="panel" aria-label="Escolher runs">
         <div className="controls">
-          <RunSelect label="Base (A)" value={a} ids={ids} onChange={(v) => set({ a: v })} />
+          <RunSelect label="Base A" value={a} ids={ids} onChange={(v) => set({ a: v })} />
           <button className="btn" onClick={() => set({ a: b, b: a })} aria-label="Inverter A e B">
             ⇄ Inverter
           </button>
-          <RunSelect label="Candidato (B)" value={b} ids={ids} onChange={(v) => set({ b: v })} />
+          <RunSelect label="Base B" value={b} ids={ids} onChange={(v) => set({ b: v })} />
         </div>
       </section>
       <CompareBody a={a} b={b} corpusId={corpusId} />
@@ -247,7 +247,7 @@ function FlipPanel({
         <ul className="flip-list">
           {groups.map((g) => (
             <li key={g.caseId}>
-              <a className="mono" href={href('cases', { run, case: g.caseId, corpus: corpusId })}>
+              <a className="mono" href={href('casos', { run, case: g.caseId, corpus: corpusId })}>
                 {g.caseId}
               </a>
               : {g.criteria.map((k) => CRITERION_LABEL[k]).join(', ')}

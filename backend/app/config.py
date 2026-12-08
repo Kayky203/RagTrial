@@ -22,6 +22,9 @@ class CorpusMeta:
     no_answer: str
     rules: list[str] = field(default_factory=list)  # regras específicas do corpus
     suggested_questions: list[str] = field(default_factory=list)
+    sugestoes: list[dict] = field(default_factory=list)
+    rodape: str = ""
+    nome_curto: str = ""
 
 
 _REQUIRED_CORPUS_FIELDS = {"id", "name", "description", "subject", "suggested_questions"}
@@ -61,6 +64,9 @@ def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
         no_answer=no_answer,
         rules=data.get("regras", []),
         suggested_questions=data["suggested_questions"],
+        sugestoes=data.get("sugestoes", []),
+        rodape=data.get("rodape", ""),
+        nome_curto=data.get("nome_curto", ""),
     )
 
 
@@ -85,6 +91,8 @@ class Settings(BaseSettings):
     llm_rpm: int = 10  # requests per minute, cache hits don't count
     llm_max_retries: int = 5
     llm_cache_dir: Path = ROOT / ".cache" / "llm"
+    gemini_timeout_s: int = 30  # timeout por chamada à api
+    gemini_max_retries: int = 3  # tentativas antes de retornar 503
 
     rag_top_k: int = 12  # chunks retrieved for /chat and default eval runs
     rag_prompt_version: str = "answer_v7"  # answer prompt for /chat and default eval runs

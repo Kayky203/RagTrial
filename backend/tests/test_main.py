@@ -99,7 +99,8 @@ def test_chat_upstream_429_is_503(client, monkeypatch):
     r = client.post("/chat", json={"question": "x"})
     assert r.status_code == 503
     data = r.json()
-    assert "error" in data and "retry_after" in data
+    assert data.get("erro") == "alta_demanda"
+    assert "mensagem" in data
     # must not leak api keys or stack traces
     assert "test-key" not in str(data)
     assert "Traceback" not in str(data)
@@ -112,7 +113,7 @@ def test_chat_upstream_5xx_is_503(client, monkeypatch):
     monkeypatch.setattr(rag, "answer", boom)
     r = client.post("/chat", json={"question": "x"})
     assert r.status_code == 503
-    assert "error" in r.json()
+    assert r.json().get("erro") == "alta_demanda"
 
 
 def test_chat_daily_quota_is_503(client, monkeypatch):
@@ -123,7 +124,7 @@ def test_chat_daily_quota_is_503(client, monkeypatch):
     r = client.post("/chat", json={"question": "x"})
     assert r.status_code == 503
     data = r.json()
-    assert "error" in data and "retry_after" in data
+    assert data.get("erro") == "alta_demanda" and "mensagem" in data
 
 
 def test_chat_unexpected_4xx_is_502(client, monkeypatch):

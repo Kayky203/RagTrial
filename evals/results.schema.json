@@ -49,6 +49,14 @@
           "title": "Must Include Missing",
           "type": "array"
         },
+        "must_not_include_found": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Not Include Found",
+          "type": "array"
+        },
         "judge": {
           "anyOf": [
             {
@@ -99,6 +107,7 @@
         "answer",
         "contexts",
         "must_include_missing",
+        "must_not_include_found",
         "judge",
         "latency_ms",
         "cached",

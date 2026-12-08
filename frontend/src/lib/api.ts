@@ -24,11 +24,32 @@ export interface DemoChat {
   cases: DemoCase[]
 }
 
+export interface Sugestao {
+  title: string
+  text: string
+}
+
 export interface CorpusMeta {
   id: string
   name: string
   description: string
   suggested_questions: string[]
+  sugestoes?: Sugestao[]
+  nome_curto?: string
+}
+
+export interface DocEntry {
+  file: string
+  title: string
+  type: 'pdf' | 'md'
+  pages?: number
+  description?: string
+}
+
+export interface DocManifest {
+  corpus_id: string
+  fictional: boolean
+  docs: DocEntry[]
 }
 
 export class ApiError extends Error {
@@ -75,7 +96,13 @@ export async function postChat(
   })
   if (!r.ok) {
     const bd = (await r.json().catch(() => null)) as Record<string, unknown> | null
-    const msg = typeof bd?.error === 'string' ? bd.error : `HTTP ${r.status}`
+    // bd.mensagem = novo formato alta_demanda; bd.error = formato legado
+    const msg =
+      typeof bd?.mensagem === 'string'
+        ? bd.mensagem
+        : typeof bd?.error === 'string'
+          ? bd.error
+          : `HTTP ${r.status}`
     const retryAfter = typeof bd?.retry_after === 'number' ? bd.retry_after : undefined
     throw new ApiError(r.status, msg, retryAfter)
   }

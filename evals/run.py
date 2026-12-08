@@ -38,6 +38,7 @@ from evals.dataset import (
     DatasetCase,
     DatasetError,
     corpus_dataset_path,
+    forbidden_terms,
     load,
     missing_terms,
 )
@@ -100,7 +101,7 @@ def run_case(
     clock: Callable[[], float] = time.perf_counter,
     waited: Callable[[], float] = waited_s,
 ) -> Case:
-    answer, contexts, missing = "", [], []
+    answer, contexts, missing, forbidden = "", [], [], []
     verdict, latency, error = None, None, None
     cached = False
     try:
@@ -113,6 +114,7 @@ def run_case(
         cached = getattr(res, "cached", False)
 
         missing = missing_terms(answer, dc.must_include)
+        forbidden = forbidden_terms(answer, dc.must_not_include)
 
         def _fmt(item):
             return "[" + " | ".join(item) + "]" if isinstance(item, list) else item
@@ -124,12 +126,14 @@ def run_case(
             if got is not None and got != dc.expected_lang:
                 lang_fail = f"wrong language: expected {dc.expected_lang}, got {got}"
 
-        if missing or lang_fail:
+        if missing or forbidden or lang_fail:
             reason_parts = []
             if missing:
                 reason_parts.append(
                     "answer missing required terms: " + ", ".join(_fmt(i) for i in missing)
                 )
+            if forbidden:
+                reason_parts.append("answer contains forbidden terms: " + ", ".join(forbidden))
             if lang_fail:
                 reason_parts.append(lang_fail)
             # cheap deterministic fail, skip the judge call
@@ -161,6 +165,7 @@ def run_case(
         answer=answer,
         contexts=contexts,
         must_include_missing=missing,
+        must_not_include_found=forbidden,
         judge=verdict,
         latency_ms=latency,
         cached=cached,

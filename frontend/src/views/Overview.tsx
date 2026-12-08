@@ -99,7 +99,7 @@ export function Overview({ runs, corpusId }: { runs: RunIndexEntry[]; corpusId: 
               prompt {c.prompt_version} · juiz {c.judge_prompt_version}
             </span>
           </div>
-          <a href={href('cases', { run: latest.id, corpus: corpusId })}>Ver casos →</a>
+          <a href={href('casos', { run: latest.id, corpus: corpusId })}>Ver casos →</a>
         </div>
         <div className="tiles">
           <StatTile label="Casos" value={String(s.n_cases)} />
@@ -162,7 +162,7 @@ export function Overview({ runs, corpusId }: { runs: RunIndexEntry[]; corpusId: 
             <ul className="fail-list">
               {failedCases.map((fc) => (
                 <li key={fc.id} className="fail-item">
-                  <a href={href('cases', { run: latest.id, case: fc.id, corpus: corpusId })} className="mono fail-id">
+                  <a href={href('casos', { run: latest.id, case: fc.id, corpus: corpusId })} className="mono fail-id">
                     {fc.id}
                   </a>
                   <p className="fail-question">{fc.question}</p>

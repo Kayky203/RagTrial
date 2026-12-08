@@ -20,9 +20,7 @@ export function VerdictBadge({ criterion, verdict }: { criterion: Criterion; ver
       <span className="label-short" aria-hidden="true">
         {CRITERION_SHORT[criterion]}
       </span>
-      <span className="skip">
-        <span className="label-short">{label}</span>: {WORD[verdict]}
-      </span>
+      <span className="sr-only">{label}: {WORD[verdict]}</span>
     </span>
   )
 }

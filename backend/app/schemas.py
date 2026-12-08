@@ -51,8 +51,9 @@ class Case(Strict):
     expected: str
     answer: str = ""
     contexts: list[str] = []
-    # deterministic check; judge skipped if non-empty
+    # deterministic checks; judge skipped if either is non-empty
     must_include_missing: list[str | list[str]] = []
+    must_not_include_found: list[str] = []
     judge: Judge | None = None  # null when the case errored
     latency_ms: float | None = Field(default=None, ge=0)  # null when rag errored
     cached: bool = False  # true when the answer was served from the llm disk cache

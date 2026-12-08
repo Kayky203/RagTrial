@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { ErrorBadge, VerdictBadge } from '../components/Badge'
 import { CaseDrawer } from '../components/CaseDrawer'
 import { Empty, ErrorState, Loading } from '../components/States'
@@ -30,7 +31,7 @@ export function Cases({
     failed: params.get('failed') ?? undefined,
     case: params.get('case') ?? undefined,
   }
-  const set = (next: Partial<Filters>) => navigate('cases', { ...f, ...next, corpus: corpusId })
+  const set = (next: Partial<Filters>) => navigate('casos', { ...f, ...next, corpus: corpusId })
   const state = useAsync(() => loadRun(f.run, corpusId), `${corpusId}/${f.run}`)
 
   return (
@@ -78,6 +79,13 @@ function CaseTable({ run, f, set }: { run: Run; f: Filters; set: (n: Partial<Fil
     (c) => (!f.cat || c.category === f.cat) && (f.failed !== '1' || caseFailed(c)),
   )
   const open = run.cases.find((c) => c.id === f.case) ?? null
+  // ref para devolver foco à linha que abriu o drawer
+  const activeRowRef = useRef<HTMLTableRowElement | null>(null)
+
+  function openCase(id: string, rowEl: HTMLTableRowElement) {
+    activeRowRef.current = rowEl
+    set({ case: id })
+  }
 
   return (
     <section className="panel" aria-labelledby="cases-title">
@@ -93,22 +101,30 @@ function CaseTable({ run, f, set }: { run: Run; f: Filters; set: (n: Partial<Fil
             <thead>
               <tr>
                 <th scope="col">ID</th>
-                <th scope="col" className="col-cat">
-                  Categoria
-                </th>
+                <th scope="col" className="col-cat">Categoria</th>
                 <th scope="col">Pergunta</th>
                 <th scope="col">Veredito</th>
+                <th scope="col" className="col-chevron" aria-hidden="true" />
               </tr>
             </thead>
             <tbody>
               {rows.map((c) => (
-                <tr key={c.id} className="clickable" onClick={() => set({ case: c.id })}>
+                <tr
+                  key={c.id}
+                  className="clickable"
+                  tabIndex={0}
+                  onClick={(e) => openCase(c.id, e.currentTarget)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') openCase(c.id, e.currentTarget)
+                  }}
+                >
                   <td>
                     <button
                       className="row-link"
+                      tabIndex={-1}
                       onClick={(e) => {
                         e.stopPropagation()
-                        set({ case: c.id })
+                        openCase(c.id, e.currentTarget.closest('tr') as HTMLTableRowElement)
                       }}
                     >
                       {c.id}
@@ -129,6 +145,9 @@ function CaseTable({ run, f, set }: { run: Run; f: Filters; set: (n: Partial<Fil
                       )}
                     </div>
                   </td>
+                  <td className="col-chevron" aria-hidden="true">
+                    <span className="row-chevron">›</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -137,7 +156,11 @@ function CaseTable({ run, f, set }: { run: Run; f: Filters; set: (n: Partial<Fil
       ) : (
         <Empty title="Nenhum caso com esses filtros" />
       )}
-      <CaseDrawer c={open} onClose={() => set({ case: undefined })} />
+      <CaseDrawer
+        c={open}
+        onClose={() => set({ case: undefined })}
+        returnRef={activeRowRef as React.RefObject<HTMLElement | null>}
+      />
     </section>
   )
 }

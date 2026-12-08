@@ -3,7 +3,29 @@
   "name": "Kayky Souza",
   "description": "Experiência profissional, projetos e formação de Kayky Souza.",
   "subject": "Kayky Souza",
+  "nome_curto": "Kayky",
   "no_answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
+  "sugestoes": [
+    {"title": "Stack técnica", "text": "Qual é a stack de back-end dele?"},
+    {"title": "Resumo profissional", "text": "Faça um resumo profissional dele."},
+    {"title": "Empresas e projetos", "text": "Quais empresas e projetos aparecem na experiência dele?"}
+  ],
+  "docs": [
+    {
+      "file": "curriculo.md",
+      "title": "Currículo",
+      "type": "md",
+      "description": "Histórico profissional, habilidades e formação acadêmica.",
+      "public": true
+    },
+    {
+      "file": "projetos.md",
+      "title": "Projetos",
+      "type": "md",
+      "description": "Projetos desenvolvidos e contribuições relevantes.",
+      "public": true
+    }
+  ],
   "suggested_questions": [
     "Quais empresas o Kayky trabalhou?",
     "Qual é a experiência do Kayky com Python?",
