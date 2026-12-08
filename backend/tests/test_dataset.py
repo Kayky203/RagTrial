@@ -186,7 +186,7 @@ def test_validator_rejects_anyof_when_no_alternative_in_expected(tmp_path, sourc
 
 
 def test_dataset_version_constant():
-    assert DATASET_VERSION == "v3"
+    assert DATASET_VERSION == "v4"
 
 
 def test_cli_reports_counts_and_exit_code(tmp_path, sources, capsys):
@@ -194,6 +194,33 @@ def test_cli_reports_counts_and_exit_code(tmp_path, sources, capsys):
     assert main([str(p), "--sources", str(sources)]) == 0
     assert "fact       1" in capsys.readouterr().out
     assert main([str(write(tmp_path, good(), good())), "--sources", str(sources)]) == 1
+
+
+def test_expected_lang_accepted(tmp_path, sources):
+    row = good(expected="joined in 2021", expected_lang="en")
+    _, errors = validate(write(tmp_path, row), sources)
+    assert errors == []
+
+
+def test_expected_lang_pt_accepted(tmp_path, sources):
+    row = good(expected_lang="pt")
+    _, errors = validate(write(tmp_path, row), sources)
+    assert errors == []
+
+
+def test_expected_lang_invalid_rejected(tmp_path, sources):
+    row = good(expected_lang="fr")
+    _, errors = validate(write(tmp_path, row), sources)
+    assert any("expected_lang" in e for e in errors)
+
+
+def test_expected_lang_none_by_default():
+    from evals.dataset import DatasetCase
+
+    dc = DatasetCase.model_validate(
+        {"id": "x", "category": "fact", "question": "q", "expected": "e", "source": "cv.md"}
+    )
+    assert dc.expected_lang is None
 
 
 def test_repo_dataset_is_valid():
