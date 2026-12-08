@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/images/logo/bot.png" width="64" alt="RagTrial">
+  <img src="frontend/public/images/logo/bot-rounded.png" width="64" alt="RagTrial">
 </p>
 
 <h1 align="center">project-evals</h1>

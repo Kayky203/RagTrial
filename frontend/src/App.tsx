@@ -130,6 +130,7 @@ export default function App() {
             width="32"
             height="32"
             alt="RagTrial"
+            className="sidebar-logo-img"
           />
           <div className="sidebar-brand">
             <span className="sidebar-brand-name">{BRAND.name}</span>

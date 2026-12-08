@@ -122,6 +122,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
   padding: 20px 16px 12px;
   flex-shrink: 0;
 }
+.sidebar-logo-img { border-radius: 10px; object-fit: cover; overflow: hidden; flex-shrink: 0; }
 .sidebar-brand { display: flex; flex-direction: column; }
 .sidebar-brand-name { font-size: 15px; font-weight: 700; color: #FFFFFF; line-height: 1.2; }
 .sidebar-brand-sub  { font-size: 11px; color: var(--sb-dim); line-height: 1.4; }
