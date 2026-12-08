@@ -46,20 +46,29 @@ for (const corpus of corpora) {
   totalFiles += files.length
   console.log(`copied ${files.length} file(s) to public/data/${corpus}: ${files.join(', ')}`)
 
-  // per-corpus demo-chat.json from latest run (highest numeric id)
+  // per-corpus demo-chat.json: apenas sugestoes do corpus, do último run com resposta
   const index = JSON.parse(readFileSync(`${dst}index.json`, 'utf8'))
   if (index.runs.length > 0) {
     const best = index.runs.reduce((a, r) => numId(r.id) > numId(a.id) ? r : a)
     const run = JSON.parse(readFileSync(`${dst}${best.id}.json`, 'utf8'))
+    const metaPath = `${dataRoot}${corpus}/corpus.json`
+    const sugestoeTexts = existsSync(metaPath)
+      ? new Set(JSON.parse(readFileSync(metaPath, 'utf8')).sugestoes?.map((s) => s.text.toLowerCase()) ?? [])
+      : new Set()
     const demoCases = run.cases
-      .filter((c) => c.answer)
+      .filter((c) => c.answer && sugestoeTexts.has(c.question.toLowerCase()))
       .map((c) => ({
         question: c.question,
         answer: c.answer,
-        contexts: c.contexts.map((text) => ({ text, score: 0 })),
+        // extrai source/page do prefixo "[arquivo.pdf p.N]" presente em chunks de PDF
+        contexts: c.contexts.map((text) => {
+          const m = text.match(/^\[([^\]]+) p\.(\d+)\]/)
+          return m ? { text, score: 0, source: m[1], page: parseInt(m[2], 10) }
+                   : { text, score: 0 }
+        }),
       }))
     writeFileSync(`${dst}demo-chat.json`, JSON.stringify({ cases: demoCases }, null, 2))
-    console.log(`generated ${corpus}/demo-chat.json with ${demoCases.length} case(s) from ${best.id}`)
+    console.log(`generated ${corpus}/demo-chat.json with ${demoCases.length} case(s) from ${best.id} (sugestoes only)`)
   }
 }
 

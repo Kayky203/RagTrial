@@ -93,7 +93,7 @@ export default function App() {
   const corpusName = corpus?.name ?? corpusId
 
   useEffect(() => {
-    if (!BASE) { setMode('demo'); return }
+    if (import.meta.env.VITE_DEMO === 'true' || !BASE) { setMode('demo'); return }
     const ctrl = new AbortController()
     const id = setTimeout(() => ctrl.abort(), 3000)
     checkHealth(BASE, ctrl.signal).then((ok) => {

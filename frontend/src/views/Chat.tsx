@@ -126,6 +126,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [slowWarning, setSlowWarning] = useState(false)
+  const [demoBanner, setDemoBanner] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
@@ -181,9 +182,15 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     })
   }
 
-  async function submit(question: string) {
+  async function submit(question: string, fromSuggestion = false) {
     const q = question.trim()
     if (!q || waiting) return
+    // em modo demo, input livre mostra banner em vez de responder
+    if (mode === 'demo' && !fromSuggestion) {
+      setDemoBanner(true)
+      return
+    }
+    setDemoBanner(false)
     userScrolledUp.current = false
     setInput('')
     // reset altura do textarea
@@ -232,7 +239,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           {sugestoes.length > 0 && (
             <div className="suggestion-cards">
               {sugestoes.map((s, i) => (
-                <button key={i} className="suggestion-card" onClick={() => void submit(s.text)}>
+                <button key={i} className="suggestion-card" onClick={() => void submit(s.text, true)}>
                   <span className="suggestion-title">{s.title}</span>
                   <span className="suggestion-text">{s.text}</span>
                 </button>
@@ -257,7 +264,9 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                 <div className="message-bubble">{m.content}</div>
               ) : (
                 <div className="message-bubble message-bubble--asst">
-                  <span className="msg-label">{CHAT.msgLabel}</span>
+                  <span className="msg-label">
+                    {m.model === 'demo' ? CHAT.demoLabel : CHAT.msgLabel}
+                  </span>
                   {m.error ? (
                     <div className="msg-error" role="alert">
                       <span>{m.error}</span>
@@ -323,6 +332,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             placeholder={`Pergunte sobre ${corpusName}…`}
             onChange={(e) => {
               setInput(e.target.value)
+              if (demoBanner) setDemoBanner(false)
               // auto-crescimento: 1 linha min, 5 linhas max
               e.target.style.height = 'auto'
               e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`
@@ -346,6 +356,11 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           >
             {waiting ? <span className="send-spinner" aria-hidden="true" /> : <SendIcon />}
           </button>
+        {demoBanner && (
+          <div className="demo-banner" role="status">
+            {CHAT.demoBanner}
+          </div>
+        )}
         </div>
         </div>
       </div>
