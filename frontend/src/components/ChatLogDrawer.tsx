@@ -151,10 +151,80 @@ export function ChatLogDrawer({
               </section>
 
               <section>
+                <h3>{CHAT_LOG.labelExpected}</h3>
+                <textarea
+                  className="chat-textarea"
+                  style={{ marginTop: '4px', borderRadius: '8px', width: '100%', boxSizing: 'border-box' }}
+                  rows={3}
+                  value={expected}
+                  placeholder={CHAT_LOG.placeholderExpected}
+                  onChange={(e) => setExpected(e.target.value)}
+                />
+              </section>
+
+              <section>
                 <h3>Resposta</h3>
                 <div className="prose prose--md">
                   <MarkdownContent>{displayed.answer}</MarkdownContent>
                 </div>
+              </section>
+
+              <section>
+                <h3>Avaliação</h3>
+                {!hasExpected && !verdict && (
+                  <p className="sub" style={{ marginBottom: '8px' }}>{CHAT_LOG.refFree}</p>
+                )}
+                {verdict && (
+                  <>
+                    <div className="badges" style={{ marginBottom: '10px' }}>
+                      <VerdictBit label={CHAT_LOG.faithfulness} value={verdict.faithfulness} />
+                      <VerdictBit label={CHAT_LOG.relevance} value={verdict.relevance} />
+                      <VerdictBit label={CHAT_LOG.correctness} value={verdict.correctness} />
+                    </div>
+                    {verdict.reason && (
+                      <p className="prose" style={{ fontSize: '13px', marginBottom: '10px' }}>
+                        {verdict.reason}
+                      </p>
+                    )}
+                  </>
+                )}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    className="btn btn--primary"
+                    onClick={() => void handleJudge()}
+                    disabled={judging}
+                  >
+                    {judging ? CHAT_LOG.judging : CHAT_LOG.btnJudge}
+                  </button>
+                  <button
+                    className="btn"
+                    onClick={() => void handleSave()}
+                    disabled={saving || !expected.trim()}
+                    title={!expected.trim() ? 'Preencha a resposta esperada' : undefined}
+                  >
+                    {saving ? CHAT_LOG.saving : CHAT_LOG.btnSave}
+                  </button>
+                </div>
+                {expected.trim() && (
+                  <label className="field" style={{ marginTop: '10px' }}>
+                    {CHAT_LOG.categoryLabel}
+                    <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {err && (
+                  <div className="error-box" role="alert" style={{ marginTop: '8px' }}>
+                    {err}
+                  </div>
+                )}
+                {toast && (
+                  <div className="chat-log-toast" role="status" style={{ marginTop: '8px' }}>
+                    {toast}
+                  </div>
+                )}
               </section>
 
               <section>
@@ -174,77 +244,6 @@ export function ChatLogDrawer({
                   </ol>
                 ) : (
                   <p className="sub">Nenhum contexto.</p>
-                )}
-              </section>
-
-              {/* avaliação */}
-              <section>
-                <h3>Avaliação</h3>
-                {!hasExpected && (
-                  <p className="sub" style={{ marginBottom: '8px' }}>{CHAT_LOG.refFree}</p>
-                )}
-                {verdict && (
-                  <div className="badges" style={{ marginBottom: '10px' }}>
-                    <VerdictBit label={CHAT_LOG.faithfulness} value={verdict.faithfulness} />
-                    <VerdictBit label={CHAT_LOG.relevance} value={verdict.relevance} />
-                    <VerdictBit label={CHAT_LOG.correctness} value={verdict.correctness} />
-                  </div>
-                )}
-                {verdict?.reason && (
-                  <p className="prose" style={{ fontSize: '13px' }}>{verdict.reason}</p>
-                )}
-
-                <label className="field" style={{ marginTop: '12px' }}>
-                  {CHAT_LOG.labelExpected}
-                  <textarea
-                    className="chat-textarea"
-                    style={{ marginTop: '6px', borderRadius: '8px' }}
-                    rows={3}
-                    value={expected}
-                    placeholder={CHAT_LOG.placeholderExpected}
-                    onChange={(e) => setExpected(e.target.value)}
-                  />
-                </label>
-
-                <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
-                  <button
-                    className="btn btn--primary"
-                    onClick={() => void handleJudge()}
-                    disabled={judging}
-                  >
-                    {judging ? CHAT_LOG.judging : CHAT_LOG.btnJudge}
-                  </button>
-                  <button
-                    className="btn"
-                    onClick={() => void handleSave()}
-                    disabled={saving || !expected.trim()}
-                    title={!expected.trim() ? 'Preencha a resposta esperada' : undefined}
-                  >
-                    {saving ? CHAT_LOG.saving : CHAT_LOG.btnSave}
-                  </button>
-                </div>
-
-                {/* category selector for save */}
-                {expected.trim() && (
-                  <label className="field" style={{ marginTop: '10px' }}>
-                    {CHAT_LOG.categoryLabel}
-                    <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                      {CATEGORIES.map((c) => (
-                        <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
-                {err && (
-                  <div className="error-box" role="alert" style={{ marginTop: '8px' }}>
-                    {err}
-                  </div>
-                )}
-                {toast && (
-                  <div className="chat-log-toast" role="status" style={{ marginTop: '8px' }}>
-                    {toast}
-                  </div>
                 )}
               </section>
             </div>

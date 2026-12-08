@@ -266,7 +266,7 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
 
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)
 
-    if s.chat_log:
+    if s.effective_chat_log:
         try:
             entry = chat_log_mod.ChatLogEntry(
                 id=chat_log_mod.new_id(),
@@ -318,7 +318,7 @@ class SaveCaseBody(BaseModel):
 
 @app.get("/chat-log/status")
 def chat_log_status(s: Settings = Depends(get_settings)):  # noqa: B008
-    return {"enabled": s.chat_log}
+    return {"enabled": s.effective_chat_log}
 
 
 @app.get("/chat-log")
@@ -327,7 +327,7 @@ def get_chat_log(
     limit: int = Query(default=20, ge=1, le=100),
     s: Settings = Depends(get_settings),  # noqa: B008
 ):
-    if not s.chat_log:
+    if not s.effective_chat_log:
         return _LOG_DISABLED
     corpus_id = corpus or s.default_corpus
     if corpus_id not in get_corpora():
@@ -345,7 +345,7 @@ def judge_chat_entry(
     corpus: str | None = Query(default=None),
     s: Settings = Depends(get_settings),  # noqa: B008
 ):
-    if not s.chat_log:
+    if not s.effective_chat_log:
         return _LOG_DISABLED
     corpus_id = corpus or s.default_corpus
     entry = chat_log_mod.get_entry(corpus_id, entry_id)
@@ -374,7 +374,7 @@ def save_chat_case(
     corpus: str | None = Query(default=None),
     s: Settings = Depends(get_settings),  # noqa: B008
 ):
-    if not s.chat_log:
+    if not s.effective_chat_log:
         return _LOG_DISABLED
     corpus_id = corpus or s.default_corpus
     entry = chat_log_mod.get_entry(corpus_id, entry_id)

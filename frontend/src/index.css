@@ -524,7 +524,7 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--focus); outline-offs
   border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 14px;
 }
 .prose--md { white-space: normal; }
-.contexts { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.contexts { margin: 0; padding-left: 20px; display: grid; gap: 10px; overflow-wrap: break-word; word-break: break-word; }
 .contexts li::marker { color: var(--text-2); }
 .error-box {
   border-left: 3px solid var(--warn-line); padding: 10px 14px;

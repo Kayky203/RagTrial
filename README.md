@@ -116,7 +116,13 @@ cp .env.example .env
 | `LLM_RPM` | — | `10` (requisições/minuto) |
 | `LLM_CACHE_DIR` | — | `.cache/llm` |
 | `CORS_ORIGINS` | — | `http://localhost:5173` (dev) |
+| `CHAT_LOG` | — | `true` (padrão); `false` para desabilitar |
+| `APP_ENV` | — | `development`; `production` desliga o log |
 | `VITE_API_URL` | — | URL da API; omitir = modo demo |
+
+> **Chat log local:** quando `CHAT_LOG=true` (padrão em desenvolvimento), cada pergunta feita ao chat
+> é registrada em `evals/results/<corpus>/chat-log.jsonl`. O arquivo fica só local (está no `.gitignore`)
+> e não é enviado para o GitHub. Para apagar o histórico, delete o arquivo.
 
 ### 2. Backend e frontend
 

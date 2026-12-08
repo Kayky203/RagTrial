@@ -21,9 +21,10 @@ _TEST_SETTINGS = dict(
     chat_rpm=100,
     chat_daily_cap=0,
     cors_origins=[],
+    chat_log=False,  # explicit: default is True but we want disabled in most tests
 )
 
-_TEST_LOG_SETTINGS = dict(**_TEST_SETTINGS, chat_log=True)
+_TEST_LOG_SETTINGS = {**_TEST_SETTINGS, "chat_log": True}
 
 
 @pytest.fixture(autouse=True)
@@ -113,6 +114,38 @@ def test_update_judge_missing_id(tmp_path, monkeypatch):
     verdict = ChatVerdict(faithfulness=True, relevance=True, reason="x")
     result = cl.update_judge("kayky", "nonexistent", verdict)
     assert result is None
+
+
+def test_effective_chat_log_default_on():
+    """chat_log=True with dev env and localhost origins → enabled."""
+    s = Settings(**{**_TEST_SETTINGS, "chat_log": True})
+    assert s.effective_chat_log is True
+
+
+def test_effective_chat_log_forced_off_production():
+    """app_env=production forces effective_chat_log to False."""
+    s = Settings(**{**_TEST_SETTINGS, "chat_log": True, "app_env": "production"})
+    assert s.effective_chat_log is False
+
+
+def test_effective_chat_log_forced_off_public_cors():
+    """non-localhost CORS origin forces effective_chat_log to False."""
+    s = Settings(
+        **{**_TEST_SETTINGS, "chat_log": True, "cors_origins": ["https://example.com"]}
+    )
+    assert s.effective_chat_log is False
+
+
+def test_effective_chat_log_localhost_cors():
+    """localhost/127.0.0.1 CORS origins keep effective_chat_log True."""
+    s = Settings(
+        **{
+            **_TEST_SETTINGS,
+            "chat_log": True,
+            "cors_origins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+        }
+    )
+    assert s.effective_chat_log is True
 
 
 def test_chat_log_status_disabled(client):
