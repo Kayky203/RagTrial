@@ -3,6 +3,7 @@
   "name": "Vitta Distribuidora",
   "description": "Empresa fictícia: receita diária, contratos com fornecedores, política de compras, pedidos e memorando de revisão.",
   "subject": "a Vitta Distribuidora",
+  "subject_en": "Vitta Distribuidora",
   "suggested_questions": [
     "Qual foi a receita estimada para o dia 2 de dezembro de 2026?",
     "Quando vence o contrato com a Plásticos Norte?",
