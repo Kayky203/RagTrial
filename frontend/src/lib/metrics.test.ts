@@ -50,6 +50,7 @@ function mk(id: string, judge: Judge | null, category: Category = 'fact', error:
     answer: '',
     contexts: [],
     must_include_missing: [],
+    must_not_include_found: [],
     judge,
     latency_ms: latency,
     cached: false,

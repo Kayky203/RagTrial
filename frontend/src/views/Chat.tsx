@@ -98,6 +98,9 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const [waiting, setWaiting] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const messagesBoxRef = useRef<HTMLDivElement>(null)
+  // true quando o usuário rolou para cima manualmente
+  const userScrolledUp = useRef(false)
 
   useEffect(() => {
     setInput('')
@@ -115,8 +118,17 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   }, [mode, corpusId])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (!userScrolledUp.current) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
   }, [messages, waiting])
+
+  function handleMessagesScroll() {
+    const el = messagesBoxRef.current
+    if (!el) return
+    // considera "no fundo" quando distância até o fim é < 60px
+    userScrolledUp.current = el.scrollHeight - el.scrollTop - el.clientHeight > 60
+  }
 
   const corpus = corpora.find((c) => c.id === corpusId)
   const suggestions = corpus?.suggested_questions ?? []
@@ -133,6 +145,8 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   async function submit(question: string) {
     const q = question.trim()
     if (!q || waiting) return
+    // nova mensagem do usuário → sempre rolar para o fim
+    userScrolledUp.current = false
     setInput('')
     setMessages((prev) => [...prev, { role: 'user', content: q }])
     setWaiting(true)
@@ -187,11 +201,13 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
       )}
 
       <div
+        ref={messagesBoxRef}
         className="chat-messages"
         aria-live="polite"
         aria-label="Mensagens"
         aria-atomic="false"
         aria-relevant="additions"
+        onScroll={handleMessagesScroll}
       >
         {messages.map((m, i) => (
           <div key={i} className={`message message-${m.role}`}>

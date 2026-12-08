@@ -419,7 +419,9 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
   justify-self: center;
   max-width: var(--chat-w); width: 100%; margin-inline: auto;
   border-radius: 28px; padding: 32px;
-  height: min(640px, calc(100vh - 180px));
+  /* cresce com a conversa; para quando não há mensagens: min-height = tamanho original */
+  min-height: min(640px, calc(100dvh - 180px));
+  max-height: calc(100dvh - 128px); /* 80px header + 48px margem */
   display: flex; flex-direction: column;
   /* inherits bg/border from .panel */
 }
@@ -541,7 +543,8 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
   .brand-sub { display: none; }
   .panel--chat {
     max-width: 100%; border-radius: 20px; padding: 16px;
-    height: calc(100vh - 160px);
+    min-height: calc(100dvh - 160px);
+    max-height: calc(100dvh - 108px); /* 60px header mobile + 48px margem */
   }
   .message-user .message-bubble,
   .message-assistant .message-bubble { max-width: 90%; }
