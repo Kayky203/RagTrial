@@ -4,6 +4,7 @@ import { checkHealth } from './lib/api'
 import type { CorpusMeta } from './lib/api'
 import { loadCorpora, loadDocManifest, loadIndex, useAsync } from './lib/data'
 import { href, navigate, useRoute, type View } from './lib/route'
+import { BRAND, ROUTE_TITLE } from './lib/strings'
 import { Cases } from './views/Cases'
 import { Chat } from './views/Chat'
 import { Compare } from './views/Compare'
@@ -140,8 +141,8 @@ export default function App() {
         <div className="sidebar-logo">
           <LogoIcon />
           <div className="sidebar-brand">
-            <span className="sidebar-brand-name">Evals</span>
-            <span className="sidebar-brand-sub">Document AI</span>
+            <span className="sidebar-brand-name">{BRAND.name}</span>
+            <span className="sidebar-brand-sub">{BRAND.sub}</span>
           </div>
         </div>
 
@@ -223,7 +224,7 @@ export default function App() {
         {/* cabeçalho do conteúdo */}
         <header className="main-header">
           <div className="main-header-info">
-            <h1 className="main-title">Assistente de documentos</h1>
+            <h1 className="main-title">{ROUTE_TITLE[route.view] ?? ROUTE_TITLE['chat']}</h1>
             <span className="main-sub">{corpusName}</span>
           </div>
 

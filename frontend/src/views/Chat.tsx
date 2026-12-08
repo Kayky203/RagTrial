@@ -5,6 +5,7 @@ import { ApiError, demoAnswer, postChat } from '../lib/api'
 import type { Mode } from '../App'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { href } from '../lib/route'
+import { CHAT } from '../lib/strings'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -225,9 +226,9 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
       {isEmpty ? (
         <div className="chat-empty">
           <HeroIcon />
-          <span className="chat-evals-label">EVALS</span>
-          <h2 className="chat-welcome">Como posso ajudar?</h2>
-          <p className="chat-subtitle">Pergunte sobre os documentos de {corpusName}</p>
+          <span className="chat-evals-label">{CHAT.label}</span>
+          <h2 className="chat-welcome">{CHAT.welcome}</h2>
+          <p className="chat-subtitle">{CHAT.subtitle}</p>
           {sugestoes.length > 0 && (
             <div className="suggestion-cards">
               {sugestoes.map((s, i) => (
@@ -256,7 +257,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                 <div className="message-bubble">{m.content}</div>
               ) : (
                 <div className="message-bubble message-bubble--asst">
-                  <span className="msg-label">EVALS</span>
+                  <span className="msg-label">{CHAT.msgLabel}</span>
                   {m.error ? (
                     <div className="msg-error" role="alert">
                       <span>{m.error}</span>
@@ -289,7 +290,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           {waiting && (
             <div className="message message-assistant" aria-live="assertive">
               <div className="message-bubble message-bubble--asst">
-                <span className="msg-label">EVALS</span>
+                <span className="msg-label">{CHAT.msgLabel}</span>
                 <TypingDots />
                 {slowWarning && (
                   <p className="slow-warning">
