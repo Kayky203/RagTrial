@@ -473,7 +473,7 @@ details.as-table summary { cursor: pointer; color: var(--text-2); font-size: 0.8
 /* painel deslizante da direita */
 .drawer-panel {
   position: absolute; top: 0; right: 0; bottom: 0; z-index: 11;
-  width: 420px; max-width: 90%;
+  width: clamp(520px, 42%, 680px); max-width: 92%;
   background: var(--card); color: var(--text);
   border-left: 1px solid var(--card-border);
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.14);
