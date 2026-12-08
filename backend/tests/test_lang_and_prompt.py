@@ -184,3 +184,77 @@ def test_answer_v5_distinct_from_v4():
     v4 = system_prompt("answer_v4", subject="X", no_answer="N/A")
     v5 = system_prompt("answer_v5", subject="X", no_answer="N/A")
     assert v4 != v5
+
+
+# --- answer_v7 equivalência byte-a-byte ---
+
+
+def test_answer_v7_file_exists():
+    assert (PROMPTS_DIR / "answer_v7.md").is_file()
+
+
+def test_answer_v7_kayky_equals_v5_byte_for_byte():
+    """sem regras → v7 idêntico ao v5 para o corpus kayky."""
+    from app.config import get_corpus_meta
+
+    meta = get_corpus_meta("kayky")
+    assert meta is not None
+    kwargs = dict(subject=meta.subject, no_answer=meta.no_answer, subject_en=meta.subject_en)
+    v5 = system_prompt("answer_v5", **kwargs, rules=[])
+    v7 = system_prompt("answer_v7", **kwargs, rules=meta.rules)
+    assert v7 == v5
+
+
+def test_answer_v7_empresa_equals_v6_byte_for_byte():
+    """com regras de contrato → v7 idêntico ao v6 para o corpus empresa."""
+    from app.config import get_corpus_meta
+
+    meta = get_corpus_meta("empresa")
+    assert meta is not None
+    kwargs = dict(subject=meta.subject, no_answer=meta.no_answer, subject_en=meta.subject_en)
+    v6 = system_prompt("answer_v6", **kwargs, rules=[])
+    v7 = system_prompt("answer_v7", **kwargs, rules=meta.rules)
+    assert v7 == v6
+
+
+def test_answer_v7_subject_resolved_kayky():
+    from app.config import get_corpus_meta
+
+    meta = get_corpus_meta("kayky")
+    assert meta is not None
+    rendered = system_prompt(
+        "answer_v7", subject=meta.subject, no_answer=meta.no_answer, subject_en=meta.subject_en
+    )
+    assert "{{subject}}" not in rendered
+    assert meta.subject in rendered
+
+
+def test_answer_v7_subject_resolved_empresa():
+    from app.config import get_corpus_meta
+
+    meta = get_corpus_meta("empresa")
+    assert meta is not None
+    rendered = system_prompt(
+        "answer_v7",
+        subject=meta.subject,
+        no_answer=meta.no_answer,
+        subject_en=meta.subject_en,
+        rules=meta.rules,
+    )
+    assert "{{subject}}" not in rendered
+    assert "{{regras_do_corpus}}" not in rendered
+
+
+def test_answer_v7_no_rules_removes_placeholder_line():
+    """placeholder inteiro removido; não deixa linha em branco nem {{regras_do_corpus}}."""
+    rendered = system_prompt("answer_v7", subject="X", no_answer="N/A", rules=[])
+    assert "{{regras_do_corpus}}" not in rendered
+    assert "\n\n\n" not in rendered  # sem linha extra em branco
+
+
+def test_answer_v7_with_rules_injects_lines():
+    regras = ["Regra alpha.", "Regra beta."]
+    rendered = system_prompt("answer_v7", subject="X", no_answer="N/A", rules=regras)
+    assert "- Regra alpha." in rendered
+    assert "- Regra beta." in rendered
+    assert "{{regras_do_corpus}}" not in rendered

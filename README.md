@@ -22,7 +22,7 @@
 
 Um assistente de chat que responde perguntas sobre documentos, com suporte a múltiplos corpora: o corpus `kayky` usa dois arquivos Markdown (`curriculo.md` e `projetos.md` — experiência profissional real); o corpus `empresa` usa cinco PDFs de documentos internos de uma empresa fictícia (Vitta Distribuidora), indexados por página com extração layout. Um seletor no dashboard alterna entre os dois corpora sem recarregar a página. A pergunta do usuário vira um vetor de números, o sistema encontra os trechos mais próximos e o modelo de linguagem gera uma resposta fundamentada só nesses trechos.
 
-A parte mais importante não é o chat: é o painel de evals. Para cada configuração do pipeline, um runner roda um dataset de casos com resposta esperada (26 para `kayky`, 22 para `empresa`), chama um segundo modelo como juiz e devolve um veredicto por critério. Isso transforma "acho que ficou melhor" em "23/26 → 26/26, sem regressão em fidelidade" — o ciclo fechado que permite evoluir o pipeline com confiança.
+A parte mais importante não é o chat: é o painel de evals. Para cada configuração do pipeline, um runner roda um dataset de casos com resposta esperada (32 para `kayky`, 28 para `empresa`), chama um segundo modelo como juiz e devolve um veredicto por critério. Isso transforma "acho que ficou melhor" em "23/26 → 26/26, sem regressão em fidelidade" — o ciclo fechado que permite evoluir o pipeline com confiança.
 
 ---
 
@@ -108,7 +108,7 @@ cp .env.example .env
 | `JUDGE_MODEL` | ✓ | ex.: `gemini-2.0-flash` |
 | `EMBED_MODEL` | ✓ | ex.: `text-embedding-004` |
 | `RAG_TOP_K` | — | `12` |
-| `RAG_PROMPT_VERSION` | — | `answer_v2` |
+| `RAG_PROMPT_VERSION` | — | `answer_v6` |
 | `LLM_RPM` | — | `10` (requisições/minuto) |
 | `LLM_CACHE_DIR` | — | `.cache/llm` |
 | `CORS_ORIGINS` | — | `http://localhost:5173` (dev) |
@@ -122,7 +122,7 @@ cp .env.example .env
 
 **Frontend:** `Local: http://localhost:5173/` — se `VITE_API_URL` não estiver definido, o chat funciona em **modo demo** (respostas vêm do `demo-chat.json` gerado pelo `sync-data`).
 
-**Testes** (`make test`): `195 passed, 3 skipped`
+**Testes** (`make test`): `224 passed, 3 skipped`
 
 ### 5. Evals
 
@@ -164,7 +164,7 @@ project_evals/
 │   │   ├── llm.py            # cache em disco, retry/backoff, limitador de RPM
 │   │   ├── main.py           # FastAPI: POST /chat, GET /corpora, GET /health
 │   │   ├── schemas.py        # pydantic: fonte de verdade para JSON schema e tipos TS
-│   │   ├── prompts/          # answer_v1.md, answer_v2.md, answer_v3.md, judge_v1.md
+│   │   ├── prompts/          # answer_v1..v6.md, judge_v1.md
 │   │   └── export_schema.py  # gera evals/*.schema.json e frontend/src/types.ts
 │   ├── data/
 │   │   └── corpora/
@@ -177,11 +177,11 @@ project_evals/
 │   └── tests/                # pytest: 195 testes
 ├── evals/
 │   ├── datasets/
-│   │   ├── kayky.jsonl       # 26 casos reais: pergunta, resposta esperada, critérios
-│   │   └── empresa.jsonl     # 22 casos sintéticos (Vitta Distribuidora)
+│   │   ├── kayky.jsonl       # 32 casos reais: pergunta, resposta esperada, critérios (incl. 6 EN)
+│   │   └── empresa.jsonl     # 28 casos sintéticos (Vitta Distribuidora, incl. 6 EN)
 │   ├── results/
-│   │   ├── kayky/            # run-001..run-009.json + index.json (versionados no git)
-│   │   └── empresa/          # run-001.json + index.json
+│   │   ├── kayky/            # run-001..run-011.json + index.json (versionados no git)
+│   │   └── empresa/          # run-001..run-004.json + index.json
 │   ├── run.py                # runner CLI: --name, --resume, --rebuild-index, --corpus
 │   ├── compare.py            # deltas de pass-rate + flips por caso
 │   ├── dataset.py            # schema e validação do dataset
@@ -402,7 +402,7 @@ class Judge(Strict):
 
 **PDF indexado por página.** Cada página vira um ou mais chunks, não o documento inteiro. Isso limita o ruído por recuperação e preserva a localização (`p.N`) exibida na UI como "Documentos consultados".
 
-**Versão do prompt é imutável.** `answer_v1.md`, `answer_v2.md`, `judge_v1.md` nunca são editados. Uma mudança no prompt cria um arquivo novo e incrementa a constante. Isso garante que comparar `run-005` com `run-007` sempre faz sentido.
+**Versão do prompt é imutável.** `answer_v1.md` … `answer_v6.md`, `judge_v1.md` nunca são editados. Uma mudança no prompt cria um arquivo novo e incrementa a constante. Isso garante que comparar `run-005` com `run-011` sempre faz sentido.
 
 **TS types gerados, não escritos.** `frontend/src/types.ts` é gerado por `app/export_schema.py` a partir do pydantic. Uma mudança em `schemas.py` sem regenerar os tipos quebra o build — intencional.
 
@@ -431,10 +431,12 @@ Para regenerar uma tabela: `python scripts/gen_readme_table.py --corpus <id>`
 | `run-007` | dataset→v3 | 25/26 | 100% | 100% | 100% |
 | `run-008` | top\_k 8→12 | 26/26 | 100% | 100% | 100% |
 | `run-009` | – | 26/26 | 100% | 100% | 100% |
+| `run-010` | prompt→answer\_v4, dataset→v4 | 29/32 | 100% | 100% | 100% |
+| `run-011` | prompt→answer\_v5 | 32/32 | 100% | 100% | 100% |
 
 <!-- RESULTS:kayky:END -->
 
-**Takeaway:** o ganho de 88% → 100% em correção veio de três mudanças independentes — `top_k` maior (mais contexto), `answer_v2` (regra de listagem), e `must_include` any-of (remove falso negativo em f06). Fidelidade e relevância se mantiveram em 100% durante todo o processo. `run-009` confirmou o resultado com o dataset v3 sem alteração de config (latência média não medida por uso de cache).
+**Takeaway:** o ganho de 88% → 100% em correção veio de três mudanças independentes — `top_k` maior (mais contexto), `answer_v2` (regra de listagem), e `must_include` any-of (remove falso negativo em f06). Fidelidade e relevância se mantiveram em 100% durante todo o processo. `run-010/011` expandiram o dataset para 32 casos (+ 6 EN) e validaram o suporte a inglês: `answer_v5` atingiu 32/32 (100%) incluindo todos os casos EN.
 
 ### Corpus empresa (Vitta Distribuidora — fictícia)
 
@@ -443,10 +445,13 @@ Para regenerar uma tabela: `python scripts/gen_readme_table.py --corpus <id>`
 | Run | Mudança vs anterior | Correção k/n | Fidelidade | Relevância | Recusa |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | `run-001` | baseline | 21/22 | 100% | 100% | 100% |
+| `run-002` | prompt→answer\_v5, dataset→v4 | 24/28 | 100% | 100% | 100% |
+| `run-003` | prompt→answer\_v6, dataset→v5 | 25/28 | 100% | 100% | 100% |
+| `run-004` | – | 25/28 | 100% | 100% | 100% |
 
 <!-- RESULTS:empresa:END -->
 
-**Takeaway:** 21/22 no primeiro run com os mesmos hiperparâmetros de `kayky`. A falha é o caso s01 (cálculo de janela de 90 dias) — ver Limitações.
+**Takeaway:** 21/22 no baseline; dataset expandido para 28 casos (incluindo 6 EN) em run-002/003. `answer_v6` (+s04/s04_en corrigidos) atingiu 25/28 (89%). Falhas conhecidas: s01 (cálculo de janela de 90 dias), s05 (aritmética de receita), n04 (recusa incorreta) — ver Limitações.
 
 <details>
 <summary>Jornada dos runs</summary>
@@ -467,16 +472,37 @@ Para regenerar uma tabela: `python scripts/gen_readme_table.py --corpus <id>`
 
 **run-009 — rerun com dataset v3**: 26/26 ✓. Mesma config de run-008; confirma a estabilidade do resultado. Latências não registradas (respostas servidas do cache de disco).
 
+**run-010 — answer_v4 + dataset v4**: 29/32 (91%). Dataset expandido com 6 casos EN por corpus. `answer_v4` adicionou regra de idioma; três falhas EN: recusa ficou em PT (v4 usava placeholder PT único) e heurística de idioma errava em s06_en por "OS" colidindo com stopword PT.
+
+**run-011 — answer_v5**: 32/32 ✓. `answer_v5` incluiu as duas frases literais de recusa (EN e PT); heurística de stopwords corrigida. 100% incluindo todos os 6 casos EN.
+
 </details>
+
+---
+
+## 🌐 Respostas em inglês
+
+O sistema responde em inglês quando a pergunta for inteiramente em inglês — sem biblioteca de detecção de idioma, sem roteamento no backend.
+
+**Como funciona:** `answer_v6` (prompt padrão) instrui o modelo: "responda no idioma da pergunta — inteiramente inglês → inglês; caso contrário → português (pt-BR)". A inferência do idioma fica a cargo do modelo, que é robusto o suficiente para isso.
+
+**Limites conhecidos:**
+- Perguntas mistas (ex.: "What é a stack dele?") ou muito curtas ("MySQL?") → resposta em português. O modelo interpreta ambiguidade como português.
+- O modo demo e as perguntas sugeridas no seletor de corpus estão em português; o chat ao vivo responde em inglês normalmente se a pergunta for em inglês.
+- A recusa ("não sei") também segue o idioma: perguntas em inglês recebem "I don't know: that information is not in the documents about Kayky Souza."
+
+**Validação:** 6 casos EN por corpus (2 fact, 2 synthesis, 2 no\_answer) no dataset v5; `run-011` (kayky) e `run-003/004` (empresa) passaram 100% nos casos EN.
+
+---
 
 ### ⚠️ Limitações
 
-- **Conjunto de desenvolvimento** (n=26 kayky / n=22 empresa): todas as decisões de hiperparâmetro foram tomadas sobre os mesmos casos. O Wilson lower bound para 26/26 com IC 95% é ~87% — o "100%" pode não generalizar para perguntas inéditas.
+- **Conjunto de desenvolvimento** (n=32 kayky / n=28 empresa): todas as decisões de hiperparâmetro foram tomadas sobre os mesmos casos. O Wilson lower bound para 32/32 com IC 95% é ~89% — o "100%" pode não generalizar para perguntas inéditas.
 - **Variância não medida**: cada configuração foi rodada uma vez. Um segundo run com os mesmos parâmetros pode dar resultado diferente por não-determinismo do modelo.
 - **Avaliação humana pendente**: os casos de síntese com múltiplos empregadores foram validados manualmente durante o desenvolvimento, mas não há taxa de concordância sistemática entre o juiz LLM e um avaliador humano.
-- **Falha conhecida (s01, empresa):** o modelo lite erra o cálculo de janela de 90 dias (somar 90 dias a 05/12/2026 e filtrar vencimentos dentro do período) — falha mantida intencionalmente para medir progresso futuro com `answer_v3`.
-- **Dataset Vitta sintético:** os 22 casos do corpus `empresa` foram criados a partir dos próprios documentos da empresa fictícia; não há validador humano externo como ground truth.
-- **Hiperparâmetros ajustados no dev set de kayky:** `top_k=12` foi escolhido sobre os 26 casos de Markdown e reaproveitado em `empresa` (PDFs) sem busca independente.
+- **Falhas conhecidas (empresa):** s01 (cálculo de janela de 90 dias — somar 90 dias a 05/12/2026 e filtrar vencimentos), s05 (aritmética de receita — erro de carry em somas de três parcelas), n04 (recusa incorreta) — mantidas como metas de melhoria futura.
+- **Dataset Vitta sintético:** os 28 casos do corpus `empresa` foram criados a partir dos próprios documentos da empresa fictícia; não há validador humano externo como ground truth.
+- **Hiperparâmetros ajustados no dev set de kayky:** `top_k=12` foi escolhido sobre os 32 casos de Markdown e reaproveitado em `empresa` (PDFs) sem busca independente.
 
 ---
 

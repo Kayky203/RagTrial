@@ -266,10 +266,24 @@
 - **Lição:** o LLM-juiz precisa de calibração humana periódica: um `expected` impreciso produz falsos negativos silenciosos. Revisar casos com discrepância recorrente entre runs é parte do ciclo de manutenção do dataset.
 
 ### Defaults RAG: top_k=8 e answer_v2 após runs 001–005 *(substituída)*
-- **Status:** Substituída — `top_k` foi elevado para 12 em run-008; ver [ADR-0013](adr/0013-top-k-8.md) e [ADR-0014](adr/0014-top-k-12.md)
+- **Status:** Substituída — `top_k` foi elevado para 12 em run-008; `rag_prompt_version` atualizado para `answer_v6` nesta entrada; ver [ADR-0013](adr/0013-top-k-8.md) e [ADR-0014](adr/0014-top-k-12.md)
 - **Decisão (original):** `Settings.rag_top_k = 8` e `Settings.rag_prompt_version = "answer_v2"` como defaults após runs 001–005. `answer_v2` continua o default.
 - **Por quê:** top_k=8 aumentava recall sem custo perceptível de latência; answer_v2 reduziu omissões em perguntas de síntese.
 - **Rejeitado:** alterar `rag.TOP_K` e `rag.PROMPT_VERSION` diretamente (constantes de módulo não são configuráveis via env).
+
+### Padrão passa a answer_v7 (regras de corpus desacopladas do prompt)
+- **Status:** Ativa
+- **Decisão:** `Settings.rag_prompt_version` atualizado para `"answer_v7"`. `answer_v7` = `answer_v5` + placeholder `{{regras_do_corpus}}`; cada corpus declara suas regras em `corpus.json["regras"]` (lista de strings). `rag.py` injeta as regras como linhas `"- rule"` ou remove o placeholder sem deixar linha em branco se a lista for vazia.
+- **Motivo:** `answer_v6` embutiu a regra de contrato no prompt compartilhado. run-012 (kayky) mostrou que a regra de domínio da Vitta Distribuidora confundiu o modelo para perguntas sobre o Kayky — regressão em s04/s05. Mover a regra para `corpus.json` isola o impacto: cada corpus aplica só suas regras.
+- **Equivalência provada por teste:** `render(v7, kayky) == render(v5, kayky)` e `render(v7, empresa) == render(v6, empresa)` byte-a-byte.
+- **Rejeitado:** manter regra no prompt compartilhado (contamina corpora irrelevantes); prompt separado por corpus (proliferação de arquivos, duplica regras comuns).
+
+### Padrão passa a answer_v6 *(substituída por answer_v7)*
+- **Status:** Substituída
+- **Decisão (original):** `Settings.rag_prompt_version` atualizado de `"answer_v2"` para `"answer_v6"` como prompt padrão do sistema (chat e eval runs sem `--prompt-version` explícito).
+- **Motivo:** `answer_v6` acumula todas as melhorias anteriores — regra de idioma (EN/PT-BR via instrução no prompt), recusa bilíngue explícita com `{{subject_en}}` e regra de ID+fornecedor para contratos.
+- **Evidência:** run-011 kayky (answer_v5, 32/32, 100%), run-003/004 empresa (answer_v6, 25/28, 89%). Falhas conhecidas: s01 (cálculo de janela de 90 dias), s05 (aritmética de receita), n04 (recusa incorreta) — mantidas como metas de melhoria futura.
+- **Por que foi substituída:** run-012 kayky com answer_v6 mostrou regressão em s04/s05 — regra de contrato da Vitta no prompt compartilhado degradou respostas sobre o Kayky.
 
 ### `answer_v2.md`: regra extra para perguntas de resumo/visão geral
 - **Status:** Ativa — ver [ADR-0003](adr/0003-prompts-versionados-imutaveis.md)

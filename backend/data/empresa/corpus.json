@@ -4,6 +4,9 @@
   "description": "Empresa fictícia: receita diária, contratos com fornecedores, política de compras, pedidos e memorando de revisão.",
   "subject": "a Vitta Distribuidora",
   "subject_en": "Vitta Distribuidora",
+  "regras": [
+    "Ao citar um contrato, sempre inclua o nome do fornecedor junto ao ID (ex.: CT-2023-019 (Plásticos Norte))."
+  ],
   "suggested_questions": [
     "Qual foi a receita estimada para o dia 2 de dezembro de 2026?",
     "Quando vence o contrato com a Plásticos Norte?",

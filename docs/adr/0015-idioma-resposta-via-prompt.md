@@ -49,5 +49,10 @@ answer_v4`.
 ### Perdas
 - A checagem de idioma é sobre a resposta gerada (não a pergunta): se o modelo ignora a instrução,
   a falha aparece como `correctness=false` mas o motivo fica no campo `reason`.
-- `answer_v2` continua o default; `answer_v4` precisa ser selecionado explicitamente via
-  `--prompt-version` — não é transparente para usuários do chat até o default ser atualizado.
+- O suporte a EN só é transparente ao usuário quando o default do sistema é uma versão com
+  a regra de idioma. Atualizado: `rag_prompt_version = "answer_v7"` a partir do branch
+  `feat/padrao-v6` — o chat agora responde em EN por padrão sem configuração extra.
+- `answer_v6` introduziu a regra de contrato diretamente no prompt compartilhado, o que degradou
+  kayky em run-012 (regra de domínio irrelevante confundiu o modelo). `answer_v7` move as regras
+  específicas de corpus para `corpus.json` via `{{regras_do_corpus}}`; a equivalência com v5/v6
+  por corpus é provada por teste automatizado.
