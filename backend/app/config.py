@@ -91,8 +91,27 @@ class Settings(BaseSettings):
     llm_rpm: int = 10  # requests per minute, cache hits don't count
     llm_max_retries: int = 5
     llm_cache_dir: Path = ROOT / ".cache" / "llm"
-    gemini_timeout_s: int = 30  # timeout por chamada à api
+    gemini_timeout_s: int = 20  # timeout por chamada à api (s)
     gemini_max_retries: int = 3  # tentativas antes de retornar 503
+
+    # fallback: se GEMINI_FALLBACK_MODELS não for definido, sem fallback
+    gemini_fallback_models_raw: str = Field(
+        default="",
+        validation_alias="gemini_fallback_models",
+    )
+    gemini_fallback_after: int = 2  # tentativas no modelo primário antes de trocar
+    gemini_total_budget_s: float = 50.0  # orçamento total de tempo na cadeia de fallback
+
+    @field_validator("gemini_fallback_models_raw", mode="before")
+    @classmethod
+    def _coerce_fallback_models(cls, v: object) -> str:
+        if isinstance(v, list):
+            return ",".join(str(x) for x in v)
+        return str(v) if v is not None else ""
+
+    @property
+    def gemini_fallback_models(self) -> list[str]:
+        return [m.strip() for m in self.gemini_fallback_models_raw.split(",") if m.strip()]
 
     rag_top_k: int = 12  # chunks retrieved for /chat and default eval runs
     rag_prompt_version: str = "answer_v7"  # answer prompt for /chat and default eval runs

@@ -1,4 +1,4 @@
-"""gemini wrapper: disk cache, retry com backoff/jitter, timeout, rpm limiter, logging."""
+"""gemini wrapper: disk cache, retry com backoff/jitter, timeout, rpm limiter, fallback chain."""
 
 import concurrent.futures
 import hashlib
@@ -28,6 +28,7 @@ SLOW_CALL_S = 8.0  # avisa no log se a chamada demorar mais que isso
 
 _waits = threading.local()
 _cache_hits = threading.local()
+_last_model = threading.local()
 
 
 def waited_s() -> float:
@@ -40,12 +41,21 @@ def last_was_cached() -> bool:
     return getattr(_cache_hits, "hit", False)
 
 
+def last_model_used() -> str:
+    """modelo que respondeu o último generate() nesta thread; vazio = modelo primário."""
+    return getattr(_last_model, "name", "")
+
+
 class QuotaExhausted(Exception):
     """cota diária atingida: não adianta tentar hoje."""
 
 
 class CallTimeout(Exception):
     """chamada http excedeu o timeout configurado."""
+
+
+class BudgetExhausted(Exception):
+    """orçamento total de tempo da cadeia de fallback esgotado."""
 
 
 class RateLimiter:
@@ -154,11 +164,14 @@ class LLM:
         max_retries: int = 3,
         base_delay: float = 2.0,
         max_delay: float = 60.0,
-        timeout_s: float = 30.0,
+        timeout_s: float = 20.0,
         jitter_factor: float = 0.25,  # fração do backoff adicionada como jitter aleatório
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
         _run: Callable[[Callable, float], Any] | None = None,
+        fallback_models: list[str] | None = None,
+        fallback_after: int = 2,  # tentativas no modelo atual antes de trocar
+        total_budget_s: float = 50.0,
     ):
         self.client = client
         self.answer_model = answer_model
@@ -173,19 +186,39 @@ class LLM:
         self.sleep = sleep
         self._clock = clock
         self._run = _run if _run is not None else _default_run
+        self.fallback_models: list[str] = list(fallback_models) if fallback_models else []
+        self.fallback_after = fallback_after
+        self.total_budget_s = total_budget_s
 
     def _throttle(self, seconds: float) -> None:
         _waits.s = waited_s() + seconds
         self.sleep(seconds)
 
-    def _call(self, fn: Callable[[], Any], label: str = "call") -> Any:
-        total = self.max_retries + 1
+    def _call(
+        self,
+        fn: Callable[[], Any],
+        label: str = "call",
+        *,
+        max_retries_override: int | None = None,
+        deadline: float | None = None,
+    ) -> Any:
+        effective_retries = (
+            max_retries_override if max_retries_override is not None else self.max_retries
+        )
+        total = effective_retries + 1
         for attempt in range(total):
+            if deadline is not None:
+                remaining = deadline - self._clock()
+                if remaining <= 0:
+                    raise BudgetExhausted("orçamento de tempo esgotado")
+                effective_timeout = min(self.timeout_s, remaining)
+            else:
+                effective_timeout = self.timeout_s
             self.limiter.acquire()
             logger.info("[gemini] %s tentativa=%d/%d", label, attempt + 1, total)
             t0 = self._clock()
             try:
-                result = self._run(fn, self.timeout_s)
+                result = self._run(fn, effective_timeout)
                 elapsed = self._clock() - t0
                 if elapsed > SLOW_CALL_S:
                     logger.warning(
@@ -194,8 +227,7 @@ class LLM:
                 logger.info("[gemini] %s ok em %.1fs", label, elapsed)
                 return result
             except CallTimeout:
-                elapsed = self._clock() - t0
-                if attempt == self.max_retries:
+                if attempt == effective_retries:
                     raise
                 backoff = min(self.base_delay * 2**attempt, self.max_delay)
                 jitter = random.uniform(0, backoff * self.jitter_factor)
@@ -212,7 +244,7 @@ class LLM:
                     raise QuotaExhausted(
                         f"daily quota exhausted ({e.code} {e.status}): {e.message}"
                     ) from e
-                if not is_retryable(e) or attempt == self.max_retries:
+                if not is_retryable(e) or attempt == effective_retries:
                     raise
                 backoff = min(self.base_delay * 2**attempt, self.max_delay)
                 jitter = random.uniform(0, backoff * self.jitter_factor)
@@ -237,36 +269,69 @@ class LLM:
         json_mode: bool = False,
         *,
         no_cache: bool = False,
+        allow_fallback: bool = True,
     ) -> str:
         model = model or self.answer_model
-        key = self.cache.key(
-            op="generate",
-            model=model,
-            prompt=prompt,
-            system=system,
-            temperature=temperature,
-            json_mode=json_mode,
+        models_chain = (
+            [model] + self.fallback_models if (allow_fallback and self.fallback_models) else [model]
         )
-        if not no_cache and (hit := self.cache.get(key)) is not None:
-            _cache_hits.hit = True
-            return hit
-        _cache_hits.hit = False
-
-        config = types.GenerateContentConfig(
+        cfg = types.GenerateContentConfig(
             system_instruction=system,
             temperature=temperature,
             response_mime_type="application/json" if json_mode else None,
         )
-        resp = self._call(
-            lambda: self.client.models.generate_content(  # noqa: E501
-                model=model, contents=prompt, config=config
-            ),
-            label=f"generate model={model}",
-        )
-        text = resp.text or ""
-        if text:
-            self.cache.set(key, text)
-        return text
+        has_fallback = len(models_chain) > 1
+        deadline = (self._clock() + self.total_budget_s) if has_fallback else None
+        # com fallback: cada modelo tem fallback_after tentativas; sem fallback: max_retries normal
+        attempts_per_model = self.fallback_after if has_fallback else (self.max_retries + 1)
+
+        last_exc: BaseException | None = None
+        for idx, m in enumerate(models_chain):
+            key = self.cache.key(
+                op="generate",
+                model=m,
+                prompt=prompt,
+                system=system,
+                temperature=temperature,
+                json_mode=json_mode,
+            )
+            if not no_cache and (hit := self.cache.get(key)) is not None:
+                _cache_hits.hit = True
+                _last_model.name = "" if idx == 0 else m
+                return hit
+            if idx == 0:
+                _cache_hits.hit = False
+
+            try:
+                resp = self._call(
+                    lambda mm=m: self.client.models.generate_content(
+                        model=mm, contents=prompt, config=cfg
+                    ),
+                    label=f"generate model={m}",
+                    max_retries_override=attempts_per_model - 1,
+                    deadline=deadline,
+                )
+                text = resp.text or ""
+                if text:
+                    self.cache.set(key, text)
+                # vazio = modelo primário; preenchido = modelo de fallback
+                _last_model.name = "" if idx == 0 else m
+                return text
+            except BudgetExhausted:
+                raise
+            except QuotaExhausted:
+                raise
+            except (errors.APIError, CallTimeout) as e:
+                last_exc = e
+                if idx < len(models_chain) - 1:
+                    reason = str(e.code) if isinstance(e, errors.APIError) else "timeout"
+                    logger.warning(
+                        "[gemini] fallback %s->%s motivo=%s", m, models_chain[idx + 1], reason
+                    )
+
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError("unreachable")  # pragma: no cover
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         keys = [self.cache.key(op="embed", model=self.embed_model, text=t) for t in texts]
@@ -300,6 +365,9 @@ def default_llm() -> LLM:
         rpm=s.llm_rpm,
         max_retries=s.gemini_max_retries,
         timeout_s=s.gemini_timeout_s,
+        fallback_models=s.gemini_fallback_models,
+        fallback_after=s.gemini_fallback_after,
+        total_budget_s=s.gemini_total_budget_s,
     )
 
 
@@ -311,8 +379,17 @@ def generate(
     json_mode: bool = False,
     *,
     no_cache: bool = False,
+    allow_fallback: bool = True,
 ) -> str:
-    return default_llm().generate(prompt, system, temperature, model, json_mode, no_cache=no_cache)
+    return default_llm().generate(
+        prompt,
+        system,
+        temperature,
+        model,
+        json_mode,
+        no_cache=no_cache,
+        allow_fallback=allow_fallback,
+    )
 
 
 def embed(texts: list[str]) -> list[list[float]]:

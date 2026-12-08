@@ -97,6 +97,18 @@
           ],
           "default": null,
           "title": "Error"
+        },
+        "model_used": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Used"
         }
       },
       "required": [
@@ -111,7 +123,8 @@
         "judge",
         "latency_ms",
         "cached",
-        "error"
+        "error",
+        "model_used"
       ],
       "title": "Case",
       "type": "object"

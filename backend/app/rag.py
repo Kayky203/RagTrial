@@ -42,6 +42,7 @@ class RagResult(BaseModel):
     answer: str
     contexts: list[ContextItem]
     cached: bool = False  # true when the llm answer was served from the disk cache
+    model_used: str = ""  # vazio = modelo primário; preenchido = modelo de fallback
 
 
 def is_header(line: str) -> bool:
@@ -385,6 +386,7 @@ def answer(
     embed: EmbedFn | None = None,
     generate: GenerateFn | None = None,
     no_cache: bool = False,
+    allow_fallback: bool = True,
 ) -> RagResult:
     if index is None:
         index = get_index(corpus_id, chunk_strategy, chunk_size, pdf_extract_mode)
@@ -413,11 +415,14 @@ def answer(
             system=sys,
             temperature=0.0,
             no_cache=no_cache,
+            allow_fallback=allow_fallback,
         )
         cached = llm.last_was_cached()
+        model_used = llm.last_model_used()
     else:
         text = generate(build_prompt(question, chunks), system=sys, temperature=0.0)
         cached = False
+        model_used = ""
     return RagResult(
         answer=text.strip() or effective_no_answer,
         contexts=[
@@ -425,4 +430,5 @@ def answer(
             for c, score in chunks_scored
         ],
         cached=cached,
+        model_used=model_used,
     )

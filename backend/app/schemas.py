@@ -58,6 +58,7 @@ class Case(Strict):
     latency_ms: float | None = Field(default=None, ge=0)  # null when rag errored
     cached: bool = False  # true when the answer was served from the llm disk cache
     error: str | None = None
+    model_used: str | None = None  # set when a fallback model answered instead of the primary
 
 
 class PassRate(Strict):

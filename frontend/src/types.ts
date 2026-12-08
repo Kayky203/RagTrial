@@ -13,6 +13,7 @@ export interface Case {
   latency_ms: number | null;
   cached: boolean;
   error: string | null;
+  model_used: string | null;
 }
 
 export type Category = "fact" | "synthesis" | "no_answer";

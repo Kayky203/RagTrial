@@ -20,7 +20,7 @@ from app.config import (
     get_cors_origins_at_startup,
     get_settings,
 )
-from app.llm import CallTimeout, QuotaExhausted
+from app.llm import BudgetExhausted, CallTimeout, QuotaExhausted
 
 logger = logging.getLogger(__name__)
 
@@ -241,7 +241,7 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
             top_k=s.rag_top_k,
             prompt_version=s.rag_prompt_version,
         )
-    except (CallTimeout, QuotaExhausted) as e:
+    except (CallTimeout, QuotaExhausted, BudgetExhausted) as e:
         secs = _until_midnight() if isinstance(e, QuotaExhausted) else 60
         return JSONResponse(
             status_code=503,
@@ -270,6 +270,6 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
             ContextItem(text=c.text, score=c.score, source=c.source, page=c.page)
             for c in result.contexts
         ],
-        answer_model=s.answer_model,
+        answer_model=result.model_used or s.answer_model,
         latency_ms=latency_ms,
     )

@@ -492,6 +492,7 @@ def test_effective_config_drives_rag(env, monkeypatch):
         "prompt_version": "answer_v1",
         "pdf_extract_mode": "layout",
         "no_cache": False,
+        "allow_fallback": False,
     }
     assert seen == [expected]
     config_keys = {"top_k", "chunk_strategy", "chunk_size", "prompt_version"}

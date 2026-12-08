@@ -35,7 +35,8 @@
       },
       "latency_ms": 820.0,
       "cached": false,
-      "error": null
+      "error": null,
+      "model_used": null
     },
     {
       "id": "fact-002",
@@ -59,7 +60,8 @@
       },
       "latency_ms": 700.0,
       "cached": false,
-      "error": null
+      "error": null,
+      "model_used": null
     },
     {
       "id": "synthesis-001",
@@ -82,7 +84,8 @@
       },
       "latency_ms": 1430.0,
       "cached": false,
-      "error": null
+      "error": null,
+      "model_used": null
     },
     {
       "id": "synthesis-002",
@@ -96,7 +99,8 @@
       "judge": null,
       "latency_ms": null,
       "cached": false,
-      "error": "ServerError: 503 UNAVAILABLE"
+      "error": "ServerError: 503 UNAVAILABLE",
+      "model_used": null
     },
     {
       "id": "no-answer-001",
@@ -116,7 +120,8 @@
       },
       "latency_ms": 640.0,
       "cached": false,
-      "error": null
+      "error": null,
+      "model_used": null
     }
   ],
   "summary": {

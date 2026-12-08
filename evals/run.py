@@ -104,6 +104,7 @@ def run_case(
     answer, contexts, missing, forbidden = "", [], [], []
     verdict, latency, error = None, None, None
     cached = False
+    model_used: str | None = None
     try:
         t0, w0 = clock(), waited()
         res = answer_fn(dc.question)
@@ -112,6 +113,7 @@ def run_case(
         latency = round(max(elapsed, 0.0) * 1000, 1)
         answer, contexts = res.answer, [c.text for c in res.contexts]
         cached = getattr(res, "cached", False)
+        model_used = getattr(res, "model_used", None) or None
 
         missing = missing_terms(answer, dc.must_include)
         forbidden = forbidden_terms(answer, dc.must_not_include)
@@ -170,6 +172,7 @@ def run_case(
         latency_ms=latency,
         cached=cached,
         error=error,
+        model_used=model_used,
     )
 
 
@@ -383,7 +386,12 @@ def apply_overrides(config: RunConfig, overrides: dict | None) -> RunConfig:
     return config
 
 
-def rag_answer_fn(config: RunConfig, *, no_cache: bool = False) -> AnswerFn:
+def rag_answer_fn(
+    config: RunConfig,
+    *,
+    no_cache: bool = False,
+    allow_fallback: bool = False,
+) -> AnswerFn:
     """rag.answer bound to the run config, so recorded config == what actually ran."""
 
     def answer(question: str) -> rag.RagResult:
@@ -396,6 +404,7 @@ def rag_answer_fn(config: RunConfig, *, no_cache: bool = False) -> AnswerFn:
             prompt_version=config.prompt_version,
             pdf_extract_mode=config.pdf_extract_mode,
             no_cache=no_cache,
+            allow_fallback=allow_fallback,
         )
 
     return answer
@@ -408,6 +417,7 @@ def execute(
     *,
     corpus_id: str = DEFAULT_CORPUS,
     no_cache: bool = False,
+    allow_fallback: bool = False,
     dataset_path: Path | None = None,
     sources_dir: Path | None = None,
     results_dir: Path | None = None,
@@ -436,7 +446,9 @@ def execute(
     if not cases:
         raise ValueError("no cases selected")
 
-    answer_fn, judge_fn = _deps(answer_fn, judge_fn, config, no_cache=no_cache)
+    answer_fn, judge_fn = _deps(
+        answer_fn, judge_fn, config, no_cache=no_cache, allow_fallback=allow_fallback
+    )
     run = run_eval(name, cases, config, answer_fn, judge_fn, log)
     return _save(run, eff_results, log)
 
@@ -505,9 +517,10 @@ def _deps(
     config: RunConfig,
     *,
     no_cache: bool = False,
+    allow_fallback: bool = False,
 ) -> tuple[AnswerFn, JudgeFn]:
     if answer_fn is None:
-        answer_fn = rag_answer_fn(config, no_cache=no_cache)
+        answer_fn = rag_answer_fn(config, no_cache=no_cache, allow_fallback=allow_fallback)
     if judge_fn is None:
         from app.config import get_corpus_meta
         from app.judge import judge
@@ -554,6 +567,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--prompt-version", help=f"answer prompt (default {rag.PROMPT_VERSION})")
     p.add_argument("--no-cache", action="store_true", help="bypass llm disk cache for answer calls")
+    p.add_argument(
+        "--allow-fallback",
+        action="store_true",
+        help="habilita troca de modelo quando o primário está indisponível"
+        " (requer GEMINI_FALLBACK_MODELS)",
+    )
     args = p.parse_args(argv)
     overrides = {k: getattr(args, k) for k in OVERRIDABLE}
     run_only = [args.limit, args.category, *overrides.values()]
@@ -582,6 +601,7 @@ def main(argv: list[str] | None = None) -> int:
                 corpus_id=args.corpus,
                 overrides=overrides,
                 no_cache=args.no_cache,
+                allow_fallback=args.allow_fallback,
             )
     except (DatasetError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
