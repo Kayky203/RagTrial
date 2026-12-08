@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     llm_cache_dir: Path = ROOT / ".cache" / "llm"
 
     rag_top_k: int = 12  # chunks retrieved for /chat and default eval runs
-    rag_prompt_version: str = "answer_v2"  # answer prompt for /chat and default eval runs
+    rag_prompt_version: str = "answer_v6"  # answer prompt for /chat and default eval runs
     default_corpus: str = "kayky"  # corpus used by /chat when none is specified
 
     chat_rpm: int = 30  # per-IP requests per minute for /chat; 0 = disabled

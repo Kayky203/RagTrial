@@ -266,10 +266,17 @@
 - **Lição:** o LLM-juiz precisa de calibração humana periódica: um `expected` impreciso produz falsos negativos silenciosos. Revisar casos com discrepância recorrente entre runs é parte do ciclo de manutenção do dataset.
 
 ### Defaults RAG: top_k=8 e answer_v2 após runs 001–005 *(substituída)*
-- **Status:** Substituída — `top_k` foi elevado para 12 em run-008; ver [ADR-0013](adr/0013-top-k-8.md) e [ADR-0014](adr/0014-top-k-12.md)
+- **Status:** Substituída — `top_k` foi elevado para 12 em run-008; `rag_prompt_version` atualizado para `answer_v6` nesta entrada; ver [ADR-0013](adr/0013-top-k-8.md) e [ADR-0014](adr/0014-top-k-12.md)
 - **Decisão (original):** `Settings.rag_top_k = 8` e `Settings.rag_prompt_version = "answer_v2"` como defaults após runs 001–005. `answer_v2` continua o default.
 - **Por quê:** top_k=8 aumentava recall sem custo perceptível de latência; answer_v2 reduziu omissões em perguntas de síntese.
 - **Rejeitado:** alterar `rag.TOP_K` e `rag.PROMPT_VERSION` diretamente (constantes de módulo não são configuráveis via env).
+
+### Padrão passa a answer_v6
+- **Status:** Ativa
+- **Decisão:** `Settings.rag_prompt_version` atualizado de `"answer_v2"` para `"answer_v6"` como prompt padrão do sistema (chat e eval runs sem `--prompt-version` explícito).
+- **Motivo:** `answer_v6` acumula todas as melhorias anteriores — regra de idioma (EN/PT-BR via instrução no prompt), recusa bilíngue explícita com `{{subject_en}}` e regra de ID+fornecedor para contratos.
+- **Evidência:** run-011 kayky (answer_v5, 32/32, 100%), run-003/004 empresa (answer_v6, 25/28, 89%). Falhas conhecidas: s01 (cálculo de janela de 90 dias), s05 (aritmética de receita), n04 (recusa incorreta) — mantidas como metas de melhoria futura.
+- **Rejeitado:** manter answer_v2 como default (não suporta EN; regra de contrato ausente); fazer o deploy em dois passos (config e prompt separados aumentam janela de inconsistência).
 
 ### `answer_v2.md`: regra extra para perguntas de resumo/visão geral
 - **Status:** Ativa — ver [ADR-0003](adr/0003-prompts-versionados-imutaveis.md)
