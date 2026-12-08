@@ -353,11 +353,17 @@ def system_prompt(
     subject: str = "",
     no_answer: str = "",
     subject_en: str = "",
+    rules: list[str] | None = None,
 ) -> str:
     text = prompt_path(version).read_text()
     text = text.replace("{{NO_ANSWER}}", no_answer or NO_ANSWER)
     text = text.replace("{{subject_en}}", subject_en or subject)
     text = text.replace("{{subject}}", subject)
+    if rules:
+        text = text.replace("{{regras_do_corpus}}", "\n".join(f"- {r}" for r in rules))
+    else:
+        # remove a linha do placeholder sem deixar linha em branco
+        text = text.replace("{{regras_do_corpus}}\n", "")
     return text
 
 
@@ -388,13 +394,18 @@ def answer(
     subject = meta.subject if meta else ""
     subject_en = meta.subject_en if meta else ""
     effective_no_answer = meta.no_answer if meta else NO_ANSWER
+    rules = meta.rules if meta else []
 
     if not chunks_scored:
         return RagResult(answer=effective_no_answer, contexts=[])
 
     chunks = [c for c, _ in chunks_scored]
     sys = system_prompt(
-        prompt_version, subject=subject, no_answer=effective_no_answer, subject_en=subject_en
+        prompt_version,
+        subject=subject,
+        no_answer=effective_no_answer,
+        subject_en=subject_en,
+        rules=rules,
     )
     if generate is None:
         text = llm.generate(

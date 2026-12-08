@@ -1,7 +1,7 @@
 """settings from env / root .env. model names are never hardcoded."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,7 +20,8 @@ class CorpusMeta:
     subject: str
     subject_en: str  # nome do sujeito em inglês (fallback: subject)
     no_answer: str
-    suggested_questions: list[str]
+    rules: list[str] = field(default_factory=list)  # regras específicas do corpus
+    suggested_questions: list[str] = field(default_factory=list)
 
 
 _REQUIRED_CORPUS_FIELDS = {"id", "name", "description", "subject", "suggested_questions"}
@@ -58,6 +59,7 @@ def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
         subject=subject,
         subject_en=subject_en,
         no_answer=no_answer,
+        rules=data.get("regras", []),
         suggested_questions=data["suggested_questions"],
     )
 
@@ -85,7 +87,7 @@ class Settings(BaseSettings):
     llm_cache_dir: Path = ROOT / ".cache" / "llm"
 
     rag_top_k: int = 12  # chunks retrieved for /chat and default eval runs
-    rag_prompt_version: str = "answer_v6"  # answer prompt for /chat and default eval runs
+    rag_prompt_version: str = "answer_v7"  # answer prompt for /chat and default eval runs
     default_corpus: str = "kayky"  # corpus used by /chat when none is specified
 
     chat_rpm: int = 30  # per-IP requests per minute for /chat; 0 = disabled
