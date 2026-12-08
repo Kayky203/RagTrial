@@ -28,11 +28,11 @@ function SendIcon() {
 
 function HeroIcon() {
   return (
-    <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <rect width="48" height="48" rx="14" fill="var(--tint)"/>
-      <path d="M14 16h20M14 23h16M14 30h12" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round"/>
-      <circle cx="36" cy="30" r="6" fill="var(--accent)"/>
-      <path d="M34 30h4M36 28v4" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="18" fill="var(--tint)"/>
+      <path d="M18 21h28M18 31h22M18 41h16" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="48" cy="41" r="8" fill="var(--accent)"/>
+      <path d="M45 41h6M48 38v6" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
     </svg>
   )
 }
@@ -185,6 +185,8 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     if (!q || waiting) return
     userScrolledUp.current = false
     setInput('')
+    // reset altura do textarea
+    if (inputRef.current) inputRef.current.style.height = 'auto'
     setMessages((prev) => [...prev, { role: 'user', content: q }])
     setWaiting(true)
     try {
@@ -310,7 +312,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             Nova conversa
           </button>
         )}
-        <div className="chat-input-row">
+        <div className="chat-input-wrap">
           <label htmlFor="chat-input" className="skip">Sua pergunta</label>
           <textarea
             id="chat-input"
@@ -318,7 +320,12 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             className="chat-textarea"
             value={input}
             placeholder={`Pergunte sobre ${corpusName}…`}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value)
+              // auto-crescimento: 1 linha min, 5 linhas max
+              e.target.style.height = 'auto'
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
@@ -327,7 +334,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             }}
             disabled={waiting}
             maxLength={500}
-            rows={2}
+            rows={1}
             aria-label="Sua pergunta"
           />
           <button
