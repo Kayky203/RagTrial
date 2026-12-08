@@ -84,6 +84,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
   left: 16px; top: 8px; z-index: 20;
   background: var(--card); color: var(--text); padding: 4px 8px; border-radius: 6px;
 }
+/* visually-hidden: oculta visualmente mas acessível a leitores de tela */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  margin: -1px; overflow: hidden; clip: rect(0,0,0,0);
+  white-space: nowrap; border-width: 0;
+}
 
 /* ── app shell — container flutuante centralizado ───────────────────────── */
 .app-shell {
