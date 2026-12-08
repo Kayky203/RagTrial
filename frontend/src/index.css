@@ -132,13 +132,25 @@ button, select, input, textarea { font: inherit; color: inherit; }
 /* ícone herda a cor do item */
 .sidebar-item svg { flex-shrink: 0; }
 /* chevron empurrado para a direita */
-.sidebar-item > svg:last-child { margin-left: auto; }
+.sidebar-item > svg:last-child { margin-left: auto; transition: transform 200ms ease; }
+/* chevron rotaciona quando submenu aberto */
+.sidebar-item--open > svg:last-child { transform: rotate(90deg); }
 
-/* submenu do chat */
+/* submenu do chat — transição grid-template-rows */
+.sidebar-subnav-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 200ms ease, opacity 200ms ease;
+}
+.sidebar-subnav-wrap.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
 .sidebar-subnav {
+  overflow: hidden;
   background: var(--sb-sub);
   border-radius: 8px; margin: 2px 0 4px;
-  overflow: hidden;
 }
 .sidebar-subitem {
   display: flex; align-items: center;
@@ -149,9 +161,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
   transition: color 0.12s;
 }
 .sidebar-subitem:hover { color: #FFFFFF; }
-.sidebar-subitem--active {
-  color: #FFFFFF;
-}
+.sidebar-subitem--active { color: #FFFFFF; }
 .sidebar-subitem--active::before {
   content: '';
   position: absolute; left: 22px; top: 50%;
@@ -492,6 +502,11 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
   background: var(--bg);
 }
 
+/* coluna de conteúdo: ~75% da área útil, centralizada */
+.chat-col {
+  width: 75%; max-width: 760px; margin-inline: auto;
+}
+
 /* estado vazio */
 .chat-empty {
   flex: 1; display: flex; flex-direction: column;
@@ -526,11 +541,18 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 .suggestion-title { font-size: 13px; font-weight: 700; color: var(--text); }
 .suggestion-text  { font-size: 12px; color: var(--text-2); line-height: 1.4; }
 
-/* área de mensagens */
+/* área de mensagens — scroll full-width, conteúdo na .chat-messages-col */
 .chat-messages {
   flex: 1; overflow-y: auto; min-height: 0;
-  padding: 20px 24px 12px;
+  padding: 20px 0 12px;
+  display: flex; flex-direction: column; gap: 0;
+}
+
+/* wrapper que cria a coluna dentro do scroll */
+.chat-messages-col {
+  width: 75%; max-width: 760px; margin-inline: auto;
   display: flex; flex-direction: column; gap: 14px;
+  padding: 0 0 4px;
 }
 
 .message { display: flex; }
@@ -587,8 +609,12 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 /* rodapé do chat: input + texto */
 .chat-footer {
   flex-shrink: 0;
-  padding: 10px 20px 16px;
+  padding: 10px 0 16px;
   border-top: 1px solid var(--border);
+}
+/* coluna interna do footer */
+.chat-footer-col {
+  width: 75%; max-width: 760px; margin-inline: auto;
   display: grid; gap: 6px;
 }
 .chat-input-row { display: flex; gap: 8px; align-items: flex-end; }
@@ -690,6 +716,10 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 
   .main-header-info .main-sub { display: none; }
   .rail-btn span { display: none; }
+
+  /* coluna de chat: 90% em telas médias */
+  .chat-messages-col,
+  .chat-footer-col { width: 90%; }
 }
 
 /* ── mobile < 640px ──────────────────────────────────────────────────────── */
@@ -706,8 +736,10 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
   .suggestion-cards { flex-direction: column; align-items: stretch; }
   .suggestion-card  { max-width: 100%; }
 
-  .chat-messages { padding: 16px 14px 8px; }
-  .chat-footer   { padding: 8px 12px 12px; }
+  .chat-messages { padding: 12px 0 8px; }
+  .chat-messages-col,
+  .chat-footer-col { width: 100%; padding-inline: 14px; }
+  .chat-footer { padding: 8px 0 12px; }
 
   .docs-sidebar { width: 180px; }
 
@@ -721,10 +753,12 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 
 /* ── reduced motion ──────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .spinner       { animation-duration: 2.4s; }
-  .send-spinner  { animation-duration: 2.4s; }
-  .typing span   { animation: none; }
-  .cat-bar-fill  { transition: none; }
-  .chevron       { transition: none; }
-  .right-rail    { transition: none; }
+  .spinner              { animation-duration: 2.4s; }
+  .send-spinner         { animation-duration: 2.4s; }
+  .typing span          { animation: none; }
+  .cat-bar-fill         { transition: none; }
+  .chevron              { transition: none; }
+  .right-rail           { transition: none; }
+  .sidebar-subnav-wrap  { transition: none; }
+  .sidebar-item > svg:last-child { transition: none; }
 }
