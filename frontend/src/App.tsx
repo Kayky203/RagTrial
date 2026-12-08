@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Empty, ErrorState, Loading } from './components/States'
 import { checkHealth } from './lib/api'
-import type { ChatContext, CorpusMeta } from './lib/api'
+import type { CorpusMeta } from './lib/api'
 import { loadCorpora, loadDocManifest, loadIndex, useAsync } from './lib/data'
 import { href, navigate, useRoute, type View } from './lib/route'
 import { Cases } from './views/Cases'
@@ -91,8 +91,6 @@ export default function App() {
   const route = useRoute()
   const [mode, setMode] = useState<Mode>('loading')
   const [chatOpen, setChatOpen] = useState(true)
-  const [railOpen, setRailOpen] = useState(false)
-  const [lastContexts, setLastContexts] = useState<ChatContext[]>([])
 
   const corpusParam = route.params.get('corpus')
   const corpusId = useMemo(() => corpusParam ?? readStoredCorpus(), [corpusParam])
@@ -121,13 +119,6 @@ export default function App() {
   function selectCorpus(id: string) {
     try { localStorage.setItem('corpus', id) } catch { /* storage unavailable */ }
     navigate(route.view, { corpus: id })
-  }
-
-  function handleContexts(ctxs: ChatContext[]) {
-    if (ctxs.length > 0) {
-      setLastContexts(ctxs)
-      setRailOpen(true)
-    }
   }
 
   /* ── sidebar nav items ────────────────────────────────────────────────── */
@@ -248,19 +239,6 @@ export default function App() {
               </div>
             )}
 
-            {/* botão para abrir/fechar o rail de Fontes */}
-            <button
-              className="rail-btn"
-              onClick={() => setRailOpen((v) => !v)}
-              aria-label={railOpen ? 'Fechar painel de fontes' : 'Abrir painel de fontes'}
-              aria-pressed={railOpen}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.8"/>
-                <path d="M15 3v18" stroke="currentColor" strokeWidth="1.8"/>
-              </svg>
-              <span>Fontes</span>
-            </button>
           </div>
         </header>
 
@@ -268,12 +246,7 @@ export default function App() {
         <div className="content-row">
           {/* view chat */}
           {route.view === 'chat' && (
-            <Chat
-              corpusId={corpusId}
-              corpora={corpora}
-              mode={mode}
-              onContexts={handleContexts}
-            />
+            <Chat corpusId={corpusId} corpora={corpora} mode={mode} />
           )}
 
           {/* view documentos */}
@@ -318,55 +291,6 @@ export default function App() {
             </main>
           )}
 
-          {/* rail de fontes (Fontes) */}
-          <aside className="right-rail" aria-label="Fontes" data-open={railOpen}>
-            <div className="rail-header">
-              <span className="rail-title">Fontes</span>
-              <button
-                className="rail-close"
-                onClick={() => setRailOpen(false)}
-                aria-label="Fechar painel de fontes"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="rail-body">
-              {lastContexts.length === 0 ? (
-                <p className="rail-empty">As fontes da última resposta aparecerão aqui.</p>
-              ) : (
-                <div className="rail-chips">
-                  {(() => {
-                    const seen = new Set<string>()
-                    return lastContexts
-                      .filter((c) => {
-                        if (!c.source) return false
-                        const k = `${c.source}\0${c.page ?? ''}`
-                        if (seen.has(k)) return false
-                        seen.add(k)
-                        return true
-                      })
-                      .map((c, i) => (
-                        <a
-                          key={i}
-                          className="rail-chip"
-                          href={href('documentos', {
-                            corpus: corpusId,
-                            doc: c.source,
-                            page: c.page != null ? String(c.page) : undefined,
-                          })}
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-                            <path d="M14 2v6h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-                          </svg>
-                          <span>{c.source}{c.page != null ? ` p.${c.page}` : ''}</span>
-                        </a>
-                      ))
-                  })()}
-                </div>
-              )}
-            </div>
-          </aside>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatContext, ChatResponse, CorpusMeta, DemoChat } from '../lib/api'
+// ChatContext só é usado em SourceToggle — mantido
 import { ApiError, demoAnswer, postChat } from '../lib/api'
 import type { Mode } from '../App'
 import { MarkdownContent } from '../components/MarkdownContent'
@@ -12,6 +13,7 @@ interface Message {
   model?: string
   latency?: number
   error?: string
+  retryQuestion?: string   // pergunta original para o botão "Tentar novamente"
 }
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
@@ -111,10 +113,9 @@ interface ChatProps {
   corpusId: string
   corpora: CorpusMeta[]
   mode: Mode
-  onContexts?: (c: ChatContext[]) => void
 }
 
-export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
+export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>({})
   const messages = useMemo(() => messagesMap[corpusId] ?? [], [messagesMap, corpusId])
 
@@ -123,12 +124,22 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
 
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
+  const [slowWarning, setSlowWarning] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
   const userScrolledUp = useRef(false)
+  const waitStartRef = useRef<number | null>(null)
 
-  useEffect(() => { setInput('') }, [corpusId])
+  useEffect(() => { setInput(''); setSlowWarning(false) }, [corpusId])
+
+  // mostra aviso após 10s aguardando
+  useEffect(() => {
+    if (!waiting) { setSlowWarning(false); waitStartRef.current = null; return }
+    waitStartRef.current = Date.now()
+    const id = setTimeout(() => setSlowWarning(true), 10_000)
+    return () => clearTimeout(id)
+  }, [waiting])
 
   useEffect(() => {
     if (mode !== 'demo' || demoMap[corpusId]) return
@@ -196,10 +207,10 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
           latency: res.latency_ms,
         },
       ])
-      if (res.contexts?.length) onContexts?.(res.contexts)
+      // fontes ficam nos chips inline; rail removido
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
-      setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg }])
+      setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg, retryQuestion: q }])
     } finally {
       setWaiting(false)
       setTimeout(() => inputRef.current?.focus(), 0)
@@ -247,7 +258,17 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
                 <div className="message-bubble message-bubble--asst">
                   <span className="msg-label">EVALS</span>
                   {m.error ? (
-                    <span className="error-inline" role="alert">{m.error}</span>
+                    <div className="msg-error" role="alert">
+                      <span>{m.error}</span>
+                      {m.retryQuestion && (
+                        <button
+                          className="retry-btn"
+                          onClick={() => void submit(m.retryQuestion!)}
+                        >
+                          Tentar novamente
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <>
                       <div className="msg-answer">
@@ -270,6 +291,11 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
               <div className="message-bubble message-bubble--asst">
                 <span className="msg-label">EVALS</span>
                 <TypingDots />
+                {slowWarning && (
+                  <p className="slow-warning">
+                    Ainda gerando… o modelo pode estar com alta demanda.
+                  </p>
+                )}
               </div>
             </div>
           )}

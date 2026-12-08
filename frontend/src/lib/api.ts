@@ -96,7 +96,13 @@ export async function postChat(
   })
   if (!r.ok) {
     const bd = (await r.json().catch(() => null)) as Record<string, unknown> | null
-    const msg = typeof bd?.error === 'string' ? bd.error : `HTTP ${r.status}`
+    // bd.mensagem = novo formato alta_demanda; bd.error = formato legado
+    const msg =
+      typeof bd?.mensagem === 'string'
+        ? bd.mensagem
+        : typeof bd?.error === 'string'
+          ? bd.error
+          : `HTTP ${r.status}`
     const retryAfter = typeof bd?.retry_after === 'number' ? bd.retry_after : undefined
     throw new ApiError(r.status, msg, retryAfter)
   }
