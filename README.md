@@ -2,8 +2,13 @@
   <img src="frontend/public/images/logo/bot-rounded.png" width="64" alt="RagTrial">
 </p>
 
-<h1 align="center">project-evals</h1>
-<p align="center">RAG sobre um currículo real, com painel de evals LLM-as-judge para medir e evoluir a qualidade das respostas.</p>
+<h1 align="center">RagTrial</h1>
+<p align="center">Chat RAG sobre documentos reais, com um painel de evals (LLM-as-judge) que mede cada mudança no pipeline.</p>
+
+<p align="center">
+  <a href="https://kayky203.github.io/RagTrial/"><b>Ver demo</b></a>
+  · respostas gravadas; o chat ao vivo roda localmente
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=fff" alt="Python 3.12">
@@ -20,13 +25,20 @@
   <img src="https://skillicons.dev/icons?i=python,fastapi,react,ts,vite,github" alt="stack icons">
 </p>
 
+<p align="center">
+  <img src="frontend/public/images/explicacao/ragtrial-demo-curto.gif" alt="Demonstração: pergunta, fontes, documento e painel de evals" width="900">
+</p>
+
 ---
 
 ## 🎯 Sobre o projeto
 
-Um assistente de chat que responde perguntas sobre documentos, com suporte a múltiplos corpora: o corpus `kayky` usa dois arquivos Markdown (`curriculo.md` e `projetos.md` — experiência profissional real); o corpus `empresa` usa cinco PDFs de documentos internos de uma empresa fictícia (Vitta Distribuidora), indexados por página com extração layout. Um seletor no dashboard alterna entre os dois corpora sem recarregar a página. A pergunta do usuário vira um vetor de números, o sistema encontra os trechos mais próximos e o modelo de linguagem gera uma resposta fundamentada só nesses trechos.
+Um chat que responde perguntas sobre documentos e mostra os trechos usados em cada resposta. Há dois corpora, e um seletor na interface alterna entre eles:
 
-A parte mais importante não é o chat: é o painel de evals. Para cada configuração do pipeline, um runner roda um dataset de casos com resposta esperada (32 para `kayky`, 28 para `empresa`), chama um segundo modelo como juiz e devolve um veredicto por critério. Isso transforma "acho que ficou melhor" em "23/26 → 26/26, sem regressão em fidelidade" — o ciclo fechado que permite evoluir o pipeline com confiança.
+- **`kayky`**: dois arquivos Markdown (`curriculo.md` e `projetos.md`) com experiência profissional real.
+- **`empresa`**: cinco PDFs internos de uma empresa fictícia, a Vitta Distribuidora (contratos, receita, pedido de compra, política, memorando), indexados por página.
+
+O chat é só metade do projeto. A outra metade é um **painel de evals**: um runner passa um dataset de perguntas com gabarito (32 em `kayky`, 28 em `empresa`) pelo pipeline, um segundo modelo (o juiz) avalia cada resposta, e o painel compara as execuções. Assim, cada mudança de prompt ou de parâmetro vira um número antes/depois, como "23/26 → 26/26, sem regressão em fidelidade", em vez de "acho que melhorou".
 
 ---
 
@@ -127,9 +139,9 @@ cp .env.example .env
 
 **Frontend:** `Local: http://localhost:5173/` — se `VITE_API_URL` não estiver definido, o chat funciona em **modo demo** (respostas vêm do `demo-chat.json` gerado pelo `sync-data`).
 
-**Testes** (`make test`): `224 passed, 3 skipped`
+**Testes:** `make test`
 
-### 5. Evals
+### 3. Evals
 
 ```bash
 # da raiz: valida o dataset (--corpus padrão = kayky)
@@ -160,16 +172,16 @@ uv run --project backend python -m evals.compare run-007 run-008 --corpus kayky
 ## 🗂️ Estrutura do projeto
 
 ```
-project_evals/
+RagTrial/
 ├── backend/
 │   ├── app/
 │   │   ├── config.py         # settings via pydantic-settings; nomes de modelo só via env
 │   │   ├── rag.py            # chunking, embedding, busca cosine, geração de resposta
 │   │   ├── judge.py          # avalia answer vs expected com um segundo LLM
 │   │   ├── llm.py            # cache em disco, retry/backoff, limitador de RPM
-│   │   ├── main.py           # FastAPI: POST /chat, GET /corpora, GET /health
+│   │   ├── main.py           # FastAPI: /chat, /judge-chat, /corpora, /health
 │   │   ├── schemas.py        # pydantic: fonte de verdade para JSON schema e tipos TS
-│   │   ├── prompts/          # answer_v1..v7.md, judge_v1.md
+│   │   ├── prompts/          # answer_v1..v7, judge_v1, judge_chat_v1
 │   │   └── export_schema.py  # gera evals/*.schema.json e frontend/src/types.ts
 │   ├── data/
 │   │   └── corpora/
@@ -179,7 +191,7 @@ project_evals/
 │   │       └── empresa/
 │   │           ├── corpus.json   # metadados: Vitta Distribuidora (fictícia)
 │   │           └── sources/      # 5 PDFs (contratos, receita, pedido, política, memorando)
-│   └── tests/                # pytest: 195 testes
+│   └── tests/                # pytest
 ├── evals/
 │   ├── datasets/
 │   │   ├── kayky.jsonl       # 32 casos reais: pergunta, resposta esperada, critérios (incl. 6 EN)
@@ -200,7 +212,7 @@ project_evals/
 │   └── scripts/
 │       └── sync-data.mjs     # copia results/<corpus>/ → public/data/<corpus>/
 ├── scripts/
-│   ├── gen_readme_table.py   # injeta tabela de resultados no README.v2.md (--corpus <id>)
+│   ├── gen_readme_table.py   # injeta tabela de resultados no README (--corpus <id>)
 │   └── show_chunks.py        # inspeciona chunks gerados para um corpus
 ├── Makefile                  # make help · install · backend · frontend · demo · test · eval
 ├── docs/
@@ -289,32 +301,21 @@ uv run --project backend python -m evals.run --name run-001 --corpus <corpus_id>
 ## ⚙️ Como funciona
 
 ```mermaid
-flowchart TD
-    P[Pergunta do usuário]
-    E[Vira vetor\nembedding]
-    C[(curriculo.md\nprojetos.md\npré-divididos em chunks\ncom vetores)]
-    B[Busca top_k trechos\nmais parecidos]
-    M[Modelo de resposta\nsó com os trechos]
-    R[Resposta]
-    D[(Dataset\npergunta + esperado)]
-    J[Juiz LLM\ncompara com esperado]
-    V[Veredito por critério\ncorreção · fidelidade\nrelevância · recusa]
-    PA[Painel de evals]
+flowchart LR
+    P[Pergunta] --> E[Embedding]
+    E --> B[Busca top_k trechos]
+    C[(Chunks com vetores)] --> B
+    B --> M[Modelo de resposta]
+    M --> R[Resposta + fontes]
 
-    P --> E
-    E --> B
-    C --> B
-    B --> M
-    M --> R
-    R --> J
-    D --> J
-    J --> V
-    V --> PA
+    D[(Dataset com gabarito)] --> RUN[Runner de evals]
+    RUN --> M
+    M --> J[Juiz LLM]
+    J --> V[Veredito por critério]
+    V --> PA[Painel]
 ```
 
 **💡 Por que vetorizar?** Palavras diferentes podem significar a mesma coisa: "bancos de dados" e "MySQL e Redis" são equivalentes semanticamente. O embedding converte o texto em coordenadas numéricas onde textos parecidos ficam próximos; a similaridade cosine mede essa proximidade. Resultado: a busca encontra o trecho certo mesmo quando o usuário usa termos diferentes dos documentos.
-
-Nota honesta: o corpus inteiro caberia no contexto do modelo. O RAG aqui demonstra a técnica e habilita medir a qualidade da recuperação — se um trecho errado entra no contexto, a resposta piora e o juiz captura.
 
 **Chunker:** roda uma vez ao construir o índice, não a cada pergunta. Markdown: `curriculo.md` usa cabeçalhos em MAIÚSCULAS → cada seção vira um chunk; `projetos.md` usa `## Empresa` → cada seção `##` vira um chunk. PDF: cada página vira um ou mais chunks com prefixo `[arquivo.pdf p.N]`, extraídos em modo layout (pypdf) para preservar colunas e tabelas — com fallback para extração plain se o layout retornar vazio. Chunks menores = match mais preciso.
 
@@ -401,43 +402,33 @@ class Judge(Strict):
 
 ## Como ler o painel
 
-> **O painel mostra principalmente testes já executados.** As abas de "Evolução do RAG" (Visão geral, Comparar, Casos) leem runs salvas em `evals/results/`, medidas durante o desenvolvimento. Nada é recalculado ao abrir o painel. Para gerar uma run nova, rode `python -m evals.run` com a sua chave do Gemini. As perguntas feitas no chat não viram runs.
+Os arquivos de run são a única fonte do painel. Nada é recalculado ao abrir a página. Uma **run** é uma execução completa do dataset; as runs são numeradas e guardam a configuração usada (`top_k`, versões do prompt e do juiz).
 
-### Evolução do RAG: testes já executados
+**Visão geral.** Mostra a última run: casos julgados, erros de API, aprovação por critério e os casos que falharam. O gráfico traz a correção ao longo das runs, com linhas pontilhadas nas mudanças de configuração.
 
-#### 1. Visão geral
-<img src="frontend/public/images/explicacao/dashboard1.png" alt="Visão geral dos testes já executados" width="900">
+<img src="frontend/public/images/explicacao/dashboard1.png" alt="Visão geral" width="900">
 
-Uma **run** é uma execução completa da suíte de avaliação: todas as perguntas do dataset passam pelo RAG e o juiz (LLM-as-judge) avalia cada resposta. As runs são numeradas (run-001, run-002...) e guardam a configuração usada (`top_k`, versão do prompt e do juiz). Esta aba mostra a última run: casos julgados, erros de API, a taxa de aprovação por critério e os casos que falharam. O gráfico mostra a correção ao longo das runs, e as linhas pontilhadas marcam mudanças de configuração.
+**Comparar.** Escolha duas runs (Base A e Base B) e veja a configuração que mudou, as contagens e o delta de aprovação por critério em pontos percentuais (B − A). **Inverter** troca A e B.
 
-#### 2. Comparar
-<img src="frontend/public/images/explicacao/dashboard2.png" alt="Comparação entre duas runs" width="900">
+<img src="frontend/public/images/explicacao/dashboard2.png" alt="Comparar duas runs" width="900">
 
-Escolha duas runs salvas, **Base A** e **Base B**, e veja o que mudou: a configuração que diferiu, as contagens e o delta de aprovação por critério em pontos percentuais (B − A). O botão **Inverter** troca A e B. É assim que se vê se uma mudança de prompt ou de parâmetro melhorou, piorou ou não alterou nada.
+**Casos.** Lista os casos do dataset para a run escolhida, com o veredito de cada critério. Linhas com falha ficam destacadas, e dá para filtrar por categoria ou só por falhas e erros. Trocar a run mostra o mesmo caso em outra versão do sistema.
 
-#### 3. Casos
-<img src="frontend/public/images/explicacao/dashboard3.png" alt="Casos de teste de uma run" width="900">
+<img src="frontend/public/images/explicacao/dashboard3.png" alt="Casos de uma run" width="900">
 
-Lista os casos do dataset de testes para a run escolhida, com o veredito do juiz em cada critério. Linhas com falha ficam destacadas, e dá para filtrar por categoria ou só por falhas e erros. Trocando a run no seletor, o mesmo caso aparece em versões diferentes do sistema.
+**Detalhe do caso.** Abre a pergunta, o **gabarito** (a resposta correta, escrita à mão no dataset antes da run), a resposta do modelo, a avaliação com a justificativa do juiz e os trechos recuperados. O juiz compara a resposta com o gabarito e com esses trechos.
 
-#### 4. Detalhe do caso
 <img src="frontend/public/images/explicacao/dashboard4.png" alt="Detalhe de um caso" width="900">
 
-Ao clicar num caso, abre o painel com a pergunta, o **gabarito** (a resposta correta, escrita no dataset antes da run), a **resposta do modelo**, a avaliação por critério com a justificativa do juiz e os trechos recuperados dos documentos. O juiz não tem expectativa própria: ele compara a resposta com o gabarito e com os trechos.
+### Perguntas desta sessão (só no modo ao vivo)
 
-### Perguntas da sessão (só no modo local)
+Com o backend rodando, a aba Casos também lista o que você perguntou no chat desde que abriu a página. Elas ficam só em memória (somem ao recarregar) e não viram runs.
 
-Com o backend rodando, a aba Casos ganha a seção **Perguntas desta sessão**. Ela lista o que você perguntou no chat desde que abriu a página. Essas perguntas não ficam salvas (somem ao recarregar), não viram runs e não têm gabarito.
-
-#### 5. Lista da sessão
 <img src="frontend/public/images/explicacao/dashboard5.png" alt="Perguntas desta sessão" width="900">
 
-Cada linha mostra a hora, a pergunta e, se já foi avaliada, os selos de Fidelidade e Relevância.
+O botão **Avaliar** chama o juiz sem gabarito, então ele mede só **fidelidade** (a resposta se apoia nos trechos recuperados?) e **relevância** (ela responde à pergunta?). Correção não é avaliada, porque ninguém definiu a resposta certa.
 
-#### 6. Detalhe da pergunta
 <img src="frontend/public/images/explicacao/dashboard6.png" alt="Detalhe de uma pergunta da sessão" width="900">
-
-Ao clicar, você vê a pergunta, a resposta, os **contextos recuperados** (por exemplo, o trecho do aditivo contratual que traz a nova data de vencimento) e o botão **Avaliar**. A avaliação é feita **sem gabarito**, então mede só duas coisas: **Fidelidade** (a resposta está apoiada nos trechos recuperados?) e **Relevância** (ela responde à pergunta feita?). A correção não é avaliada, porque ninguém definiu a resposta certa. O juiz não foi calibrado contra avaliação humana, então o veredito é um indicativo, não uma garantia.
 
 ---
 
@@ -536,36 +527,33 @@ Para regenerar uma tabela: `python scripts/gen_readme_table.py --corpus <id>`
 
 ## 🌐 Respostas em inglês
 
-O sistema responde em inglês quando a pergunta for inteiramente em inglês — sem biblioteca de detecção de idioma, sem roteamento no backend.
+O `answer_v7` manda responder no idioma da pergunta: inteiramente em inglês → inglês; qualquer outro caso → português (pt-BR). Não há biblioteca de detecção de idioma nem roteamento no backend; a decisão é do modelo.
 
-**Como funciona:** `answer_v7` (prompt padrão) instrui o modelo: "responda no idioma da pergunta — inteiramente inglês → inglês; caso contrário → português (pt-BR)". A inferência do idioma fica a cargo do modelo, que é robusto o suficiente para isso.
-
-**Limites conhecidos:**
-- Perguntas mistas (ex.: "What é a stack dele?") ou muito curtas ("MySQL?") → resposta em português. O modelo interpreta ambiguidade como português.
-- O modo demo e as perguntas sugeridas no seletor de corpus estão em português; o chat ao vivo responde em inglês normalmente se a pergunta for em inglês.
-- A recusa ("não sei") também segue o idioma: perguntas em inglês recebem "I don't know: that information is not in the documents about Kayky Souza."
-
-**Validação:** 6 casos EN por corpus (2 fact, 2 synthesis, 2 no\_answer) no dataset v5; `run-011/013` (kayky) e `run-003/005` (empresa) passaram 100% nos casos EN.
+- Perguntas mistas ("What é a stack dele?") ou muito curtas ("MySQL?") saem em português.
+- A recusa também segue o idioma: em inglês, "I don't know: that information is not in the documents about Kayky Souza."
+- A demo e as perguntas sugeridas estão em português; o chat ao vivo responde em inglês se a pergunta for em inglês.
+- Validação: 6 casos em inglês por corpus (2 fact, 2 synthesis, 2 no\_answer) no dataset v5.
 
 ---
 
 ### ⚠️ Limitações
 
-- **Conjunto de desenvolvimento** (n=32 kayky / n=28 empresa): todos os ajustes de configuração foram feitos sobre os mesmos casos usados na avaliação. O "100%" pode não se manter em perguntas inéditas — com intervalos de confiança, o limite inferior realista gira em torno de 89%.
-- **Variância não medida**: cada configuração foi rodada uma vez. Um segundo run com os mesmos parâmetros pode dar resultado diferente por não-determinismo do modelo.
-- **Avaliação humana pendente**: os casos de síntese foram revisados manualmente durante o desenvolvimento, mas não há taxa de concordância sistemática entre o juiz LLM e um avaliador humano.
-- **Falhas conhecidas (empresa):** s01 (janela de 90 dias — omite LogTrans, que vence em 14/01/2027), s05 (aritmética de receita — resultado errado por R$ 20), n04 (data de corte incorreta na justificativa da recusa: modelo disse "até 07/12", relatório mostra posição em 05/12) — mantidas como metas de melhoria futura.
-- **Dataset Vitta sintético:** os 28 casos do corpus `empresa` foram criados a partir dos próprios documentos da empresa fictícia; não há casos avaliados por um validador externo independente.
-- **Configuração ajustada no kayky:** `top_k=12` foi escolhido sobre os 32 casos de Markdown e reaproveitado em `empresa` (PDFs) sem busca independente.
+- **Conjunto pequeno e ajustado sobre ele.** Os ajustes de configuração usaram os mesmos 32 casos de `kayky` e 28 de `empresa`. O "100%" pode não se manter em perguntas inéditas; o limite inferior de um intervalo de confiança de 95% para 32/32 é cerca de 89%.
+- **Uma execução por configuração.** Não medi a variação entre execuções iguais, então diferenças pequenas podem ser ruído do modelo.
+- **Juiz não calibrado.** Os casos de síntese foram revisados à mão durante o desenvolvimento, mas não há taxa de concordância sistemática entre o juiz e um avaliador humano. O veredito é um indicativo.
+- **Dataset da Vitta sintético.** Os 28 casos foram criados a partir dos próprios documentos fictícios, sem validação externa.
+- **`top_k=12`** foi escolhido nos 32 casos de Markdown de `kayky` e reaproveitado em `empresa` (PDF) sem busca independente.
+- **RAG sem necessidade de escala.** O corpus inteiro caberia no contexto do modelo; o RAG aqui serve para demonstrar a técnica e medir a recuperação.
+- **Falhas conhecidas em `empresa`:** `s01`, `s05` e `n04` (detalhes em Resultados), mantidas como metas de melhoria.
 
 ---
 
 ## 🗺️ Roadmap
 
-- **Métricas de recuperação (hit@k):** medir se o trecho-resposta aparece entre os top-k recuperados, não só a qualidade da resposta final.
-- **Prompt de datas (empresa):** adicionar exemplos de raciocínio temporal ao prompt e verificar se s01/s05 passam sem regredir outros casos.
-- **Dataset mais difícil (empresa):** adicionar casos que cruzam mais de um documento, como checar fornecedores sem contrato vigente.
-- **Concordância juiz × humano:** anotar uma amostra de casos manualmente e medir quantas vezes o juiz LLM concorda.
-- **Conjunto de teste separado:** criar casos que nunca influenciaram as escolhas de configuração, para medir desempenho real em dados novos.
-- **Múltiplas execuções por configuração:** rodar cada configuração mais de uma vez para separar ganho real de variação aleatória do modelo.
-- **Peso por categoria:** dar mais importância a `refusal_ok` nos casos `no_answer`, onde ele é o critério principal.
+- Métricas de recuperação (hit@k): medir se o trecho-resposta aparece entre os `top_k`, e não só a qualidade da resposta final.
+- Prompt de datas em `empresa`: exemplos de raciocínio temporal, para ver se `s01` e `s05` passam sem regredir outros casos.
+- Casos mais difíceis em `empresa`, que cruzem mais de um documento (por exemplo, fornecedores sem contrato vigente).
+- Conjunto de teste separado, com casos que nunca influenciaram uma decisão de configuração.
+- Várias execuções por configuração, para separar ganho real de variação aleatória.
+- Concordância juiz × humano em uma amostra anotada à mão.
+- Peso por categoria: `refusal_ok` deveria pesar mais nos casos `no_answer`.
