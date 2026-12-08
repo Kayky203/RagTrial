@@ -156,6 +156,13 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
   const sugestoes = corpus?.sugestoes ?? []
   const rodape = corpus?.rodape
 
+  // avisa se sugestoes não carregou (corpus.json pode estar desatualizado)
+  useEffect(() => {
+    if (corpus && sugestoes.length === 0) {
+      console.warn(`[chat] corpus "${corpusId}" sem sugestoes; rode npm run sync-data`)
+    }
+  }, [corpus, corpusId, sugestoes.length])
+
   function setMessages(updater: Message[] | ((prev: Message[]) => Message[])) {
     setMessagesMap((prev) => {
       const current = prev[corpusId] ?? []
@@ -231,6 +238,7 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
           aria-relevant="additions"
           onScroll={handleScroll}
         >
+          <div className="chat-messages-col">
           {messages.map((m, i) => (
             <div key={i} className={`message message-${m.role}`}>
               {m.role === 'user' ? (
@@ -266,11 +274,13 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
             </div>
           )}
           <div ref={bottomRef} />
+          </div>
         </div>
       )}
 
       {/* rodapé fixo: input + footer text */}
       <div className="chat-footer">
+        <div className="chat-footer-col">
         {messages.length > 0 && (
           <button className="clear-btn" onClick={() => setMessages([])}>
             Nova conversa
@@ -306,6 +316,7 @@ export function Chat({ corpusId, corpora, mode, onContexts }: ChatProps) {
           </button>
         </div>
         {rodape && <p className="chat-rodape">{rodape}</p>}
+        </div>
       </div>
     </div>
   )
