@@ -708,6 +708,7 @@ tbody tr.clickable:focus-visible { outline: 2px solid var(--focus); outline-offs
 .typing span:nth-child(2) { animation-delay: 0.2s; }
 .typing span:nth-child(3) { animation-delay: 0.4s; }
 @keyframes bounce { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
+.typing-static { display: flex; align-items: center; padding: 4px 0; height: 24px; color: var(--text-2); font-size: 1rem; letter-spacing: 0.15em; }
 
 /* rodapé do chat: input + texto */
 .chat-footer {

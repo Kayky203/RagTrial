@@ -45,4 +45,6 @@ export const CHAT = {
   demoNextLabel: 'Escolha a próxima pergunta',
   demoEnd:      'Fim da demo.',
   demoEndLink:  'Veja todos os casos e vereditos',
+  slowWarning:  'Ainda gerando… o modelo pode estar com alta demanda.',
+  typingStatic: '...',
 } as const

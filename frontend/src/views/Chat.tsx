@@ -39,6 +39,9 @@ function HeroIcon() {
 }
 
 function TypingDots() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return <span className="typing-static" aria-label="carregando resposta">{CHAT.typingStatic}</span>
+  }
   return (
     <span className="typing" aria-label="carregando resposta">
       <span aria-hidden="true" />
@@ -132,6 +135,15 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const msgsRef = useRef<HTMLDivElement>(null)
   const userScrolledUp = useRef(false)
   const waitStartRef = useRef<number | null>(null)
+  const mountedRef = useRef(true)
+  const demoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const liveMinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const requestIdRef = useRef(0)
+
+  const prefersReduced = useMemo(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    [],
+  )
 
   const isDemo = mode === 'demo'
   // quantas respostas já foram exibidas (= perguntas respondidas)
@@ -142,7 +154,24 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const demoRemaining = demoQueue.slice(demoIdx)
   const isExhausted = demoQueue.length > 0 && demoIdx >= demoQueue.length
 
-  useEffect(() => { setInput(''); setSlowWarning(false) }, [corpusId])
+  useEffect(() => {
+    setInput('')
+    setSlowWarning(false)
+    setWaiting(false)
+    requestIdRef.current++
+    if (demoTimerRef.current) { clearTimeout(demoTimerRef.current); demoTimerRef.current = null }
+    if (liveMinTimerRef.current) { clearTimeout(liveMinTimerRef.current); liveMinTimerRef.current = null }
+  }, [corpusId])
+
+  // cleanup all timers on unmount
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      if (demoTimerRef.current) clearTimeout(demoTimerRef.current)
+      if (liveMinTimerRef.current) clearTimeout(liveMinTimerRef.current)
+    }
+  }, [])
 
   // mostra aviso após 10s aguardando (live mode)
   useEffect(() => {
@@ -202,50 +231,68 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     if (inputRef.current) inputRef.current.style.height = 'auto'
     setMessages((prev) => [...prev, { role: 'user', content: q }])
     setWaiting(true)
+    const callStart = Date.now()
+    const reqId = ++requestIdRef.current
+
+    let apiRes: Awaited<ReturnType<typeof postChat>> | undefined
+    let apiErr: string | undefined
     try {
-      const res = await postChat(BASE, q, corpusId)
+      apiRes = await postChat(BASE, q, corpusId)
+    } catch (e) {
+      apiErr = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
+    }
+
+    // keep typing indicator visible for at least 500 ms (150 ms with reduced motion)
+    const minMs = prefersReduced ? 150 : 500
+    const elapsed = Date.now() - callStart
+    if (elapsed < minMs) {
+      await new Promise<void>((resolve) => {
+        liveMinTimerRef.current = setTimeout(() => { liveMinTimerRef.current = null; resolve() }, minMs - elapsed)
+      })
+    }
+
+    if (!mountedRef.current || requestIdRef.current !== reqId) return
+
+    if (apiRes) {
       setMessages((prev) => [
         ...prev,
-        {
-          role: 'assistant',
-          content: res.answer,
-          contexts: res.contexts,
-          model: res.answer_model,
-          latency: res.latency_ms,
-        },
+        { role: 'assistant', content: apiRes!.answer, contexts: apiRes!.contexts, model: apiRes!.answer_model, latency: apiRes!.latency_ms },
       ])
       addTurn({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         ts: new Date().toISOString(),
         corpus: corpusId,
         question: q,
-        answer: res.answer,
-        contexts: res.contexts,
-        model_used: res.answer_model,
+        answer: apiRes!.answer,
+        contexts: apiRes!.contexts,
+        model_used: apiRes!.answer_model,
       })
-    } catch (e) {
-      const msg = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
-      setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg, retryQuestion: q }])
-    } finally {
-      setWaiting(false)
-      setTimeout(() => inputRef.current?.focus(), 0)
+    } else {
+      setMessages((prev) => [...prev, { role: 'assistant', content: '', error: apiErr!, retryQuestion: q }])
     }
+    setWaiting(false)
+    setTimeout(() => inputRef.current?.focus(), 0)
   }
 
-  // responde com resposta gravada (demo mode)
+  // responde com resposta gravada (demo mode), com atraso para animar os pontos
   function submitDemo(c: DemoGuideCase) {
+    if (waiting) return
     userScrolledUp.current = false
-    setMessages((prev) => [
-      ...prev,
-      { role: 'user', content: c.question },
-      {
-        role: 'assistant',
-        content: c.answer,
-        contexts: c.sources,
-        model: 'demo',
-        latency: 0,
-      },
-    ])
+    const reqId = ++requestIdRef.current
+    setMessages((prev) => [...prev, { role: 'user', content: c.question }])
+    setWaiting(true)
+    const delay = prefersReduced
+      ? 150
+      : Math.min(Math.max(500 + 8 * c.answer.length, 600), 1400)
+    demoTimerRef.current = setTimeout(() => {
+      demoTimerRef.current = null
+      if (!mountedRef.current || requestIdRef.current !== reqId) return
+      setMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: c.answer, contexts: c.sources, model: 'demo', latency: 0 },
+      ])
+      setWaiting(false)
+    }, delay)
   }
 
   const isEmpty = messages.length === 0 && !waiting
@@ -356,9 +403,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                   <span className="msg-label">{CHAT.msgLabel}</span>
                   <TypingDots />
                   {slowWarning && (
-                    <p className="slow-warning">
-                      Ainda gerando… o modelo pode estar com alta demanda.
-                    </p>
+                    <p className="slow-warning">{CHAT.slowWarning}</p>
                   )}
                 </div>
               </div>
@@ -393,7 +438,12 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           {isDemo ? (
             <>
               {messages.length > 0 && (
-                <button className="clear-btn" onClick={() => setMessages([])}>
+                <button className="clear-btn" onClick={() => {
+                  requestIdRef.current++
+                  if (demoTimerRef.current) { clearTimeout(demoTimerRef.current); demoTimerRef.current = null }
+                  setWaiting(false)
+                  setMessages([])
+                }}>
                   Nova conversa
                 </button>
               )}
@@ -413,7 +463,12 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           ) : (
             <>
               {messages.length > 0 && (
-                <button className="clear-btn" onClick={() => setMessages([])}>
+                <button className="clear-btn" onClick={() => {
+                  requestIdRef.current++
+                  if (liveMinTimerRef.current) { clearTimeout(liveMinTimerRef.current); liveMinTimerRef.current = null }
+                  setWaiting(false)
+                  setMessages([])
+                }}>
                   Nova conversa
                 </button>
               )}
