@@ -20,20 +20,6 @@ function readStoredCorpus(): string {
 }
 
 /* ── ícones do sidebar ──────────────────────────────────────────────────── */
-function LogoIcon() {
-  return (
-    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="logo-g" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#F38E64"/>
-          <stop offset="100%" stopColor="#E5694B"/>
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="8" fill="url(#logo-g)"/>
-      <path d="M8 10h16M8 15h13M8 20h10" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-    </svg>
-  )
-}
 
 function IconChat() {
   return (
@@ -139,7 +125,12 @@ export default function App() {
       <aside className="sidebar" aria-label="Navegação">
         {/* logo */}
         <div className="sidebar-logo">
-          <LogoIcon />
+          <img
+            src={`${import.meta.env.BASE_URL}images/logo/bot.png`}
+            width="32"
+            height="32"
+            alt="RagTrial"
+          />
           <div className="sidebar-brand">
             <span className="sidebar-brand-name">{BRAND.name}</span>
             <span className="sidebar-brand-sub">{BRAND.sub}</span>
