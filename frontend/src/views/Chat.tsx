@@ -165,8 +165,6 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const corpus = corpora.find((c) => c.id === corpusId)
   const corpusName = corpus?.name ?? corpusId
   const sugestoes = corpus?.sugestoes ?? []
-  const rodape = corpus?.rodape
-
   // avisa se sugestoes não carregou (corpus.json pode estar desatualizado)
   useEffect(() => {
     if (corpus && sugestoes.length === 0) {
@@ -341,7 +339,6 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
             {waiting ? <span className="send-spinner" aria-hidden="true" /> : <SendIcon />}
           </button>
         </div>
-        {rodape && <p className="chat-rodape">{rodape}</p>}
         </div>
       </div>
     </div>

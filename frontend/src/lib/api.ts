@@ -35,7 +35,6 @@ export interface CorpusMeta {
   description: string
   suggested_questions: string[]
   sugestoes?: Sugestao[]
-  rodape?: string
 }
 
 export interface DocEntry {

@@ -5,7 +5,6 @@
   "subject": "a Vitta Distribuidora",
   "subject_en": "Vitta Distribuidora",
   "fictional": true,
-  "rodape": "Demonstração com dados fictícios. Verifique informações importantes.",
   "sugestoes": [
     {"title": "Vencimento de contrato", "text": "Quando vence o contrato com a Plásticos Norte?"},
     {"title": "Receita de dezembro", "text": "Qual foi a receita estimada para o dia 2 de dezembro de 2026?"},

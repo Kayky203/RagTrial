@@ -62,7 +62,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body {
   margin: 0;
-  background: #D5D8DC;
+  background: #EBEDF0;
   color: var(--text);
   font: 15px/1.5 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -88,10 +88,10 @@ button, select, input, textarea { font: inherit; color: inherit; }
 /* ── app shell — container flutuante centralizado ───────────────────────── */
 .app-shell {
   display: flex;
-  width: 85vw;
+  width: 82vw;
   min-width: 960px;
-  max-width: 1700px;
-  height: 90vh;
+  max-width: 1600px;
+  height: 88vh;
   min-height: 600px;
   border-radius: 24px;
   box-shadow: 0 8px 48px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.10);
@@ -671,7 +671,6 @@ dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 
 .clear-btn { font-size: 0.8rem; color: var(--text-2); justify-self: start; cursor: pointer; border: 0; background: 0; padding: 0; }
 .clear-btn:hover { color: var(--accent); }
-.chat-rodape { margin: 0; font-size: 11px; color: var(--text-2); text-align: center; line-height: 1.4; }
 
 /* ── docs view ───────────────────────────────────────────────────────────── */
 /* docs-layout é filho direto de content-row: ocupa toda a altura */

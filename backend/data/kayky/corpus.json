@@ -4,7 +4,6 @@
   "description": "Experiência profissional, projetos e formação de Kayky Souza.",
   "subject": "Kayky Souza",
   "no_answer": "Não sei: essa informação não está nos documentos sobre o Kayky.",
-  "rodape": "Dados reais do currículo do autor. Verifique informações importantes.",
   "sugestoes": [
     {"title": "Stack técnica", "text": "Qual é a stack de back-end dele?"},
     {"title": "Resumo profissional", "text": "Faça um resumo profissional dele."},
