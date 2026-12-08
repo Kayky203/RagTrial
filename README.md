@@ -549,21 +549,21 @@ O sistema responde em inglês quando a pergunta for inteiramente em inglês — 
 
 ### ⚠️ Limitações
 
-- **Conjunto de desenvolvimento** (n=32 kayky / n=28 empresa): todas as decisões de hiperparâmetro foram tomadas sobre os mesmos casos. O Wilson lower bound para 32/32 com IC 95% é ~89% — o "100%" pode não generalizar para perguntas inéditas.
+- **Conjunto de desenvolvimento** (n=32 kayky / n=28 empresa): todos os ajustes de configuração foram feitos sobre os mesmos casos usados na avaliação. O "100%" pode não se manter em perguntas inéditas — com intervalos de confiança, o limite inferior realista gira em torno de 89%.
 - **Variância não medida**: cada configuração foi rodada uma vez. Um segundo run com os mesmos parâmetros pode dar resultado diferente por não-determinismo do modelo.
-- **Avaliação humana pendente**: os casos de síntese com múltiplos empregadores foram validados manualmente durante o desenvolvimento, mas não há taxa de concordância sistemática entre o juiz LLM e um avaliador humano.
+- **Avaliação humana pendente**: os casos de síntese foram revisados manualmente durante o desenvolvimento, mas não há taxa de concordância sistemática entre o juiz LLM e um avaliador humano.
 - **Falhas conhecidas (empresa):** s01 (cálculo de janela de 90 dias — somar 90 dias a 05/12/2026 e filtrar vencimentos), s05 (aritmética de receita — erro de carry em somas de três parcelas), n04 (recusa incorreta) — mantidas como metas de melhoria futura.
-- **Dataset Vitta sintético:** os 28 casos do corpus `empresa` foram criados a partir dos próprios documentos da empresa fictícia; não há validador humano externo como ground truth.
-- **Hiperparâmetros ajustados no dev set de kayky:** `top_k=12` foi escolhido sobre os 32 casos de Markdown e reaproveitado em `empresa` (PDFs) sem busca independente.
+- **Dataset Vitta sintético:** os 28 casos do corpus `empresa` foram criados a partir dos próprios documentos da empresa fictícia; não há casos avaliados por um validador externo independente.
+- **Configuração ajustada no kayky:** `top_k=12` foi escolhido sobre os 32 casos de Markdown e reaproveitado em `empresa` (PDFs) sem busca independente.
 
 ---
 
 ## 🗺️ Roadmap
 
-- **Métricas de recuperação (hit@k, MRR):** medir qual fração dos casos tem o chunk-resposta entre os top-k recuperados; hoje só a qualidade da resposta final é avaliada.
-- **Experimento answer_v3 com cálculo de datas:** adicionar few-shot de raciocínio temporal ao prompt; medir em casos held-out (além do s01 do dev set) se a falha desaparece sem regressão em fidelidade.
-- **Dataset mais difícil (empresa):** introduzir casos de raciocínio multi-step não cobertos pelo conjunto atual — ex.: cruzar contratos com pedidos de compra para detectar fornecedores sem contrato vigente.
-- **Calibração do juiz vs. avaliação humana:** anotar um subconjunto dos casos manualmente e medir taxa de concordância com o juiz LLM.
-- **Conjunto de teste separado:** introduzir casos que nunca guiaram escolhas de hiperparâmetro; evitar overfitting ao dev set.
-- **Múltiplas execuções por configuração:** estimar variância do modelo e do juiz; hoje um único run não distingue ganho real de flutuação aleatória.
-- **Critério focal por categoria:** hoje `correctness` é avaliado em todos os casos; para `no_answer` o critério mais importante é `refusal_ok` — considerar pesos diferentes por categoria no score agregado.
+- **Métricas de recuperação (hit@k):** medir se o trecho-resposta aparece entre os top-k recuperados, não só a qualidade da resposta final.
+- **Prompt de datas (empresa):** adicionar exemplos de raciocínio temporal ao prompt e verificar se s01/s05 passam sem regredir outros casos.
+- **Dataset mais difícil (empresa):** adicionar casos que cruzam mais de um documento, como checar fornecedores sem contrato vigente.
+- **Concordância juiz × humano:** anotar uma amostra de casos manualmente e medir quantas vezes o juiz LLM concorda.
+- **Conjunto de teste separado:** criar casos que nunca influenciaram as escolhas de configuração, para medir desempenho real em dados novos.
+- **Múltiplas execuções por configuração:** rodar cada configuração mais de uma vez para separar ganho real de variação aleatória do modelo.
+- **Peso por categoria:** dar mais importância a `refusal_ok` nos casos `no_answer`, onde ele é o critério principal.
