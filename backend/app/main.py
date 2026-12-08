@@ -307,12 +307,6 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
 _LOG_DISABLED = JSONResponse(status_code=404, content={"erro": "chat_log desabilitado"})
 
 
-def _assert_log_enabled(s: Settings) -> None | JSONResponse:
-    if not s.chat_log:
-        return _LOG_DISABLED
-    return None
-
-
 class JudgeBody(BaseModel):
     expected: str | None = None
 
@@ -320,6 +314,11 @@ class JudgeBody(BaseModel):
 class SaveCaseBody(BaseModel):
     expected: str = Field(min_length=1)
     category: str
+
+
+@app.get("/chat-log/status")
+def chat_log_status(s: Settings = Depends(get_settings)):  # noqa: B008
+    return {"enabled": s.chat_log}
 
 
 @app.get("/chat-log")

@@ -25,11 +25,13 @@ export function ChatLogDrawer({
   corpus,
   onClose,
   onSaved,
+  onJudged,
 }: {
   entry: ChatLogEntry | null
   corpus: string
   onClose: () => void
   onSaved?: (caseId: string) => void
+  onJudged?: (updated: ChatLogEntry) => void
 }) {
   const [closing, setClosing] = useState(false)
   const prevEntry = useRef<ChatLogEntry | null>(null)
@@ -78,6 +80,7 @@ export function ChatLogDrawer({
     try {
       const updated = await judgeEntry(BASE, localEntry.id, corpus, expected || undefined)
       setLocalEntry(updated)
+      onJudged?.(updated)
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Erro ao avaliar.')
     } finally {

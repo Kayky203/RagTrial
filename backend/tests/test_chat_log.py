@@ -115,6 +115,18 @@ def test_update_judge_missing_id(tmp_path, monkeypatch):
     assert result is None
 
 
+def test_chat_log_status_disabled(client):
+    r = client.get("/chat-log/status")
+    assert r.status_code == 200
+    assert r.json() == {"enabled": False}
+
+
+def test_chat_log_status_enabled(log_client):
+    r = log_client.get("/chat-log/status")
+    assert r.status_code == 200
+    assert r.json() == {"enabled": True}
+
+
 def test_judge_lock():
     assert cl.acquire_judge_lock("abc") is True
     assert cl.acquire_judge_lock("abc") is False  # already locked

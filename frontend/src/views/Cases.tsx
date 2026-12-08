@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ErrorBadge, VerdictBadge } from '../components/Badge'
 import { CaseDrawer } from '../components/CaseDrawer'
 import { ChatLogDrawer } from '../components/ChatLogDrawer'
@@ -8,7 +8,6 @@ import { loadRun, useAsync } from '../lib/data'
 import { CATEGORIES, CRITERIA, caseFailed, verdict } from '../lib/metrics'
 import { navigate } from '../lib/route'
 import type { ChatLogEntry } from '../lib/api'
-import { getChatLog } from '../lib/api'
 import { CHAT_LOG } from '../lib/strings'
 import type { Category, Run, RunIndexEntry } from '../types'
 
@@ -173,22 +172,43 @@ function CaseTable({ run, f, set }: { run: Run; f: Filters; set: (n: Partial<Fil
   )
 }
 
+type ChatLogState =
+  | { status: 'loading' }
+  | { status: 'disabled' }
+  | { status: 'ok'; entries: ChatLogEntry[] }
+
 function ChatLogSection({ corpusId }: { corpusId: string }) {
-  const state = useAsync(() => getChatLog(BASE, corpusId, 5), `chat-log/${corpusId}`)
+  const [chatState, setChatState] = useState<ChatLogState>({ status: 'loading' })
   const [openEntry, setOpenEntry] = useState<ChatLogEntry | null>(null)
-  const [entries, setEntries] = useState<ChatLogEntry[] | null>(null)
   const activeRowRef = useRef<HTMLTableRowElement | null>(null)
 
-  // sync entries from async state on first load
-  if (state.status === 'ok' && entries === null) {
-    setEntries(state.data)
-  }
+  useEffect(() => {
+    setChatState({ status: 'loading' })
+    let alive = true
+    void (async () => {
+      try {
+        const sr = await fetch(`${BASE}/chat-log/status`)
+        if (!alive) return
+        if (!sr.ok) { setChatState({ status: 'disabled' }); return }
+        const { enabled } = (await sr.json()) as { enabled: boolean }
+        if (!enabled || !alive) { setChatState({ status: 'disabled' }); return }
+        const lr = await fetch(
+          `${BASE}/chat-log?corpus=${encodeURIComponent(corpusId)}&limit=5`,
+        )
+        if (!alive) return
+        if (!lr.ok) { setChatState({ status: 'disabled' }); return }
+        const entries = (await lr.json()) as ChatLogEntry[]
+        if (alive) setChatState({ status: 'ok', entries })
+      } catch {
+        if (alive) setChatState({ status: 'disabled' })
+      }
+    })()
+    return () => { alive = false }
+  }, [corpusId])
 
-  // null = disabled (404), [] = enabled but empty, [...] = has entries
-  if (state.status === 'loading' || state.status === 'error') return null
-  if (state.data === null) return null  // chat log disabled
+  if (chatState.status !== 'ok') return null
 
-  const rows = entries ?? state.data ?? []
+  const rows = chatState.entries
 
   return (
     <section className="panel" aria-labelledby="chat-log-title">
@@ -259,6 +279,13 @@ function ChatLogSection({ corpusId }: { corpusId: string }) {
         corpus={corpusId}
         onClose={() => setOpenEntry(null)}
         onSaved={() => setOpenEntry(null)}
+        onJudged={(updated) =>
+          setChatState((prev) =>
+            prev.status === 'ok'
+              ? { ...prev, entries: prev.entries.map((e) => (e.id === updated.id ? updated : e)) }
+              : prev,
+          )
+        }
       />
     </section>
   )
