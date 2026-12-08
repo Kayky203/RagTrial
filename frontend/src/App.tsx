@@ -78,12 +78,9 @@ function IconDocs() {
   )
 }
 
-function IconChevron({ open }: { open: boolean }) {
+function IconChevron() {
   return (
-    <svg
-      width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-      style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}
-    >
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M9 18l6-6-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   )
@@ -164,7 +161,7 @@ export default function App() {
           {/* Chat (expansível com subcorpora) */}
           <div>
             <button
-              className={`sidebar-item${route.view === 'chat' ? ' sidebar-item--active' : ''}`}
+              className={`sidebar-item${route.view === 'chat' ? ' sidebar-item--active' : ''}${chatOpen && corpora.length > 1 ? ' sidebar-item--open' : ''}`}
               onClick={() => {
                 if (route.view !== 'chat') navigate('chat', { corpus: corpusId })
                 setChatOpen((v) => !v)
@@ -172,26 +169,28 @@ export default function App() {
             >
               <IconChat />
               <span>Chat</span>
-              {corpora.length > 1 && <IconChevron open={chatOpen} />}
+              {corpora.length > 1 && <IconChevron />}
             </button>
 
-            {chatOpen && corpora.length > 1 && (
-              <div className="sidebar-subnav">
-                {corpora.map((c) => {
-                  const active = route.view === 'chat' && corpusId === c.id
-                  return (
-                    <a
-                      key={c.id}
-                      href={href('chat', { corpus: c.id })}
-                      className={`sidebar-subitem${active ? ' sidebar-subitem--active' : ''}`}
-                      onClick={() => {
-                        try { localStorage.setItem('corpus', c.id) } catch { /* ok */ }
-                      }}
-                    >
-                      {c.name}
-                    </a>
-                  )
-                })}
+            {corpora.length > 1 && (
+              <div className={`sidebar-subnav-wrap${chatOpen ? ' open' : ''}`}>
+                <div className="sidebar-subnav">
+                  {corpora.map((c) => {
+                    const active = route.view === 'chat' && corpusId === c.id
+                    return (
+                      <a
+                        key={c.id}
+                        href={href('chat', { corpus: c.id })}
+                        className={`sidebar-subitem${active ? ' sidebar-subitem--active' : ''}`}
+                        onClick={() => {
+                          try { localStorage.setItem('corpus', c.id) } catch { /* ok */ }
+                        }}
+                      >
+                        {c.name}
+                      </a>
+                    )
+                  })}
+                </div>
               </div>
             )}
           </div>
