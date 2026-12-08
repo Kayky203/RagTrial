@@ -3,6 +3,7 @@ import type { ChatContext, ChatResponse, CorpusMeta, DemoChat } from '../lib/api
 import { ApiError, demoAnswer, postChat } from '../lib/api'
 import type { Mode } from '../App'
 import { MarkdownContent } from '../components/MarkdownContent'
+import { href } from '../lib/route'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -23,7 +24,15 @@ function SendIcon() {
   )
 }
 
-function DocsToggle({ contexts, msgIdx }: { contexts: ChatContext[]; msgIdx: number }) {
+function DocsToggle({
+  contexts,
+  msgIdx,
+  corpusId,
+}: {
+  contexts: ChatContext[]
+  msgIdx: number
+  corpusId: string
+}) {
   const [open, setOpen] = useState(false)
   // dedupe by (source, page), preserve retrieval order
   const seen = new Set<string>()
@@ -57,9 +66,17 @@ function DocsToggle({ contexts, msgIdx }: { contexts: ChatContext[]; msgIdx: num
       {open && (
         <div id={panelId} className="source-chips">
           {chips.map((c, i) => (
-            <span key={i} className="source-chip">
+            <a
+              key={i}
+              className="source-chip source-chip--link"
+              href={href('docs', {
+                corpus: corpusId,
+                doc: c.source,
+                page: c.page != null ? String(c.page) : undefined,
+              })}
+            >
               {c.source}{c.page != null ? `, p.${c.page}` : ''}
-            </span>
+            </a>
           ))}
         </div>
       )}
@@ -225,7 +242,9 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                     <div className="msg-answer">
                     <MarkdownContent>{m.content}</MarkdownContent>
                   </div>
-                    {m.contexts && <DocsToggle contexts={m.contexts} msgIdx={i} />}
+                    {m.contexts && (
+                      <DocsToggle contexts={m.contexts} msgIdx={i} corpusId={corpusId} />
+                    )}
                     {m.model && m.model !== 'demo' && m.latency != null && (
                       <span className="msg-meta">
                         {m.model} · {formatLatency(m.latency)}
