@@ -22,6 +22,8 @@ class CorpusMeta:
     no_answer: str
     rules: list[str] = field(default_factory=list)  # regras específicas do corpus
     suggested_questions: list[str] = field(default_factory=list)
+    sugestoes: list[dict] = field(default_factory=list)
+    rodape: str = ""
 
 
 _REQUIRED_CORPUS_FIELDS = {"id", "name", "description", "subject", "suggested_questions"}
@@ -61,6 +63,8 @@ def get_corpus_meta(corpus_id: str) -> CorpusMeta | None:
         no_answer=no_answer,
         rules=data.get("regras", []),
         suggested_questions=data["suggested_questions"],
+        sugestoes=data.get("sugestoes", []),
+        rodape=data.get("rodape", ""),
     )
 
 

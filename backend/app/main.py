@@ -148,12 +148,19 @@ class ChatResponse(BaseModel):
     latency_ms: float
 
 
+class SugestaoInfo(BaseModel):
+    title: str
+    text: str
+
+
 class CorpusInfo(BaseModel):
     id: str
     name: str
     description: str
     subject: str
     suggested_questions: list[str]
+    sugestoes: list[SugestaoInfo] = []
+    rodape: str = ""
 
 
 # --- endpoints ---
@@ -177,6 +184,8 @@ def list_corpora() -> list[CorpusInfo]:
                     description=meta.description,
                     subject=meta.subject,
                     suggested_questions=meta.suggested_questions,
+                    sugestoes=[SugestaoInfo(**s) for s in meta.sugestoes],
+                    rodape=meta.rodape,
                 )
             )
     return result
