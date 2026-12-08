@@ -352,3 +352,15 @@
 - **Decisão:** usar `pypdf` para extração de texto de PDFs, com `extraction_mode="layout"` como padrão e fallback automático para `"plain"` quando o modo layout retorna texto vazio. Chunk = uma página; prefixo `[<arquivo> p.<N>]` no texto do chunk para rastreabilidade.
 - **Por quê:** corpora empresariais frequentemente incluem tabelas em PDF. O modo layout mantém linhas de tabela intactas numa única linha. Fallback para plain garante que PDFs sem layout estruturado ainda sejam indexados. `corpus_hash` inclui `pdf_extract_mode` apenas quando há PDFs — corpora md-only (como kayky) não mudam de hash ao adicionar o parâmetro, preservando retrocompatibilidade com runs anteriores.
 - **Rejeitado:** PDFMiner (mais pesado, sem fallback limpo); LangChain PDF loaders (dependência desnecessária); chunk por parágrafo em vez de por página (perde a âncora de página, dificulta citação de fonte).
+
+---
+
+### `answer_v8`: não voluntariar lista de "sem experiência" + must_not_include no dataset
+
+- **Status:** Ativa — default permanece `answer_v7` até evals passarem
+- **Problema:** em perguntas gerais ("Fale sobre as experiências dele"), o modelo listava tecnologias em que o Kayky não tem experiência (NestJS, Kubernetes, Kotlin…), poluindo a resposta com informação não solicitada.
+- **Decisão:**
+  1. `answer_v8.md` = `answer_v7` + regra: "Não mencione tecnologias, competências ou tópicos que o usuário não perguntou. Diga que não tem experiência com algo somente quando a pergunta for especificamente sobre aquele item ou sobre lacunas/limitações."
+  2. `DatasetCase` ganha campo `must_not_include: list[str]` (padrão `[]`): qualquer termo encontrado na resposta (case/accent-insensitive) = falha determinística antes do juiz. `Case` em `schemas.py` ganha `must_not_include_found`. Dataset v5 → v6.
+  3. Casos novos no kayky: `s12`/`s12_en` (síntese geral com must_not_include) e `f13`/`f13_en` (guard: pergunta direta sobre Kubernetes → esperado "sem experiência"; sem must_not_include, para verificar que a regra não impede respostas corretas quando perguntado diretamente).
+- **Rejeitado:** pós-processar a resposta no backend para remover frases de "sem experiência" (frágil, dependente de heurística de texto); testar só via juiz (não garante falha determinística; juiz pode ser leniente).
