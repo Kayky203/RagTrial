@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChatContext, ChatResponse, CorpusMeta, DemoChat } from '../lib/api'
-// ChatContext só é usado em SourceToggle — mantido
-import { ApiError, demoAnswer, postChat } from '../lib/api'
+import type { ChatContext, CorpusMeta, DemoGuideCase } from '../lib/api'
+import { ApiError, postChat } from '../lib/api'
 import type { Mode } from '../App'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { href } from '../lib/route'
@@ -14,7 +13,7 @@ interface Message {
   model?: string
   latency?: number
   error?: string
-  retryQuestion?: string   // pergunta original para o botão "Tentar novamente"
+  retryQuestion?: string
 }
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
@@ -120,22 +119,30 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>({})
   const messages = useMemo(() => messagesMap[corpusId] ?? [], [messagesMap, corpusId])
 
-  const [demoMap, setDemoMap] = useState<Record<string, DemoChat>>({})
-  const demo = demoMap[corpusId] ?? null
+  const [demoQueueMap, setDemoQueueMap] = useState<Record<string, DemoGuideCase[]>>({})
+  const demoQueue = demoQueueMap[corpusId] ?? []
 
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [slowWarning, setSlowWarning] = useState(false)
-  const [demoBanner, setDemoBanner] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
   const userScrolledUp = useRef(false)
   const waitStartRef = useRef<number | null>(null)
 
+  const isDemo = mode === 'demo'
+  // quantas respostas já foram exibidas (= perguntas respondidas)
+  const demoIdx = useMemo(
+    () => messages.filter((m) => m.role === 'assistant').length,
+    [messages],
+  )
+  const demoRemaining = demoQueue.slice(demoIdx)
+  const isExhausted = demoQueue.length > 0 && demoIdx >= demoQueue.length
+
   useEffect(() => { setInput(''); setSlowWarning(false) }, [corpusId])
 
-  // mostra aviso após 10s aguardando
+  // mostra aviso após 10s aguardando (live mode)
   useEffect(() => {
     if (!waiting) { setSlowWarning(false); waitStartRef.current = null; return }
     waitStartRef.current = Date.now()
@@ -143,11 +150,14 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     return () => clearTimeout(id)
   }, [waiting])
 
+  // carrega demo-chat.json (array plano DemoGuideCase[])
   useEffect(() => {
-    if (mode !== 'demo' || demoMap[corpusId]) return
+    if (mode !== 'demo' || corpusId in demoQueueMap) return
     fetch(`${import.meta.env.BASE_URL}data/${corpusId}/demo-chat.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<DemoChat>) : null))
-      .then((data) => { if (data) setDemoMap((prev) => ({ ...prev, [corpusId]: data })) })
+      .then((r) => (r.ok ? (r.json() as Promise<DemoGuideCase[]>) : null))
+      .then((data) => {
+        if (data) setDemoQueueMap((prev) => ({ ...prev, [corpusId]: data }))
+      })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, corpusId])
@@ -167,12 +177,11 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const corpus = corpora.find((c) => c.id === corpusId)
   const corpusName = corpus?.name ?? corpusId
   const sugestoes = corpus?.sugestoes ?? []
-  // avisa se sugestoes não carregou (corpus.json pode estar desatualizado)
   useEffect(() => {
-    if (corpus && sugestoes.length === 0) {
+    if (corpus && sugestoes.length === 0 && !isDemo) {
       console.warn(`[chat] corpus "${corpusId}" sem sugestoes; rode npm run sync-data`)
     }
-  }, [corpus, corpusId, sugestoes.length])
+  }, [corpus, corpusId, sugestoes.length, isDemo])
 
   function setMessages(updater: Message[] | ((prev: Message[]) => Message[])) {
     setMessagesMap((prev) => {
@@ -182,29 +191,17 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     })
   }
 
-  async function submit(question: string, fromSuggestion = false) {
+  // submete ao backend (live mode)
+  async function submit(question: string) {
     const q = question.trim()
     if (!q || waiting) return
-    // em modo demo, input livre mostra banner em vez de responder
-    if (mode === 'demo' && !fromSuggestion) {
-      setDemoBanner(true)
-      return
-    }
-    setDemoBanner(false)
     userScrolledUp.current = false
     setInput('')
-    // reset altura do textarea
     if (inputRef.current) inputRef.current.style.height = 'auto'
     setMessages((prev) => [...prev, { role: 'user', content: q }])
     setWaiting(true)
     try {
-      let res: ChatResponse
-      if (mode === 'live') {
-        res = await postChat(BASE, q, corpusId)
-      } else {
-        await new Promise<void>((resolve) => setTimeout(resolve, 300))
-        res = demoAnswer(q, demo ?? { cases: [] })
-      }
+      const res = await postChat(BASE, q, corpusId)
       setMessages((prev) => [
         ...prev,
         {
@@ -215,7 +212,6 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           latency: res.latency_ms,
         },
       ])
-      // fontes ficam nos chips inline; rail removido
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
       setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg, retryQuestion: q }])
@@ -223,6 +219,22 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
       setWaiting(false)
       setTimeout(() => inputRef.current?.focus(), 0)
     }
+  }
+
+  // responde com resposta gravada (demo mode)
+  function submitDemo(c: DemoGuideCase) {
+    userScrolledUp.current = false
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', content: c.question },
+      {
+        role: 'assistant',
+        content: c.answer,
+        contexts: c.sources,
+        model: 'demo',
+        latency: 0,
+      },
+    ])
   }
 
   const isEmpty = messages.length === 0 && !waiting
@@ -236,15 +248,27 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           <span className="chat-evals-label">{CHAT.label}</span>
           <h2 className="chat-welcome">{CHAT.welcome}</h2>
           <p className="chat-subtitle">{CHAT.subtitle}</p>
-          {sugestoes.length > 0 && (
-            <div className="suggestion-cards">
-              {sugestoes.map((s, i) => (
-                <button key={i} className="suggestion-card" onClick={() => void submit(s.text, true)}>
-                  <span className="suggestion-title">{s.title}</span>
-                  <span className="suggestion-text">{s.text}</span>
-                </button>
-              ))}
-            </div>
+          {isDemo ? (
+            demoQueue.length > 0 && (
+              <div className="demo-chips" aria-label="Perguntas da demo">
+                {demoQueue.map((c) => (
+                  <button key={c.id} className="demo-chip" onClick={() => submitDemo(c)}>
+                    {c.question}
+                  </button>
+                ))}
+              </div>
+            )
+          ) : (
+            sugestoes.length > 0 && (
+              <div className="suggestion-cards">
+                {sugestoes.map((s, i) => (
+                  <button key={i} className="suggestion-card" onClick={() => void submit(s.text)}>
+                    <span className="suggestion-title">{s.title}</span>
+                    <span className="suggestion-text">{s.text}</span>
+                  </button>
+                ))}
+              </div>
+            )
           )}
         </div>
       ) : (
@@ -314,54 +338,80 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
         </div>
       )}
 
-      {/* rodapé fixo: input + footer text */}
+      {/* rodapé fixo */}
       <div className="chat-footer">
         <div className="chat-footer-col">
-        {messages.length > 0 && (
-          <button className="clear-btn" onClick={() => setMessages([])}>
-            Nova conversa
-          </button>
-        )}
-        <div className="chat-input-wrap">
-          <label htmlFor="chat-input" className="skip">Sua pergunta</label>
-          <textarea
-            id="chat-input"
-            ref={inputRef}
-            className="chat-textarea"
-            value={input}
-            placeholder={`Pergunte sobre ${corpusName}…`}
-            onChange={(e) => {
-              setInput(e.target.value)
-              if (demoBanner) setDemoBanner(false)
-              // auto-crescimento: 1 linha min, 5 linhas max
-              e.target.style.height = 'auto'
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                void submit(input)
-              }
-            }}
-            disabled={waiting}
-            maxLength={500}
-            rows={1}
-            aria-label="Sua pergunta"
-          />
-          <button
-            className="send-btn"
-            onClick={() => void submit(input)}
-            disabled={waiting || !input.trim()}
-            aria-label="Enviar pergunta"
-          >
-            {waiting ? <span className="send-spinner" aria-hidden="true" /> : <SendIcon />}
-          </button>
-        {demoBanner && (
-          <div className="demo-banner" role="status">
-            {CHAT.demoBanner}
-          </div>
-        )}
-        </div>
+          {isDemo ? (
+            <>
+              {messages.length > 0 && (
+                <button className="clear-btn" onClick={() => setMessages([])}>
+                  Nova conversa
+                </button>
+              )}
+              {!isEmpty && isExhausted ? (
+                <p className="demo-end">
+                  {CHAT.demoEnd}{' '}
+                  <a href={href('casos', { corpus: corpusId })} className="demo-end-link">
+                    {CHAT.demoEndLink}
+                  </a>
+                </p>
+              ) : !isEmpty && demoRemaining.length > 0 ? (
+                <>
+                  <p className="demo-next-label">{CHAT.demoNextLabel}</p>
+                  <div className="demo-chips" aria-label="Perguntas restantes">
+                    {demoRemaining.map((c) => (
+                      <button key={c.id} className="demo-chip" onClick={() => submitDemo(c)}>
+                        {c.question}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              <p className="demo-footer-note">{CHAT.demoNote}</p>
+            </>
+          ) : (
+            <>
+              {messages.length > 0 && (
+                <button className="clear-btn" onClick={() => setMessages([])}>
+                  Nova conversa
+                </button>
+              )}
+              <div className="chat-input-wrap">
+                <label htmlFor="chat-input" className="skip">Sua pergunta</label>
+                <textarea
+                  id="chat-input"
+                  ref={inputRef}
+                  className="chat-textarea"
+                  value={input}
+                  placeholder={`Pergunte sobre ${corpusName}…`}
+                  onChange={(e) => {
+                    setInput(e.target.value)
+                    // auto-crescimento: 1 linha min, 5 linhas max
+                    e.target.style.height = 'auto'
+                    e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      void submit(input)
+                    }
+                  }}
+                  disabled={waiting}
+                  maxLength={500}
+                  rows={1}
+                  aria-label="Sua pergunta"
+                />
+                <button
+                  className="send-btn"
+                  onClick={() => void submit(input)}
+                  disabled={waiting || !input.trim()}
+                  aria-label="Enviar pergunta"
+                >
+                  {waiting ? <span className="send-spinner" aria-hidden="true" /> : <SendIcon />}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

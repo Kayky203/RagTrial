@@ -46,29 +46,42 @@ for (const corpus of corpora) {
   totalFiles += files.length
   console.log(`copied ${files.length} file(s) to public/data/${corpus}: ${files.join(', ')}`)
 
-  // per-corpus demo-chat.json: apenas sugestoes do corpus, do último run com resposta
+  // per-corpus demo-chat.json: 5 casos guiados (2 fact, 2 synthesis, 1 no_answer)
+  // apenas casos PT (sem _en), preferindo os que passaram no juiz
   const index = JSON.parse(readFileSync(`${dst}index.json`, 'utf8'))
   if (index.runs.length > 0) {
     const best = index.runs.reduce((a, r) => numId(r.id) > numId(a.id) ? r : a)
     const run = JSON.parse(readFileSync(`${dst}${best.id}.json`, 'utf8'))
-    const metaPath = `${dataRoot}${corpus}/corpus.json`
-    const sugestoeTexts = existsSync(metaPath)
-      ? new Set(JSON.parse(readFileSync(metaPath, 'utf8')).sugestoes?.map((s) => s.text.toLowerCase()) ?? [])
-      : new Set()
-    const demoCases = run.cases
-      .filter((c) => c.answer && sugestoeTexts.has(c.question.toLowerCase()))
-      .map((c) => ({
+    const passed = (c, cat) =>
+      c.judge && (cat === 'no_answer' ? c.judge.refusal_ok === true : c.judge.correctness === true)
+    const parseCtx = (text) => {
+      const m = text.match(/^\[([^\]]+) p\.(\d+)\]/)
+      return m ? { text, score: 0, source: m[1], page: parseInt(m[2], 10) } : { text, score: 0 }
+    }
+    const target = [
+      { category: 'fact', count: 2 },
+      { category: 'synthesis', count: 2 },
+      { category: 'no_answer', count: 1 },
+    ]
+    const demoCases = []
+    for (const { category, count } of target) {
+      const pool = run.cases
+        .filter((c) => c.category === category && !c.id.endsWith('_en') && c.answer)
+        .sort((a, b) => (passed(b, category) ? 1 : 0) - (passed(a, category) ? 1 : 0))
+      if (pool.length < count) {
+        console.error(`demo-chat: ${corpus}/${category}: precisa de ${count}, encontrou ${pool.length} caso(s) PT`)
+        process.exit(1)
+      }
+      demoCases.push(...pool.slice(0, count).map((c) => ({
+        id: c.id,
+        category: c.category,
         question: c.question,
         answer: c.answer,
-        // extrai source/page do prefixo "[arquivo.pdf p.N]" presente em chunks de PDF
-        contexts: c.contexts.map((text) => {
-          const m = text.match(/^\[([^\]]+) p\.(\d+)\]/)
-          return m ? { text, score: 0, source: m[1], page: parseInt(m[2], 10) }
-                   : { text, score: 0 }
-        }),
-      }))
-    writeFileSync(`${dst}demo-chat.json`, JSON.stringify({ cases: demoCases }, null, 2))
-    console.log(`generated ${corpus}/demo-chat.json with ${demoCases.length} case(s) from ${best.id} (sugestoes only)`)
+        sources: c.contexts.map(parseCtx),
+      })))
+    }
+    writeFileSync(`${dst}demo-chat.json`, JSON.stringify(demoCases, null, 2))
+    console.log(`generated ${corpus}/demo-chat.json with ${demoCases.length} guided case(s) from ${best.id}`)
   }
 }
 

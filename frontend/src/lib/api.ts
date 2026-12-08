@@ -24,6 +24,15 @@ export interface DemoChat {
   cases: DemoCase[]
 }
 
+/** caso guiado da demo estática (formato novo: array plano) */
+export interface DemoGuideCase {
+  id: string
+  category: string
+  question: string
+  answer: string
+  sources: ChatContext[]
+}
+
 export interface Sugestao {
   title: string
   text: string

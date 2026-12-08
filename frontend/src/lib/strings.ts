@@ -16,11 +16,13 @@ export const ROUTE_TITLE: Record<string, string> = {
 
 /** textos da view Chat */
 export const CHAT = {
-  label:     'RAG',
-  welcome:   'Faça uma pergunta',
-  subtitle:  'Cada resposta mostra os trechos usados. Confira nos Documentos.',
-  msgLabel:  'RAG',
-  demoLabel: 'resposta gravada',
-  demoBanner:
-    'Demo estática: respostas gravadas das perguntas sugeridas. O chat ao vivo roda localmente (veja o README).',
+  label:        'RAG',
+  welcome:      'Faça uma pergunta',
+  subtitle:     'Cada resposta mostra os trechos usados. Confira nos Documentos.',
+  msgLabel:     'RAG',
+  demoLabel:    'resposta gravada',
+  demoNote:     'Demo estática: respostas gravadas. O chat ao vivo roda localmente (veja o README).',
+  demoNextLabel: 'Escolha a próxima pergunta',
+  demoEnd:      'Fim da demo.',
+  demoEndLink:  'Veja todos os casos e vereditos',
 } as const
