@@ -119,8 +119,6 @@ class Settings(BaseSettings):
 
     chat_rpm: int = 30  # per-IP requests per minute for /chat; 0 = disabled
     chat_daily_cap: int = 0  # global daily cap for /chat; 0 = disabled
-    chat_log: bool = True  # quando false, desabilita o chat log independente do ambiente
-    app_env: str = "development"  # "production" força chat_log desligado
 
     # cors origins: comma-separated string or JSON list in env/CORS_ORIGINS.
     # stored as str to avoid pydantic-settings' automatic JSON parsing for list fields.
@@ -142,24 +140,6 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return _parse_cors_raw(self.cors_origins_raw)
-
-    @property
-    def effective_chat_log(self) -> bool:
-        """false in production or when any CORS origin is non-localhost."""
-        if not self.chat_log:
-            return False
-        if self.app_env.lower() == "production":
-            return False
-        _LOCAL = {"localhost", "127.0.0.1", "::1"}
-        from urllib.parse import urlparse
-        for origin in self.cors_origins:
-            try:
-                host = urlparse(origin).hostname or ""
-                if host not in _LOCAL:
-                    return False
-            except Exception:
-                return False
-        return True
 
 
 @lru_cache

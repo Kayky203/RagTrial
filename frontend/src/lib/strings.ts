@@ -14,28 +14,24 @@ export const ROUTE_TITLE: Record<string, string> = {
   'documentos':  'Documentos-fonte',
 }
 
-/** textos da seção de log de chat em Casos */
-export const CHAT_LOG = {
-  sectionTitle:  'Últimas perguntas do chat',
-  helpText:
-    'Perguntas feitas ao chat ao vivo nesta sessão. Diferentes dos casos do dataset: ' +
-    'não têm resposta esperada nem veredito salvo. ' +
-    'Avalie aqui para checar fidelidade e relevância, ou salve como novo caso.',
-  noEntries:     'Nenhuma pergunta registrada ainda. Certifique-se de que CHAT_LOG=true no backend.',
-  labelExpected: 'Resposta esperada (opcional)',
-  placeholderExpected: 'Cole a resposta correta para avaliar também a correção…',
+/** textos da seção de perguntas da sessão em Casos */
+export const SESSION = {
+  sectionTitle:  'Perguntas desta sessão',
+  helpText:      'Não ficam salvas: somem ao recarregar a página.',
   btnJudge:      'Avaliar',
-  btnSave:       'Salvar como caso',
   judging:       'Avaliando…',
-  saving:        'Salvando…',
-  saveSuccess:   (id: string) =>
-    `Caso ${id} salvo. Rode evals.run para incluí-lo nas próximas runs.`,
-  categoryLabel: 'Categoria',
-  refFree:       'Checagem ao vivo (sem resposta esperada)',
+  refFree:       'Checagem sem gabarito',
   faithfulness:  'Fidelidade',
   relevance:     'Relevância',
-  correctness:   'Correção',
   modelLabel:    'modelo',
+} as const
+
+/** textos da sidebar */
+export const SIDEBAR = {
+  chatSection:   'CHAT',
+  evalsSection:  'EVOLUÇÃO DO RAG',
+  evalsSubtext:  'Testes já executados',
+  evalsTooltip:  'Resultados de runs salvas. O painel só lê o que já foi medido.',
 } as const
 
 /** textos da view Chat */

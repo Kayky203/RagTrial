@@ -136,6 +136,12 @@ button, select, input, textarea { font: inherit; color: inherit; }
   color: var(--sb-dim); padding: 10px 10px 4px; margin: 0;
   text-transform: uppercase;
 }
+.sidebar-nav-section-head { padding-top: 10px; cursor: default; }
+.sidebar-nav-section-head .sidebar-nav-label { padding-top: 0; }
+.sidebar-nav-subtext {
+  display: block; font-size: 10px; color: var(--sb-dim);
+  padding: 0 10px 4px; opacity: 0.75;
+}
 
 /* item genérico (link ou botão) */
 .sidebar-item {

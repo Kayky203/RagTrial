@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Empty, ErrorState, Loading } from './components/States'
 import { checkHealth } from './lib/api'
 import type { CorpusMeta } from './lib/api'
 import { loadCorpora, loadDocManifest, loadIndex, useAsync } from './lib/data'
 import { href, navigate, useRoute, type View } from './lib/route'
-import { BRAND, ROUTE_TITLE } from './lib/strings'
+import { SessionContext } from './lib/session'
+import type { SessionTurn, SessionVerdict } from './lib/session'
+import { BRAND, ROUTE_TITLE, SIDEBAR } from './lib/strings'
 import { Cases } from './views/Cases'
 import { Chat } from './views/Chat'
 import { Compare } from './views/Compare'
@@ -79,6 +81,19 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('loading')
   const [chatOpen, setChatOpen] = useState(true)
 
+  // in-memory session turns (cleared on page reload)
+  const [sessionTurns, setSessionTurns] = useState<SessionTurn[]>([])
+  const addTurn = useCallback((t: SessionTurn) => setSessionTurns((prev) => [...prev, t]), [])
+  const updateVerdict = useCallback(
+    (id: string, v: SessionVerdict) =>
+      setSessionTurns((prev) => prev.map((t) => (t.id === id ? { ...t, verdict: v } : t))),
+    [],
+  )
+  const sessionCtx = useMemo(
+    () => ({ turns: sessionTurns, addTurn, updateVerdict }),
+    [sessionTurns, addTurn, updateVerdict],
+  )
+
   const corpusParam = route.params.get('corpus')
   const corpusId = useMemo(() => corpusParam ?? readStoredCorpus(), [corpusParam])
 
@@ -108,8 +123,7 @@ export default function App() {
     navigate(route.view, { corpus: id })
   }
 
-  /* ── sidebar nav items ────────────────────────────────────────────────── */
-  const NAV: { view: View; label: string; Icon: () => React.ReactElement }[] = [
+  const EVALS_NAV: { view: View; label: string; Icon: () => React.ReactElement }[] = [
     { view: 'visao-geral', label: 'Visão geral', Icon: IconOverview },
     { view: 'comparar',    label: 'Comparar',    Icon: IconCompare },
     { view: 'casos',       label: 'Casos',        Icon: IconCases },
@@ -118,6 +132,7 @@ export default function App() {
   const isEvals = (route.view as View) !== 'chat' && (route.view as View) !== 'documentos'
 
   return (
+    <SessionContext.Provider value={sessionCtx}>
     <div className="app-shell">
       <a className="skip" href="#main">Pular para o conteúdo</a>
 
@@ -138,9 +153,9 @@ export default function App() {
           </div>
         </div>
 
-        {/* nav principal */}
+        {/* nav: seção 1 — chat */}
         <nav className="sidebar-nav" aria-label="Seções">
-          <p className="sidebar-nav-label">NAVEGAÇÃO</p>
+          <p className="sidebar-nav-label">{SIDEBAR.chatSection}</p>
 
           {/* Chat (expansível com subcorpora) */}
           <div>
@@ -179,7 +194,17 @@ export default function App() {
             )}
           </div>
 
-          {NAV.map(({ view, label, Icon }) => (
+          {/* seção 2 — evolução do RAG */}
+          <div
+            className="sidebar-nav-section-head"
+            title={SIDEBAR.evalsTooltip}
+            aria-label={SIDEBAR.evalsTooltip}
+          >
+            <p className="sidebar-nav-label">{SIDEBAR.evalsSection}</p>
+            <span className="sidebar-nav-subtext">{SIDEBAR.evalsSubtext}</span>
+          </div>
+
+          {EVALS_NAV.map(({ view, label, Icon }) => (
             <a
               key={view}
               href={href(view, { corpus: corpusId })}
@@ -292,5 +317,6 @@ export default function App() {
         </div>
       </div>
     </div>
+    </SessionContext.Provider>
   )
 }

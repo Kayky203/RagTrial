@@ -32,6 +32,3 @@ dist/
 # dashboard data e docs (gerados por npm run sync-data)
 frontend/public/data/
 frontend/public/docs/
-
-# logs de conversa locais (nunca commitar)
-evals/results/*/chat-log.jsonl

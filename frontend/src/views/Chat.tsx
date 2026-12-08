@@ -4,6 +4,7 @@ import { ApiError, postChat } from '../lib/api'
 import type { Mode } from '../App'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { href } from '../lib/route'
+import { useSession } from '../lib/session'
 import { CHAT } from '../lib/strings'
 
 interface Message {
@@ -116,6 +117,7 @@ interface ChatProps {
 }
 
 export function Chat({ corpusId, corpora, mode }: ChatProps) {
+  const { addTurn } = useSession()
   const [messagesMap, setMessagesMap] = useState<Record<string, Message[]>>({})
   const messages = useMemo(() => messagesMap[corpusId] ?? [], [messagesMap, corpusId])
 
@@ -212,6 +214,15 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           latency: res.latency_ms,
         },
       ])
+      addTurn({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        ts: new Date().toISOString(),
+        corpus: corpusId,
+        question: q,
+        answer: res.answer,
+        contexts: res.contexts,
+        model_used: res.answer_model,
+      })
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
       setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg, retryQuestion: q }])

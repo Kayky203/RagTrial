@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ErrorBadge, VerdictBadge } from '../components/Badge'
 import { CaseDrawer } from '../components/CaseDrawer'
-import { ChatLogDrawer } from '../components/ChatLogDrawer'
+import { SessionDrawer } from '../components/SessionDrawer'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { CATEGORY_LABEL } from '../lib/format'
 import { loadRun, useAsync } from '../lib/data'
 import { CATEGORIES, CRITERIA, caseFailed, verdict } from '../lib/metrics'
 import { navigate } from '../lib/route'
-import type { ChatLogEntry } from '../lib/api'
-import { CHAT_LOG } from '../lib/strings'
+import { useSession } from '../lib/session'
+import type { SessionTurn } from '../lib/session'
+import { SESSION } from '../lib/strings'
 import type { Category, Run, RunIndexEntry } from '../types'
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
@@ -42,7 +43,7 @@ export function Cases({
 
   return (
     <>
-      {!IS_DEMO && <ChatLogSection corpusId={corpusId} />}
+      {!IS_DEMO && <SessionSection corpusId={corpusId} />}
       <section className="panel" aria-label="Filtros">
         <div className="controls">
           <label className="field">
@@ -172,120 +173,82 @@ function CaseTable({ run, f, set }: { run: Run; f: Filters; set: (n: Partial<Fil
   )
 }
 
-type ChatLogState =
-  | { status: 'loading' }
-  | { status: 'disabled' }
-  | { status: 'ok'; entries: ChatLogEntry[] }
-
-function ChatLogSection({ corpusId }: { corpusId: string }) {
-  const [chatState, setChatState] = useState<ChatLogState>({ status: 'loading' })
-  const [openEntry, setOpenEntry] = useState<ChatLogEntry | null>(null)
+function SessionSection({ corpusId }: { corpusId: string }) {
+  const { turns, updateVerdict } = useSession()
+  const [openTurn, setOpenTurn] = useState<SessionTurn | null>(null)
   const activeRowRef = useRef<HTMLTableRowElement | null>(null)
 
-  useEffect(() => {
-    setChatState({ status: 'loading' })
-    let alive = true
-    void (async () => {
-      try {
-        const sr = await fetch(`${BASE}/chat-log/status`)
-        if (!alive) return
-        if (!sr.ok) { setChatState({ status: 'disabled' }); return }
-        const { enabled } = (await sr.json()) as { enabled: boolean }
-        if (!enabled || !alive) { setChatState({ status: 'disabled' }); return }
-        const lr = await fetch(
-          `${BASE}/chat-log?corpus=${encodeURIComponent(corpusId)}&limit=5`,
-        )
-        if (!alive) return
-        if (!lr.ok) { setChatState({ status: 'disabled' }); return }
-        const entries = (await lr.json()) as ChatLogEntry[]
-        if (alive) setChatState({ status: 'ok', entries })
-      } catch {
-        if (alive) setChatState({ status: 'disabled' })
-      }
-    })()
-    return () => { alive = false }
-  }, [corpusId])
+  const rows = turns.filter((t) => t.corpus === corpusId).slice().reverse()
 
-  if (chatState.status !== 'ok') return null
-
-  const rows = chatState.entries
+  if (rows.length === 0) return null
 
   return (
-    <section className="panel" aria-labelledby="chat-log-title">
+    <section className="panel" aria-labelledby="session-title">
       <div className="panel-head">
-        <h2 id="chat-log-title">{CHAT_LOG.sectionTitle}</h2>
+        <h2 id="session-title">{SESSION.sectionTitle}</h2>
         <span
           className="sub chat-log-help"
-          title={CHAT_LOG.helpText}
-          aria-label={CHAT_LOG.helpText}
+          title={SESSION.helpText}
+          aria-label={SESSION.helpText}
         >
           ?
         </span>
       </div>
-      {rows.length === 0 ? (
-        <p className="sub" style={{ padding: '0 0 8px' }}>{CHAT_LOG.noEntries}</p>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Hora</th>
-                <th scope="col">Pergunta</th>
-                <th scope="col">Fidelidade</th>
-                <th scope="col">Relevância</th>
-                <th scope="col" className="col-chevron" aria-hidden="true" />
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Hora</th>
+              <th scope="col">Pergunta</th>
+              <th scope="col">Fidelidade</th>
+              <th scope="col">Relevância</th>
+              <th scope="col" className="col-chevron" aria-hidden="true" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((t) => (
+              <tr
+                key={t.id}
+                className="clickable"
+                tabIndex={0}
+                onClick={(ev) => { activeRowRef.current = ev.currentTarget; setOpenTurn(t) }}
+                onKeyDown={(ev) => {
+                  if (ev.key === 'Enter') { activeRowRef.current = ev.currentTarget; setOpenTurn(t) }
+                }}
+              >
+                <td style={{ whiteSpace: 'nowrap', fontSize: '12px', color: 'var(--text-2)' }}>
+                  {new Date(t.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                </td>
+                <td><div className="question">{t.question}</div></td>
+                <td>
+                  {t.verdict != null
+                    ? <span className={t.verdict.faithfulness ? 'badge-pass' : 'badge-fail'}>
+                        {t.verdict.faithfulness ? '✓' : '✗'}
+                      </span>
+                    : <span className="sub">—</span>}
+                </td>
+                <td>
+                  {t.verdict != null
+                    ? <span className={t.verdict.relevance ? 'badge-pass' : 'badge-fail'}>
+                        {t.verdict.relevance ? '✓' : '✗'}
+                      </span>
+                    : <span className="sub">—</span>}
+                </td>
+                <td className="col-chevron" aria-hidden="true">
+                  <span className="row-chevron">›</span>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((e) => (
-                <tr
-                  key={e.id}
-                  className="clickable"
-                  tabIndex={0}
-                  onClick={(ev) => { activeRowRef.current = ev.currentTarget; setOpenEntry(e) }}
-                  onKeyDown={(ev) => {
-                    if (ev.key === 'Enter') { activeRowRef.current = ev.currentTarget; setOpenEntry(e) }
-                  }}
-                >
-                  <td style={{ whiteSpace: 'nowrap', fontSize: '12px', color: 'var(--text-2)' }}>
-                    {new Date(e.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                  </td>
-                  <td><div className="question">{e.question}</div></td>
-                  <td>
-                    {e.judge != null
-                      ? <span className={e.judge.faithfulness ? 'badge-pass' : 'badge-fail'}>
-                          {e.judge.faithfulness ? '✓' : '✗'}
-                        </span>
-                      : <span className="sub">—</span>}
-                  </td>
-                  <td>
-                    {e.judge != null
-                      ? <span className={e.judge.relevance ? 'badge-pass' : 'badge-fail'}>
-                          {e.judge.relevance ? '✓' : '✗'}
-                        </span>
-                      : <span className="sub">—</span>}
-                  </td>
-                  <td className="col-chevron" aria-hidden="true">
-                    <span className="row-chevron">›</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <ChatLogDrawer
-        entry={openEntry}
-        corpus={corpusId}
-        onClose={() => setOpenEntry(null)}
-        onSaved={() => setOpenEntry(null)}
-        onJudged={(updated) =>
-          setChatState((prev) =>
-            prev.status === 'ok'
-              ? { ...prev, entries: prev.entries.map((e) => (e.id === updated.id ? updated : e)) }
-              : prev,
-          )
-        }
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <SessionDrawer
+        turn={openTurn}
+        onClose={() => setOpenTurn(null)}
+        onJudged={(id, v) => {
+          updateVerdict(id, v!)
+          setOpenTurn((prev) => prev ? { ...prev, verdict: v } : null)
+        }}
       />
     </section>
   )
