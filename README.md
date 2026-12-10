@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://kayky203.github.io/RagTrial/"><b>Ver demo</b></a>
-  · respostas gravadas; o chat ao vivo roda localmente
+  · respostas gravadas e perguntas ao vivo (limitadas por dia)
 </p>
 
 <p align="center">
@@ -128,29 +128,33 @@ cp .env.example .env
 | `LLM_RPM` | — | `10` (requisições/minuto) |
 | `LLM_CACHE_DIR` | — | `.cache/llm` |
 | `CORS_ORIGINS` | — | `http://localhost:5173` (dev) |
-| `GEMINI_FALLBACK_MODELS` | — | vazio (sem fallback); lista separada por vírgula de modelos alternativos |
-| `VITE_API_URL` | — | URL da API; omitir = modo demo |
-| `VITE_LIVE_API_URL` | — | URL de API pública para o botão "Testar ao vivo" na demo do Pages |
-| `PUBLIC_MODE` | — | `false` |
-| `RATE_LIMIT_PER_IP` | — | `5` (perguntas/dia por IP; ativo só com `PUBLIC_MODE=true`) |
-| `RATE_LIMIT_GLOBAL` | — | `100` (perguntas/dia globais; ativo só com `PUBLIC_MODE=true`) |
-| `MAX_QUESTION_CHARS` | — | `300` |
-| `MAX_OUTPUT_TOKENS` | — | `1024` |
-| `PUBLIC_CORS_ORIGINS` | — | vazio; CSV de origens permitidas quando `PUBLIC_MODE=true` |
+| `GEMINI_FALLBACK_MODELS` | — | modelos reserva se o principal falhar (vazio = desligado) |
+| `GEMINI_FALLBACK_AFTER` | — | `2`. Tentativas no modelo principal antes de trocar para o reserva |
+| `VITE_API_URL` | — | `http://localhost:8000` (backend local); omitir = modo demo |
+| `VITE_LIVE_API_URL` | — | API do seu servidor, para a demo publicada; omitir = só respostas gravadas |
+| `PUBLIC_MODE` | — | `false`; `true` liga os limites do modo público |
+| `RATE_LIMIT_PER_IP` | — | `5` (máx. de perguntas por dia por IP) |
+| `RATE_LIMIT_GLOBAL` | — | `100` (máx. de perguntas por dia no total) |
+| `MAX_QUESTION_CHARS` | — | `300` (tamanho máximo da pergunta) |
+| `MAX_OUTPUT_TOKENS` | — | `1024` (tamanho máximo da resposta) |
+| `PUBLIC_CORS_ORIGINS` | — | sites permitidos, separados por vírgula (modo público) |
+
+**Modelo reserva:** se o modelo principal falhar (sobrecarga ou timeout), o pedido é refeito no próximo modelo de `GEMINI_FALLBACK_MODELS`.
 
 ### Modo público (opcional)
 
-Por padrão, não há limite de perguntas e o projeto usa a chave e cota Gemini do próprio usuário. `PUBLIC_MODE=true` ativa as seguintes restrições:
+Rodando localmente, não há limite de perguntas: o projeto usa a sua chave Gemini. Se for publicar a API na internet, ligue `PUBLIC_MODE=true` para ativar limites:
 
-- limite diário de perguntas por IP (`RATE_LIMIT_PER_IP=5`)
-- limite diário global (`RATE_LIMIT_GLOBAL=100`)
+- limite diário por IP: máximo de perguntas por visitante, por dia (`RATE_LIMIT_PER_IP=5`)
+- limite diário global: máximo de perguntas por dia somando todos os visitantes (`RATE_LIMIT_GLOBAL=100`)
 - tamanho máximo da pergunta (`MAX_QUESTION_CHARS=300`)
 - CORS restrito a `PUBLIC_CORS_ORIGINS`
 - endpoint `/judge-chat` desativado (retorna 404)
+- `GET /limits` informa quantas perguntas ainda restam ao IP
 
 Para remover os limites, não defina `PUBLIC_MODE` ou deixe como `false`.
 
-**Demo no Pages:** se `VITE_LIVE_API_URL` estiver definido no build, aparece um botão "Testar ao vivo" que envia perguntas à API pública. Em erros de rede ou 5xx, o frontend cai automaticamente nas respostas gravadas; em 429 exibe a mensagem de limite ao usuário.
+**Demo no Pages:** com `VITE_LIVE_API_URL` definido no build, a demo abre em modo ao vivo e volta para as respostas gravadas quando as perguntas do dia acabam ou a API não responde.
 
 ### 2. Backend e frontend
 
