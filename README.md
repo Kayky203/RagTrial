@@ -132,8 +132,8 @@ cp .env.example .env
 | `VITE_API_URL` | — | URL da API; omitir = modo demo |
 | `VITE_LIVE_API_URL` | — | URL de API pública para o botão "Testar ao vivo" na demo do Pages |
 | `PUBLIC_MODE` | — | `false` |
-| `RATE_LIMIT_PER_IP` | — | `3` (perguntas/dia por IP; ativo só com `PUBLIC_MODE=true`) |
-| `RATE_LIMIT_GLOBAL` | — | `60` (perguntas/dia globais; ativo só com `PUBLIC_MODE=true`) |
+| `RATE_LIMIT_PER_IP` | — | `5` (perguntas/dia por IP; ativo só com `PUBLIC_MODE=true`) |
+| `RATE_LIMIT_GLOBAL` | — | `100` (perguntas/dia globais; ativo só com `PUBLIC_MODE=true`) |
 | `MAX_QUESTION_CHARS` | — | `300` |
 | `MAX_OUTPUT_TOKENS` | — | `1024` |
 | `PUBLIC_CORS_ORIGINS` | — | vazio; CSV de origens permitidas quando `PUBLIC_MODE=true` |
@@ -142,8 +142,8 @@ cp .env.example .env
 
 Por padrão, não há limite de perguntas e o projeto usa a chave e cota Gemini do próprio usuário. `PUBLIC_MODE=true` ativa as seguintes restrições:
 
-- limite diário de perguntas por IP (`RATE_LIMIT_PER_IP=3`)
-- limite diário global (`RATE_LIMIT_GLOBAL=60`)
+- limite diário de perguntas por IP (`RATE_LIMIT_PER_IP=5`)
+- limite diário global (`RATE_LIMIT_GLOBAL=100`)
 - tamanho máximo da pergunta (`MAX_QUESTION_CHARS=300`)
 - CORS restrito a `PUBLIC_CORS_ORIGINS`
 - endpoint `/judge-chat` desativado (retorna 404)
