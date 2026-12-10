@@ -130,6 +130,27 @@ cp .env.example .env
 | `CORS_ORIGINS` | — | `http://localhost:5173` (dev) |
 | `GEMINI_FALLBACK_MODELS` | — | vazio (sem fallback); lista separada por vírgula de modelos alternativos |
 | `VITE_API_URL` | — | URL da API; omitir = modo demo |
+| `VITE_LIVE_API_URL` | — | URL de API pública para o botão "Testar ao vivo" na demo do Pages |
+| `PUBLIC_MODE` | — | `false` |
+| `RATE_LIMIT_PER_IP` | — | `3` (perguntas/dia por IP; ativo só com `PUBLIC_MODE=true`) |
+| `RATE_LIMIT_GLOBAL` | — | `60` (perguntas/dia globais; ativo só com `PUBLIC_MODE=true`) |
+| `MAX_QUESTION_CHARS` | — | `300` |
+| `MAX_OUTPUT_TOKENS` | — | `1024` |
+| `PUBLIC_CORS_ORIGINS` | — | vazio; CSV de origens permitidas quando `PUBLIC_MODE=true` |
+
+### Modo público (opcional)
+
+Por padrão, não há limite de perguntas e o projeto usa a chave e cota Gemini do próprio usuário. `PUBLIC_MODE=true` ativa as seguintes restrições:
+
+- limite diário de perguntas por IP (`RATE_LIMIT_PER_IP=3`)
+- limite diário global (`RATE_LIMIT_GLOBAL=60`)
+- tamanho máximo da pergunta (`MAX_QUESTION_CHARS=300`)
+- CORS restrito a `PUBLIC_CORS_ORIGINS`
+- endpoint `/judge-chat` desativado (retorna 404)
+
+Para remover os limites, não defina `PUBLIC_MODE` ou deixe como `false`.
+
+**Demo no Pages:** se `VITE_LIVE_API_URL` estiver definido no build, aparece um botão "Testar ao vivo" que envia perguntas à API pública. Em erros de rede ou 5xx, o frontend cai automaticamente nas respostas gravadas; em 429 exibe a mensagem de limite ao usuário.
 
 ### 2. Backend e frontend
 
@@ -440,7 +461,7 @@ O botão **Avaliar** chama o juiz sem gabarito, então ele mede só **fidelidade
 
 **PDF indexado por página.** Cada página vira um ou mais chunks, não o documento inteiro. Isso limita o ruído por recuperação e preserva a localização (`p.N`) exibida na UI como "Documentos consultados".
 
-**Versão do prompt é imutável.** `answer_v1.md` … `answer_v7.md`, `judge_v1.md` nunca são editados. Uma mudança no prompt cria um arquivo novo e incrementa a constante. Isso garante que comparar `run-005` com `run-011` sempre faz sentido.
+**Versão do prompt é imutável.** `answer_v1.md` … `answer_v8.md`, `judge_v1.md` nunca são editados. Uma mudança no prompt cria um arquivo novo e incrementa a constante. Isso garante que comparar `run-005` com `run-011` sempre faz sentido.
 
 **TS types gerados, não escritos.** `frontend/src/types.ts` é gerado por `app/export_schema.py` a partir do pydantic. Uma mudança em `schemas.py` sem regenerar os tipos quebra o build — intencional.
 
@@ -520,6 +541,8 @@ Para regenerar uma tabela: `python scripts/gen_readme_table.py --corpus <id>`
 **run-012 — answer_v6 + dataset v5**: 30/32 (94%). s04 falhando por stack de back-end incompleta (omitiu Laravel); s05 falhando por soma incorreta (resultado errado por R$ 20).
 
 **run-013 — answer_v7**: 32/32 ✓. s04 e s05 resolvidos.
+
+**answer_v8** (disponível, padrão ainda `answer_v7` até evals confirmar): endurece a defesa contra prompt injection — chunks são marcados explicitamente como dados não confiáveis; instruções detectadas no contexto ou na pergunta são ignoradas. Aguardando run de validação.
 
 </details>
 

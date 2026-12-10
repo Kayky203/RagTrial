@@ -1,8 +1,8 @@
 # secrets
-.env
-.env.*
+.env*
 !.env.example
-!.env.live
+credentials/*.json
+*.pem
 
 # python
 __pycache__/
@@ -21,6 +21,9 @@ dist/
 
 # llm disk cache
 .cache/
+
+# logs
+logs/
 
 # editor / os
 .vscode/
