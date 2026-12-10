@@ -23,7 +23,7 @@ from app.config import (
     get_settings,
     get_startup_config,
 )
-from app.limits import LimitExceeded, _limiter, public_rate_check
+from app.limits import LimitExceeded, _limiter, client_ip, public_rate_check
 from app.llm import BudgetExhausted, CallTimeout, QuotaExhausted
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
@@ -181,6 +181,7 @@ class ChatResponse(BaseModel):
     contexts: list[ContextItem]
     answer_model: str
     latency_ms: float
+    remaining: int | None = None  # perguntas restantes hoje (modo público); null em modo privado
 
 
 class SugestaoInfo(BaseModel):
@@ -205,6 +206,16 @@ class CorpusInfo(BaseModel):
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/limits")
+def get_limits(request: Request, s: Settings = Depends(get_settings)):  # noqa: B008
+    """retorna limites diários do ip. sem chamada llm, sem incremento de contador."""
+    if not s.public_mode:
+        return {"public_mode": False}
+    ip = client_ip(request, public_mode=True)
+    rem = _limiter.remaining(ip, s.rate_limit_per_ip, s.rate_limit_global)
+    return {"public_mode": True, "limit": s.rate_limit_per_ip, "remaining": rem}
 
 
 @app.get("/corpora", response_model=list[CorpusInfo])
@@ -307,8 +318,10 @@ def chat(  # noqa: C901
         return JSONResponse(status_code=502, content={"error": "erro no modelo"})
 
     # record successful answer for the public daily limiter
+    remaining: int | None = None
     if s.public_mode and _ip:
         _limiter.record(_ip)
+        remaining = _limiter.remaining(_ip, s.rate_limit_per_ip, s.rate_limit_global)
 
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)
 
@@ -320,6 +333,7 @@ def chat(  # noqa: C901
         ],
         answer_model=result.model_used or s.answer_model,
         latency_ms=latency_ms,
+        remaining=remaining,
     )
 
 

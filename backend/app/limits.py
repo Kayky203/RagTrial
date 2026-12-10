@@ -62,6 +62,21 @@ class DailyLimiter:
             self._ip_counts[h] = self._ip_counts.get(h, 0) + 1
             self._global_count += 1
 
+    def remaining(self, ip: str, per_ip: int, global_cap: int) -> int | None:
+        """returns questions remaining for ip; None if both limits are 0 (unlimited)."""
+        if per_ip == 0 and global_cap == 0:
+            return None
+        today = self._get_today()
+        with self._lock:
+            self._roll(today)
+            h = self._hash(ip)
+            ip_used = self._ip_counts.get(h, 0)
+            if per_ip > 0 and global_cap > 0:
+                return max(0, min(per_ip - ip_used, global_cap - self._global_count))
+            if per_ip > 0:
+                return max(0, per_ip - ip_used)
+            return max(0, global_cap - self._global_count)
+
     def reset(self) -> None:
         with self._lock:
             self._day = ""

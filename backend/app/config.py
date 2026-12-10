@@ -123,8 +123,8 @@ class Settings(BaseSettings):
 
     # public mode: activates per-day rate limits and uses public_cors_origins
     public_mode: bool = False
-    rate_limit_per_ip: int = 3  # max daily questions per ip (public mode only)
-    rate_limit_global: int = 60  # max daily questions globally (public mode only)
+    rate_limit_per_ip: int = 5  # max daily questions per ip (public mode only)
+    rate_limit_global: int = 100  # max daily questions globally (public mode only)
     max_question_chars: int = 300
     max_output_tokens: int = 1024
 
@@ -192,8 +192,8 @@ def get_startup_config() -> StartupConfig:
     class _C(BaseSettings):
         model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
         public_mode: bool = False
-        rate_limit_per_ip: int = 3
-        rate_limit_global: int = 60
+        rate_limit_per_ip: int = 5
+        rate_limit_global: int = 100
         max_question_chars: int = 300
         max_output_tokens: int = 1024
         cors_origins_raw: str = Field(

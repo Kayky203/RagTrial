@@ -98,6 +98,46 @@ def test_zero_caps_mean_unlimited():
     assert lim.check("1.1.1.1", per_ip=0, global_cap=0) is None
 
 
+# --- DailyLimiter.remaining ---
+
+
+def test_remaining_ip_limited():
+    lim = DailyLimiter()
+    lim._get_today = lambda: "2024-01-01"  # type: ignore[method-assign]
+    lim.record("1.2.3.4")
+    assert lim.remaining("1.2.3.4", per_ip=3, global_cap=0) == 2
+
+
+def test_remaining_global_limited():
+    lim = DailyLimiter()
+    lim._get_today = lambda: "2024-01-01"  # type: ignore[method-assign]
+    lim.record("1.1.1.1")
+    lim.record("2.2.2.2")
+    assert lim.remaining("3.3.3.3", per_ip=0, global_cap=5) == 3
+
+
+def test_remaining_min_of_both():
+    lim = DailyLimiter()
+    lim._get_today = lambda: "2024-01-01"  # type: ignore[method-assign]
+    # ip used 1 of 3 -> ip_remaining=2; global used 1 of 2 -> global_remaining=1
+    lim.record("1.2.3.4")
+    assert lim.remaining("1.2.3.4", per_ip=3, global_cap=2) == 1
+
+
+def test_remaining_unlimited():
+    lim = DailyLimiter()
+    lim._get_today = lambda: "2024-01-01"  # type: ignore[method-assign]
+    assert lim.remaining("1.2.3.4", per_ip=0, global_cap=0) is None
+
+
+def test_remaining_never_negative():
+    lim = DailyLimiter()
+    lim._get_today = lambda: "2024-01-01"  # type: ignore[method-assign]
+    for _ in range(5):
+        lim.record("1.2.3.4")
+    assert lim.remaining("1.2.3.4", per_ip=3, global_cap=0) == 0
+
+
 # --- client_ip header precedence ---
 
 

@@ -201,8 +201,8 @@ def test_settings_reject_empty_model_names():
 def test_settings_public_mode_defaults():
     s = Settings(**_TEST_SETTINGS)
     assert s.public_mode is False
-    assert s.rate_limit_per_ip == 3
-    assert s.rate_limit_global == 60
+    assert s.rate_limit_per_ip == 5
+    assert s.rate_limit_global == 100
     assert s.max_question_chars == 300
     assert s.max_output_tokens == 1024
 
@@ -227,6 +227,73 @@ def test_judge_chat_404_in_public_mode():
     r = c.post("/judge-chat", json={"question": "q", "answer": "a", "contexts": []})
     assert r.status_code == 404
     main.app.dependency_overrides.clear()
+
+
+# --- GET /limits ---
+
+
+def test_limits_non_public(client):
+    r = client.get("/limits")
+    assert r.status_code == 200
+    assert r.json() == {"public_mode": False}
+
+
+def test_limits_public():
+    main.app.dependency_overrides[get_settings] = lambda: Settings(
+        **{**_TEST_SETTINGS, "public_mode": True, "rate_limit_per_ip": 5, "rate_limit_global": 100}
+    )
+    c = TestClient(main.app)
+    r = c.get("/limits", headers={"cf-connecting-ip": "1.2.3.4"})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["public_mode"] is True
+    assert data["limit"] == 5
+    assert data["remaining"] == 5  # none used yet
+    main.app.dependency_overrides.clear()
+
+
+def test_limits_does_not_consume_quota():
+    main.app.dependency_overrides[get_settings] = lambda: Settings(
+        **{**_TEST_SETTINGS, "public_mode": True, "rate_limit_per_ip": 5, "rate_limit_global": 100}
+    )
+    c = TestClient(main.app)
+    for _ in range(3):
+        c.get("/limits", headers={"cf-connecting-ip": "1.2.3.4"})
+    r = c.get("/limits", headers={"cf-connecting-ip": "1.2.3.4"})
+    assert r.json()["remaining"] == 5  # unchanged
+    main.app.dependency_overrides.clear()
+
+
+def test_chat_remaining_in_response(monkeypatch):
+    main.app.dependency_overrides[get_settings] = lambda: Settings(
+        **{**_TEST_SETTINGS, "public_mode": True, "rate_limit_per_ip": 5, "rate_limit_global": 100}
+    )
+    monkeypatch.setattr(rag, "answer", _ok_answer)
+    c = TestClient(main.app)
+    r = c.post("/chat", json={"question": "q"}, headers={"cf-connecting-ip": "1.2.3.4"})
+    assert r.status_code == 200
+    assert r.json()["remaining"] == 4  # 5-1=4
+    main.app.dependency_overrides.clear()
+
+
+def test_chat_remaining_decrements(monkeypatch):
+    main.app.dependency_overrides[get_settings] = lambda: Settings(
+        **{**_TEST_SETTINGS, "public_mode": True, "rate_limit_per_ip": 5, "rate_limit_global": 100}
+    )
+    monkeypatch.setattr(rag, "answer", _ok_answer)
+    c = TestClient(main.app)
+    r1 = c.post("/chat", json={"question": "q1"}, headers={"cf-connecting-ip": "5.5.5.5"})
+    r2 = c.post("/chat", json={"question": "q2"}, headers={"cf-connecting-ip": "5.5.5.5"})
+    assert r1.json()["remaining"] == 4
+    assert r2.json()["remaining"] == 3
+    main.app.dependency_overrides.clear()
+
+
+def test_chat_remaining_none_when_private(client, monkeypatch):
+    monkeypatch.setattr(rag, "answer", _ok_answer)
+    r = client.post("/chat", json={"question": "q"})
+    assert r.status_code == 200
+    assert r.json()["remaining"] is None
 
 
 # --- cors settings parsing ---
