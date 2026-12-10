@@ -90,7 +90,7 @@ export async function getCorpora(base: string): Promise<CorpusMeta[]> {
   return r.json() as Promise<CorpusMeta[]>
 }
 
-/** POST /chat. throws ApiError on non-2xx. */
+/** POST /chat. throws ApiError on non-2xx or network error. */
 export async function postChat(
   base: string,
   question: string,
@@ -98,24 +98,41 @@ export async function postChat(
 ): Promise<ChatResponse> {
   const body: Record<string, unknown> = { question }
   if (corpusId) body.corpus_id = corpusId
-  const r = await fetch(`${base}/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+  let r: Response
+  try {
+    r = await fetch(`${base}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'Erro de rede ao conectar ao servidor.')
+  }
   if (!r.ok) {
     const bd = (await r.json().catch(() => null)) as Record<string, unknown> | null
-    // bd.mensagem = novo formato alta_demanda; bd.error = formato legado
+    // bd.mensagem = novo formato alta_demanda; bd.error = formato legado; bd.message = public limits
     const msg =
       typeof bd?.mensagem === 'string'
         ? bd.mensagem
-        : typeof bd?.error === 'string'
-          ? bd.error
-          : `HTTP ${r.status}`
+        : typeof bd?.message === 'string'
+          ? bd.message
+          : typeof bd?.error === 'string'
+            ? bd.error
+            : `HTTP ${r.status}`
     const retryAfter = typeof bd?.retry_after === 'number' ? bd.retry_after : undefined
     throw new ApiError(r.status, msg, retryAfter)
   }
   return r.json() as Promise<ChatResponse>
+}
+
+/**
+ * returns true for errors that should trigger a live→demo fallback:
+ * network errors (status 0) and 5xx server errors.
+ * 429 and 4xx are NOT fallback — they should be shown to the user.
+ */
+export function isFallbackError(e: unknown): boolean {
+  if (e instanceof ApiError) return e.status === 0 || e.status >= 500
+  return true
 }
 
 // --- judge-chat api ---

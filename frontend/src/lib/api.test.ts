@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, checkHealth, demoAnswer, postChat } from './api'
+import { ApiError, checkHealth, demoAnswer, isFallbackError, postChat } from './api'
 import type { DemoChat } from './api'
 
 const DEMO: DemoChat = {
@@ -94,6 +94,52 @@ describe('postChat', () => {
     expect(err.status).toBe(500)
     expect(err.message).toBe('HTTP 500')
     expect(err.retryAfter).toBeUndefined()
+  })
+
+  it('wraps network errors as ApiError with status 0', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('failed to fetch')))
+    const err = await postChat('http://api', 'q').catch((e) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.status).toBe(0)
+  })
+
+  it('reads message from public-limits 429 response body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 429,
+        json: () =>
+          Promise.resolve({ code: 'ip_limit', message: 'Limite diário de perguntas por IP atingido.' }),
+      }),
+    )
+    const err = await postChat('http://api', 'q').catch((e) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.status).toBe(429)
+    expect(err.message).toBe('Limite diário de perguntas por IP atingido.')
+  })
+})
+
+describe('isFallbackError', () => {
+  it('returns true for network error (status 0)', () => {
+    expect(isFallbackError(new ApiError(0, 'rede'))).toBe(true)
+  })
+
+  it('returns true for 5xx ApiError', () => {
+    expect(isFallbackError(new ApiError(500, 'err'))).toBe(true)
+    expect(isFallbackError(new ApiError(503, 'err'))).toBe(true)
+  })
+
+  it('returns false for 429 ApiError', () => {
+    expect(isFallbackError(new ApiError(429, 'too many'))).toBe(false)
+  })
+
+  it('returns false for 422 ApiError', () => {
+    expect(isFallbackError(new ApiError(422, 'invalid'))).toBe(false)
+  })
+
+  it('returns true for non-ApiError', () => {
+    expect(isFallbackError(new TypeError('network'))).toBe(true)
   })
 })
 

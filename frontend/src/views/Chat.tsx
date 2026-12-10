@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatContext, CorpusMeta, DemoGuideCase } from '../lib/api'
-import { ApiError, postChat } from '../lib/api'
+import { ApiError, isFallbackError, postChat } from '../lib/api'
 import type { Mode } from '../App'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { href } from '../lib/route'
@@ -15,9 +15,11 @@ interface Message {
   latency?: number
   error?: string
   retryQuestion?: string
+  fallbackNotice?: string
 }
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
+const LIVE_BASE: string | null = import.meta.env.VITE_LIVE_API_URL ?? null
 
 function SendIcon() {
   return (
@@ -130,6 +132,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [slowWarning, setSlowWarning] = useState(false)
+  const [useLive, setUseLive] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
@@ -274,6 +277,80 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     setTimeout(() => inputRef.current?.focus(), 0)
   }
 
+  // submete ao VITE_LIVE_API_URL em demo mode; fallback automático em erro de rede/5xx
+  async function submitLive(question: string) {
+    if (!LIVE_BASE || !question.trim() || waiting) return
+    const q = question.trim()
+    userScrolledUp.current = false
+    setInput('')
+    if (inputRef.current) inputRef.current.style.height = 'auto'
+    setMessages((prev) => [...prev, { role: 'user', content: q }])
+    setWaiting(true)
+    const callStart = Date.now()
+    const reqId = ++requestIdRef.current
+    try {
+      const apiRes = await postChat(LIVE_BASE, q, corpusId)
+      const minMs = prefersReduced ? 150 : 500
+      const elapsed = Date.now() - callStart
+      if (elapsed < minMs) {
+        await new Promise<void>((resolve) => {
+          liveMinTimerRef.current = setTimeout(() => {
+            liveMinTimerRef.current = null
+            resolve()
+          }, minMs - elapsed)
+        })
+      }
+      if (!mountedRef.current || requestIdRef.current !== reqId) return
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: apiRes.answer,
+          contexts: apiRes.contexts,
+          model: apiRes.answer_model,
+          latency: apiRes.latency_ms,
+        },
+      ])
+      addTurn({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        ts: new Date().toISOString(),
+        corpus: corpusId,
+        question: q,
+        answer: apiRes.answer,
+        contexts: apiRes.contexts,
+        model_used: apiRes.answer_model,
+      })
+    } catch (e) {
+      if (!mountedRef.current || requestIdRef.current !== reqId) return
+      if (!isFallbackError(e)) {
+        // 429 or 4xx: show the error message directly
+        const msg = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
+        setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg }])
+      } else {
+        // network / 5xx: fall back to demo answer with notice
+        const matched =
+          demoQueue.find((c) => c.question.toLowerCase() === q.toLowerCase()) ??
+          demoQueue.find(
+            (c) => c.question.toLowerCase().includes(q.toLowerCase()) ||
+                   q.toLowerCase().includes(c.question.toLowerCase()),
+          ) ??
+          null
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: matched?.answer ?? CHAT.liveFallbackDefault,
+            contexts: matched?.sources ?? [],
+            model: 'demo',
+            fallbackNotice: CHAT.liveFallbackNotice,
+          },
+        ])
+      }
+    }
+    setWaiting(false)
+    setTimeout(() => inputRef.current?.focus(), 0)
+  }
+
   // responde com resposta gravada (demo mode), com atraso para animar os pontos
   function submitDemo(c: DemoGuideCase) {
     if (waiting) return
@@ -384,6 +461,9 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                         <div className="msg-answer">
                           <MarkdownContent>{m.content}</MarkdownContent>
                         </div>
+                        {m.fallbackNotice && (
+                          <span className="live-fallback-notice">{m.fallbackNotice}</span>
+                        )}
                         {m.contexts && (
                           <SourceToggle contexts={m.contexts} msgIdx={i} corpusId={corpusId} />
                         )}
@@ -447,18 +527,60 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                   Nova conversa
                 </button>
               )}
-              <p className="demo-footer-note">{CHAT.demoNote}</p>
-              <div className="chat-input-wrap chat-input-wrap--disabled">
-                <label htmlFor="chat-input-demo" className="skip">Escolha uma pergunta</label>
-                <textarea
-                  id="chat-input-demo"
-                  className="chat-textarea"
-                  placeholder="Escolha uma pergunta acima (demo)"
-                  disabled
-                  rows={1}
-                  aria-label="Campo de texto desabilitado — escolha uma das opções acima"
-                />
+              <div className="demo-footer-row">
+                <p className="demo-footer-note">{CHAT.demoNote}</p>
+                {LIVE_BASE && (
+                  <button
+                    className="live-toggle-btn"
+                    onClick={() => setUseLive((v) => !v)}
+                    aria-pressed={useLive}
+                  >
+                    {useLive ? CHAT.liveToggleOn : CHAT.liveToggleOff}
+                  </button>
+                )}
               </div>
+              {useLive && LIVE_BASE ? (
+                <div className="chat-input-wrap">
+                  <label htmlFor="chat-input-live" className="skip">Sua pergunta ao vivo</label>
+                  <textarea
+                    id="chat-input-live"
+                    ref={inputRef}
+                    className="chat-textarea"
+                    placeholder="Envie uma pergunta ao vivo…"
+                    value={input}
+                    rows={1}
+                    disabled={waiting}
+                    onChange={(e) => {
+                      setInput(e.target.value)
+                      e.target.style.height = 'auto'
+                      e.target.style.height = `${e.target.scrollHeight}px`
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submitLive(input) }
+                    }}
+                  />
+                  <button
+                    className="send-btn"
+                    onClick={() => void submitLive(input)}
+                    disabled={waiting || !input.trim()}
+                    aria-label="Enviar"
+                  >
+                    <SendIcon />
+                  </button>
+                </div>
+              ) : (
+                <div className="chat-input-wrap chat-input-wrap--disabled">
+                  <label htmlFor="chat-input-demo" className="skip">Escolha uma pergunta</label>
+                  <textarea
+                    id="chat-input-demo"
+                    className="chat-textarea"
+                    placeholder="Escolha uma pergunta acima (demo)"
+                    disabled
+                    rows={1}
+                    aria-label="Campo de texto desabilitado — escolha uma das opções acima"
+                  />
+                </div>
+              )}
             </>
           ) : (
             <>
