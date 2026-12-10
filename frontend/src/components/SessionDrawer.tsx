@@ -43,7 +43,7 @@ export function SessionDrawer({
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') triggerClose() }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [turn]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [turn])  
 
   function triggerClose() { setClosing(true) }
 

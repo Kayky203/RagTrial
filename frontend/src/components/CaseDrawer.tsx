@@ -33,7 +33,7 @@ export function CaseDrawer({
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') triggerClose() }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [c]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [c])  
 
   function triggerClose() {
     setClosing(true)

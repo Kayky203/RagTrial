@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, checkHealth, demoAnswer, isFallbackError, postChat } from './api'
+import {
+  ApiError,
+  checkHealth,
+  demoAnswer,
+  getLimits,
+  isFallbackError,
+  liveAutoSwitch,
+  parseLimitsMode,
+  postChat,
+} from './api'
 import type { DemoChat } from './api'
 
 const DEMO: DemoChat = {
@@ -140,6 +149,89 @@ describe('isFallbackError', () => {
 
   it('returns true for non-ApiError', () => {
     expect(isFallbackError(new TypeError('network'))).toBe(true)
+  })
+})
+
+describe('getLimits', () => {
+  it('returns non-public response', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ public_mode: false }) }),
+    )
+    expect(await getLimits('http://api')).toEqual({ public_mode: false })
+  })
+
+  it('returns public response with remaining', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ public_mode: true, limit: 5, remaining: 3 }),
+      }),
+    )
+    expect(await getLimits('http://api')).toEqual({ public_mode: true, limit: 5, remaining: 3 })
+  })
+
+  it('returns null on network error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('failed')))
+    expect(await getLimits('http://api')).toBeNull()
+  })
+
+  it('returns null on non-ok status', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }))
+    expect(await getLimits('http://api')).toBeNull()
+  })
+})
+
+describe('parseLimitsMode', () => {
+  it('live when public_mode and remaining > 0', () => {
+    expect(parseLimitsMode({ public_mode: true, limit: 5, remaining: 3 })).toBe('live')
+  })
+
+  it('demo when null (error on /limits)', () => {
+    expect(parseLimitsMode(null)).toBe('demo')
+  })
+
+  it('demo when public_mode false', () => {
+    expect(parseLimitsMode({ public_mode: false })).toBe('demo')
+  })
+
+  it('demo when remaining 0', () => {
+    expect(parseLimitsMode({ public_mode: true, limit: 5, remaining: 0 })).toBe('demo')
+  })
+
+  it('demo when remaining null (unlimited but treated as unavailable)', () => {
+    expect(parseLimitsMode({ public_mode: true, limit: 0, remaining: null })).toBe('demo')
+  })
+})
+
+describe('liveAutoSwitch', () => {
+  it('limit on 429 ip_limit', () => {
+    expect(liveAutoSwitch(new ApiError(429, 'ip esgotado', undefined, 'ip_limit'))).toBe('limit')
+  })
+
+  it('limit on 429 global_limit', () => {
+    expect(liveAutoSwitch(new ApiError(429, 'global esgotado', undefined, 'global_limit'))).toBe('limit')
+  })
+
+  it('null on 429 sem code (rpm, não cota diária)', () => {
+    expect(liveAutoSwitch(new ApiError(429, 'muitas req'))).toBeNull()
+  })
+
+  it('failure on network error (status 0)', () => {
+    expect(liveAutoSwitch(new ApiError(0, 'rede'))).toBe('failure')
+  })
+
+  it('failure on 5xx', () => {
+    expect(liveAutoSwitch(new ApiError(503, 'err'))).toBe('failure')
+  })
+
+  it('null on 422 (validation, stay in live mode)', () => {
+    expect(liveAutoSwitch(new ApiError(422, 'invalid'))).toBeNull()
+  })
+
+  it('failure on non-ApiError', () => {
+    expect(liveAutoSwitch(new TypeError('network'))).toBe('failure')
   })
 })
 

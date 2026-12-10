@@ -12,7 +12,13 @@ export interface ChatResponse {
   contexts: ChatContext[]
   answer_model: string
   latency_ms: number
+  remaining?: number | null
 }
+
+/** resposta de GET /limits */
+export type LimitsResponse =
+  | { public_mode: false }
+  | { public_mode: true; limit: number; remaining: number | null }
 
 export interface DemoCase {
   question: string
@@ -64,12 +70,14 @@ export interface DocManifest {
 export class ApiError extends Error {
   readonly status: number
   readonly retryAfter: number | undefined
+  readonly code: string | undefined  // campo "code" do corpo de erro (ex.: "ip_limit")
 
-  constructor(status: number, message: string, retryAfter?: number) {
+  constructor(status: number, message: string, retryAfter?: number, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.retryAfter = retryAfter
+    this.code = code
   }
 }
 
@@ -120,7 +128,8 @@ export async function postChat(
             ? bd.error
             : `HTTP ${r.status}`
     const retryAfter = typeof bd?.retry_after === 'number' ? bd.retry_after : undefined
-    throw new ApiError(r.status, msg, retryAfter)
+    const code = typeof bd?.code === 'string' ? bd.code : undefined
+    throw new ApiError(r.status, msg, retryAfter, code)
   }
   return r.json() as Promise<ChatResponse>
 }
@@ -133,6 +142,42 @@ export async function postChat(
 export function isFallbackError(e: unknown): boolean {
   if (e instanceof ApiError) return e.status === 0 || e.status >= 500
   return true
+}
+
+/** GET /limits. retorna null em qualquer erro (rede, 404, 5xx). */
+export async function getLimits(base: string): Promise<LimitsResponse | null> {
+  try {
+    const r = await fetch(`${base}/limits`)
+    if (!r.ok) return null
+    return r.json() as Promise<LimitsResponse>
+  } catch {
+    return null
+  }
+}
+
+/**
+ * determina o sub-modo inicial no Pages a partir da resposta de /limits.
+ * 'live' somente se public_mode=true e remaining>0; caso contrário 'demo'.
+ */
+export function parseLimitsMode(resp: LimitsResponse | null): 'live' | 'demo' {
+  if (!resp || !resp.public_mode) return 'demo'
+  const r = resp as { public_mode: true; limit: number; remaining: number | null }
+  return r.remaining != null && r.remaining > 0 ? 'live' : 'demo'
+}
+
+/**
+ * determina se um erro de submitLive deve acionar troca automática para demo.
+ * 'limit' = esgotou cota (429 ip_limit/global_limit);
+ * 'failure' = indisponível (rede/5xx);
+ * null = outro erro (mostrar ao usuário, permanecer em live).
+ */
+export function liveAutoSwitch(e: unknown): 'limit' | 'failure' | null {
+  if (e instanceof ApiError) {
+    if (e.status === 429 && (e.code === 'ip_limit' || e.code === 'global_limit')) return 'limit'
+    if (e.status === 0 || e.status >= 500) return 'failure'
+    return null
+  }
+  return 'failure'
 }
 
 // --- judge-chat api ---

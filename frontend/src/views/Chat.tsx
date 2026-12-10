@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChatContext, CorpusMeta, DemoGuideCase } from '../lib/api'
-import { ApiError, isFallbackError, postChat } from '../lib/api'
+import { ApiError, getLimits, liveAutoSwitch, parseLimitsMode, postChat } from '../lib/api'
 import type { Mode } from '../App'
 import { MarkdownContent } from '../components/MarkdownContent'
 import { href } from '../lib/route'
 import { useSession } from '../lib/session'
 import { CHAT } from '../lib/strings'
+import { useLiveQuota } from '../lib/useLiveQuota'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -132,7 +133,10 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [slowWarning, setSlowWarning] = useState(false)
-  const [useLive, setUseLive] = useState(false)
+
+  // sub-modo live no Pages: reducer com fonte única de verdade no servidor
+  const [liveInfo, dispatch] = useLiveQuota()
+
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const msgsRef = useRef<HTMLDivElement>(null)
@@ -142,6 +146,8 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
   const demoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const liveMinTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const requestIdRef = useRef(0)
+  // guarda síncrone contra double-submit (não depende de estado React)
+  const submitInFlightRef = useRef(false)
 
   const prefersReduced = useMemo(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -183,6 +189,23 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     const id = setTimeout(() => setSlowWarning(true), 10_000)
     return () => clearTimeout(id)
   }, [waiting])
+
+  // verifica /limits no mount para determinar sub-modo live (pages + live base)
+  useEffect(() => {
+    if (!isDemo || !LIVE_BASE) {
+      dispatch({ type: 'init_demo' })
+      return
+    }
+    getLimits(LIVE_BASE).then((resp) => {
+      if (parseLimitsMode(resp) === 'live' && resp?.public_mode) {
+        const r = resp as { public_mode: true; limit: number; remaining: number | null }
+        dispatch({ type: 'init_live', limit: r.limit, remaining: r.remaining ?? 0 })
+      } else {
+        dispatch({ type: 'init_demo' })
+      }
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDemo])
 
   // carrega demo-chat.json (array plano DemoGuideCase[])
   useEffect(() => {
@@ -277,9 +300,11 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
     setTimeout(() => inputRef.current?.focus(), 0)
   }
 
-  // submete ao VITE_LIVE_API_URL em demo mode; fallback automático em erro de rede/5xx
+  // submete ao LIVE_BASE (pages live sub-mode)
   async function submitLive(question: string) {
-    if (!LIVE_BASE || !question.trim() || waiting) return
+    // guarda síncrone: impede double-submit antes do estado React atualizar
+    if (!LIVE_BASE || !question.trim() || submitInFlightRef.current) return
+    submitInFlightRef.current = true
     const q = question.trim()
     userScrolledUp.current = false
     setInput('')
@@ -294,22 +319,14 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
       const elapsed = Date.now() - callStart
       if (elapsed < minMs) {
         await new Promise<void>((resolve) => {
-          liveMinTimerRef.current = setTimeout(() => {
-            liveMinTimerRef.current = null
-            resolve()
-          }, minMs - elapsed)
+          liveMinTimerRef.current = setTimeout(() => { liveMinTimerRef.current = null; resolve() }, minMs - elapsed)
         })
       }
       if (!mountedRef.current || requestIdRef.current !== reqId) return
+      // adiciona a resposta antes de atualizar a cota: usuário vê a última resposta
       setMessages((prev) => [
         ...prev,
-        {
-          role: 'assistant',
-          content: apiRes.answer,
-          contexts: apiRes.contexts,
-          model: apiRes.answer_model,
-          latency: apiRes.latency_ms,
-        },
+        { role: 'assistant', content: apiRes.answer, contexts: apiRes.contexts, model: apiRes.answer_model, latency: apiRes.latency_ms },
       ])
       addTurn({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -320,35 +337,26 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
         contexts: apiRes.contexts,
         model_used: apiRes.answer_model,
       })
+      // fonte única de verdade: usar somente response.remaining do servidor
+      if (typeof apiRes.remaining === 'number') {
+        dispatch({ type: 'answer', remaining: apiRes.remaining })
+      }
     } catch (e) {
       if (!mountedRef.current || requestIdRef.current !== reqId) return
-      if (!isFallbackError(e)) {
-        // 429 or 4xx: show the error message directly
+      const reason = liveAutoSwitch(e)
+      if (reason === 'limit') {
+        dispatch({ type: 'switch_limit' })
+      } else if (reason === 'failure') {
+        dispatch({ type: 'switch_failure' })
+      } else {
         const msg = e instanceof ApiError ? e.message : 'Erro ao conectar ao servidor.'
         setMessages((prev) => [...prev, { role: 'assistant', content: '', error: msg }])
-      } else {
-        // network / 5xx: fall back to demo answer with notice
-        const matched =
-          demoQueue.find((c) => c.question.toLowerCase() === q.toLowerCase()) ??
-          demoQueue.find(
-            (c) => c.question.toLowerCase().includes(q.toLowerCase()) ||
-                   q.toLowerCase().includes(c.question.toLowerCase()),
-          ) ??
-          null
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: matched?.answer ?? CHAT.liveFallbackDefault,
-            contexts: matched?.sources ?? [],
-            model: 'demo',
-            fallbackNotice: CHAT.liveFallbackNotice,
-          },
-        ])
       }
+    } finally {
+      submitInFlightRef.current = false
+      setWaiting(false)
+      setTimeout(() => inputRef.current?.focus(), 0)
     }
-    setWaiting(false)
-    setTimeout(() => inputRef.current?.focus(), 0)
   }
 
   // responde com resposta gravada (demo mode), com atraso para animar os pontos
@@ -374,9 +382,17 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
 
   const isEmpty = messages.length === 0 && !waiting
 
-  // deck de opções da demo — renderizado dentro da thread de mensagens
+  // pages live sub-mode: mesmo comportamento de live mas enviando ao LIVE_BASE
+  const isLiveSubMode = isDemo && liveInfo.mode === 'live'
+  // função unificada de submit: escolhe handler correto
+  function handleSubmit(q: string) {
+    if (isLiveSubMode) return submitLive(q)
+    if (!isDemo) return submit(q)
+  }
+
+  // deck de opções da demo — oculto em live sub-mode
   function DemoOptionDeck() {
-    if (!isDemo || isExhausted || waiting || demoRemaining.length === 0) return null
+    if (!isDemo || isLiveSubMode || isExhausted || waiting || demoRemaining.length === 0) return null
     return (
       <div className="demo-deck" role="group" aria-label="Escolha a próxima pergunta">
         <span className="demo-deck-label">{CHAT.demoNextLabel}</span>
@@ -396,8 +412,8 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
 
   return (
     <div className="chat-wrap" aria-label={`Chat sobre ${corpusName}`}>
-      {/* área de mensagens: estado vazio (live) ou thread completa */}
-      {isEmpty && !isDemo ? (
+      {/* área de mensagens: estado vazio ou thread completa */}
+      {isEmpty && (!isDemo || isLiveSubMode) ? (
         <div className="chat-empty">
           <HeroIcon />
           <span className="chat-evals-label">{CHAT.label}</span>
@@ -406,7 +422,7 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
           {sugestoes.length > 0 && (
             <div className="suggestion-cards">
               {sugestoes.map((s, i) => (
-                <button key={i} className="suggestion-card" onClick={() => void submit(s.text)}>
+                <button key={i} className="suggestion-card" onClick={() => void handleSubmit(s.text)}>
                   <span className="suggestion-title">{s.title}</span>
                   <span className="suggestion-text">{s.text}</span>
                 </button>
@@ -515,7 +531,53 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
       {/* rodapé fixo */}
       <div className="chat-footer">
         <div className="chat-footer-col">
-          {isDemo ? (
+          {isDemo && isLiveSubMode ? (
+            /* pages live sub-mode: input + linha dinâmica de cota abaixo */
+            <>
+              {messages.length > 0 && (
+                <button className="clear-btn" onClick={() => {
+                  requestIdRef.current++
+                  if (liveMinTimerRef.current) { clearTimeout(liveMinTimerRef.current); liveMinTimerRef.current = null }
+                  setWaiting(false)
+                  setMessages([])
+                }}>
+                  Nova conversa
+                </button>
+              )}
+              <div className="chat-input-wrap">
+                <label htmlFor="chat-input-live" className="skip">Sua pergunta</label>
+                <textarea
+                  id="chat-input-live"
+                  ref={inputRef}
+                  className="chat-textarea"
+                  placeholder={`Pergunte sobre ${corpusName}…`}
+                  value={input}
+                  rows={1}
+                  disabled={waiting}
+                  onChange={(e) => {
+                    setInput(e.target.value)
+                    e.target.style.height = 'auto'
+                    e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submitLive(input) }
+                  }}
+                />
+                <button
+                  className="send-btn"
+                  onClick={() => void submitLive(input)}
+                  disabled={waiting || !input.trim()}
+                  aria-label="Enviar pergunta"
+                >
+                  {waiting ? <span className="send-spinner" aria-hidden="true" /> : <SendIcon />}
+                </button>
+              </div>
+              <p className="live-footer-line" aria-live="polite">
+                {CHAT.liveFooterCounting(liveInfo.remaining, liveInfo.limit)}
+              </p>
+            </>
+          ) : isDemo ? (
+            /* pages recorded demo: chips + disabled input; notice substitui demoNote quando presente */
             <>
               {messages.length > 0 && (
                 <button className="clear-btn" onClick={() => {
@@ -527,60 +589,20 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                   Nova conversa
                 </button>
               )}
-              <div className="demo-footer-row">
-                <p className="demo-footer-note">{CHAT.demoNote}</p>
-                {LIVE_BASE && (
-                  <button
-                    className="live-toggle-btn"
-                    onClick={() => setUseLive((v) => !v)}
-                    aria-pressed={useLive}
-                  >
-                    {useLive ? CHAT.liveToggleOn : CHAT.liveToggleOff}
-                  </button>
-                )}
+              <p className="demo-footer-note" role={liveInfo.notice ? 'status' : undefined}>
+                {liveInfo.notice ?? CHAT.demoNote}
+              </p>
+              <div className="chat-input-wrap chat-input-wrap--disabled">
+                <label htmlFor="chat-input-demo" className="skip">Escolha uma pergunta</label>
+                <textarea
+                  id="chat-input-demo"
+                  className="chat-textarea"
+                  placeholder="Escolha uma pergunta acima (demo)"
+                  disabled
+                  rows={1}
+                  aria-label="Campo de texto desabilitado — escolha uma das opções acima"
+                />
               </div>
-              {useLive && LIVE_BASE ? (
-                <div className="chat-input-wrap">
-                  <label htmlFor="chat-input-live" className="skip">Sua pergunta ao vivo</label>
-                  <textarea
-                    id="chat-input-live"
-                    ref={inputRef}
-                    className="chat-textarea"
-                    placeholder="Envie uma pergunta ao vivo…"
-                    value={input}
-                    rows={1}
-                    disabled={waiting}
-                    onChange={(e) => {
-                      setInput(e.target.value)
-                      e.target.style.height = 'auto'
-                      e.target.style.height = `${e.target.scrollHeight}px`
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submitLive(input) }
-                    }}
-                  />
-                  <button
-                    className="send-btn"
-                    onClick={() => void submitLive(input)}
-                    disabled={waiting || !input.trim()}
-                    aria-label="Enviar"
-                  >
-                    <SendIcon />
-                  </button>
-                </div>
-              ) : (
-                <div className="chat-input-wrap chat-input-wrap--disabled">
-                  <label htmlFor="chat-input-demo" className="skip">Escolha uma pergunta</label>
-                  <textarea
-                    id="chat-input-demo"
-                    className="chat-textarea"
-                    placeholder="Escolha uma pergunta acima (demo)"
-                    disabled
-                    rows={1}
-                    aria-label="Campo de texto desabilitado — escolha uma das opções acima"
-                  />
-                </div>
-              )}
             </>
           ) : (
             <>

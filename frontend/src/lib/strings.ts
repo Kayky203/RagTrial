@@ -47,8 +47,10 @@ export const CHAT = {
   demoEndLink:        'Veja todos os casos e vereditos',
   slowWarning:        'Ainda gerando… o modelo pode estar com alta demanda.',
   typingStatic:       '...',
-  liveToggleOff:      'Testar ao vivo',
-  liveToggleOn:       'Voltar à demo',
-  liveFallbackNotice: '(resposta ao vivo indisponível — exibindo resposta gravada)',
-  liveFallbackDefault:'Sem resposta disponível no modo demo.',
+  liveFallbackNotice:   '(resposta ao vivo indisponível — exibindo resposta gravada)',
+  liveFallbackDefault:  'Sem resposta disponível no modo demo.',
+  liveFooterCounting:   (remaining: number, limit: number) =>
+    `Modo ao vivo: ${remaining} de ${limit} perguntas restantes hoje.`,
+  liveSwitchLimit:      'Você usou suas perguntas ao vivo de hoje. Continue explorando as respostas gravadas.',
+  liveSwitchFailure:    'O chat ao vivo está indisponível agora. Mostrando a demo gravada.',
 } as const
