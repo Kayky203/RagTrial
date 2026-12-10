@@ -174,7 +174,7 @@ export function parseLimitsMode(resp: LimitsResponse | null): 'live' | 'demo' {
 export function liveAutoSwitch(e: unknown): 'limit' | 'failure' | null {
   if (e instanceof ApiError) {
     if (e.status === 429 && (e.code === 'ip_limit' || e.code === 'global_limit')) return 'limit'
-    if (e.status === 0 || e.status >= 500) return 'failure'
+    if (e.status === 0 || e.status === 404 || e.status >= 500) return 'failure'
     return null
   }
   return 'failure'

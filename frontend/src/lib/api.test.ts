@@ -226,6 +226,10 @@ describe('liveAutoSwitch', () => {
     expect(liveAutoSwitch(new ApiError(503, 'err'))).toBe('failure')
   })
 
+  it('failure on 404', () => {
+    expect(liveAutoSwitch(new ApiError(404, 'not found'))).toBe('failure')
+  })
+
   it('null on 422 (validation, stay in live mode)', () => {
     expect(liveAutoSwitch(new ApiError(422, 'invalid'))).toBeNull()
   })

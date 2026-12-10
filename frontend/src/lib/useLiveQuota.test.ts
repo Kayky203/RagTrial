@@ -37,33 +37,48 @@ describe('quotaReducer', () => {
     )
     const s2 = quotaReducer(s1, { type: 'answer', remaining: 0 })
     expect(s2.mode).toBe('demo')
-    expect(s2.notice).toBe(CHAT.liveSwitchLimit)
+    expect(s2.notice).toBe(CHAT.demoLimitReached)
   })
 
-  it('answer remaining 0 -> demo mode + limit notice', () => {
+  it('answer remaining 0 -> demo mode + demoLimitReached notice', () => {
     const s = quotaReducer(LIVE2, { type: 'answer', remaining: 0 })
     expect(s.mode).toBe('demo')
     expect(s.remaining).toBe(0)
-    expect(s.notice).toBe(CHAT.liveSwitchLimit)
+    expect(s.notice).toBe(CHAT.demoLimitReached)
   })
 
-  it('429 ip_limit -> demo + limit notice', () => {
+  it('429 ip_limit (switch_limit) -> demo + demoLimitReached notice', () => {
     const s = quotaReducer(LIVE2, { type: 'switch_limit' })
     expect(s.mode).toBe('demo')
     expect(s.remaining).toBe(0)
-    expect(s.notice).toBe(CHAT.liveSwitchLimit)
+    expect(s.notice).toBe(CHAT.demoLimitReached)
   })
 
-  it('network error -> demo + failure notice', () => {
+  it('network/5xx/404 (switch_failure) -> demo + demoApiDown notice', () => {
     const s = quotaReducer(LIVE2, { type: 'switch_failure' })
     expect(s.mode).toBe('demo')
-    expect(s.notice).toBe(CHAT.liveSwitchFailure)
+    expect(s.notice).toBe(CHAT.demoApiDown)
   })
 
-  it('init_demo -> demo, notice cleared', () => {
-    const s = quotaReducer(LIVE2, { type: 'init_demo' })
+  it('init_demo (no LIVE_BASE) -> demo, notice null = pure demo reason', () => {
+    const s = quotaReducer(PENDING, { type: 'init_demo' })
     expect(s.mode).toBe('demo')
     expect(s.notice).toBeNull()
+    // notice null => UI shows demoNoLive
+    expect(CHAT.demoNoLive).toBe('Demo: respostas gravadas.')
+  })
+
+  it('init_limit (remaining=0 at load) -> demo + demoLimitReached notice', () => {
+    const s = quotaReducer(PENDING, { type: 'init_limit' })
+    expect(s.mode).toBe('demo')
+    expect(s.remaining).toBe(0)
+    expect(s.notice).toBe(CHAT.demoLimitReached)
+  })
+
+  it('init_failure (API unavailable at load) -> demo + demoApiDown notice', () => {
+    const s = quotaReducer(PENDING, { type: 'init_failure' })
+    expect(s.mode).toBe('demo')
+    expect(s.notice).toBe(CHAT.demoApiDown)
   })
 
   it('counter never decrements from server: answer sets exact server value', () => {

@@ -197,11 +197,15 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
       return
     }
     getLimits(LIVE_BASE).then((resp) => {
-      if (parseLimitsMode(resp) === 'live' && resp?.public_mode) {
+      if (parseLimitsMode(resp) === 'live') {
         const r = resp as { public_mode: true; limit: number; remaining: number | null }
         dispatch({ type: 'init_live', limit: r.limit, remaining: r.remaining ?? 0 })
+      } else if (resp?.public_mode === true) {
+        // servidor respondeu mas cota já esgotou
+        dispatch({ type: 'init_limit' })
       } else {
-        dispatch({ type: 'init_demo' })
+        // null, public_mode=false, resposta inválida
+        dispatch({ type: 'init_failure' })
       }
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -589,9 +593,11 @@ export function Chat({ corpusId, corpora, mode }: ChatProps) {
                   Nova conversa
                 </button>
               )}
-              <p className="demo-footer-note" role={liveInfo.notice ? 'status' : undefined}>
-                {liveInfo.notice ?? CHAT.demoNote}
-              </p>
+              {liveInfo.mode !== 'pending' && (
+                <p className="demo-footer-note" role={liveInfo.notice ? 'status' : undefined}>
+                  {liveInfo.notice ?? CHAT.demoNoLive}
+                </p>
+              )}
               <div className="chat-input-wrap chat-input-wrap--disabled">
                 <label htmlFor="chat-input-demo" className="skip">Escolha uma pergunta</label>
                 <textarea
