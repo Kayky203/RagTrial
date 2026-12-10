@@ -42,7 +42,7 @@ jobs:
           VITE_BASE: '/RagTrial/'
           VITE_LIVE_API_URL: ${{ vars.LIVE_API_URL }}
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: frontend/dist
 
