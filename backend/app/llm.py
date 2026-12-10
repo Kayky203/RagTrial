@@ -270,6 +270,7 @@ class LLM:
         *,
         no_cache: bool = False,
         allow_fallback: bool = True,
+        max_output_tokens: int | None = None,
     ) -> str:
         model = model or self.answer_model
         models_chain = (
@@ -279,6 +280,7 @@ class LLM:
             system_instruction=system,
             temperature=temperature,
             response_mime_type="application/json" if json_mode else None,
+            max_output_tokens=max_output_tokens,
         )
         has_fallback = len(models_chain) > 1
         deadline = (self._clock() + self.total_budget_s) if has_fallback else None
@@ -294,6 +296,7 @@ class LLM:
                 system=system,
                 temperature=temperature,
                 json_mode=json_mode,
+                max_output_tokens=max_output_tokens,
             )
             if not no_cache and (hit := self.cache.get(key)) is not None:
                 _cache_hits.hit = True
@@ -380,6 +383,7 @@ def generate(
     *,
     no_cache: bool = False,
     allow_fallback: bool = True,
+    max_output_tokens: int | None = None,
 ) -> str:
     return default_llm().generate(
         prompt,
@@ -389,6 +393,7 @@ def generate(
         json_mode,
         no_cache=no_cache,
         allow_fallback=allow_fallback,
+        max_output_tokens=max_output_tokens,
     )
 
 

@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import NamedTuple
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -120,6 +121,13 @@ class Settings(BaseSettings):
     chat_rpm: int = 30  # per-IP requests per minute for /chat; 0 = disabled
     chat_daily_cap: int = 0  # global daily cap for /chat; 0 = disabled
 
+    # public mode: activates per-day rate limits and uses public_cors_origins
+    public_mode: bool = False
+    rate_limit_per_ip: int = 3  # max daily questions per ip (public mode only)
+    rate_limit_global: int = 60  # max daily questions globally (public mode only)
+    max_question_chars: int = 300
+    max_output_tokens: int = 1024
+
     # cors origins: comma-separated string or JSON list in env/CORS_ORIGINS.
     # stored as str to avoid pydantic-settings' automatic JSON parsing for list fields.
     # access via .cors_origins property which returns list[str].
@@ -141,27 +149,78 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         return _parse_cors_raw(self.cors_origins_raw)
 
+    # public cors origins: used when public_mode=true
+    public_cors_origins_raw: str = Field(
+        default="",
+        validation_alias="public_cors_origins",
+    )
+
+    @field_validator("public_cors_origins_raw", mode="before")
+    @classmethod
+    def _coerce_public_cors(cls, v: object) -> str:
+        if isinstance(v, list):
+            return ",".join(str(x) for x in v)
+        return str(v) if v is not None else ""
+
+    @property
+    def public_cors_origins(self) -> list[str]:
+        return _parse_cors_raw(self.public_cors_origins_raw)
+
+    @property
+    def active_cors_origins(self) -> list[str]:
+        """returns public_cors_origins when public_mode; otherwise cors_origins."""
+        return self.public_cors_origins if self.public_mode else self.cors_origins
+
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
 
 
-def get_cors_origins_at_startup() -> list[str]:
-    """read cors_origins from env / .env without requiring full Settings (no api key needed)."""
+class StartupConfig(NamedTuple):
+    cors_origins: list[str]
+    public_mode: bool
+    rate_limit_per_ip: int
+    rate_limit_global: int
+    max_question_chars: int
+    max_output_tokens: int
+
+
+def get_startup_config() -> StartupConfig:
+    """read startup-relevant settings without requiring gemini_api_key."""
 
     class _C(BaseSettings):
         model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
+        public_mode: bool = False
+        rate_limit_per_ip: int = 3
+        rate_limit_global: int = 60
+        max_question_chars: int = 300
+        max_output_tokens: int = 1024
         cors_origins_raw: str = Field(
             default="http://localhost:5173,http://127.0.0.1:5173",
             validation_alias="cors_origins",
         )
+        public_cors_origins_raw: str = Field(default="", validation_alias="public_cors_origins")
 
-        @field_validator("cors_origins_raw", mode="before")
+        @field_validator("cors_origins_raw", "public_cors_origins_raw", mode="before")
         @classmethod
         def _coerce(cls, v: object) -> str:
             if isinstance(v, list):
                 return ",".join(str(x) for x in v)
             return str(v) if v is not None else ""
 
-    return _parse_cors_raw(_C().cors_origins_raw)
+    c = _C()
+    cors = _parse_cors_raw(c.public_cors_origins_raw if c.public_mode else c.cors_origins_raw)
+    return StartupConfig(
+        cors_origins=cors,
+        public_mode=c.public_mode,
+        rate_limit_per_ip=c.rate_limit_per_ip,
+        rate_limit_global=c.rate_limit_global,
+        max_question_chars=c.max_question_chars,
+        max_output_tokens=c.max_output_tokens,
+    )
+
+
+def get_cors_origins_at_startup() -> list[str]:
+    """backward-compat wrapper around get_startup_config."""
+    return get_startup_config().cors_origins

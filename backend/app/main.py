@@ -13,19 +13,21 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from google.genai import errors
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app import rag
 from app.config import (
     Settings,
     get_corpora,
     get_corpus_meta,
-    get_cors_origins_at_startup,
     get_settings,
+    get_startup_config,
 )
+from app.limits import LimitExceeded, _limiter, public_rate_check
 from app.llm import BudgetExhausted, CallTimeout, QuotaExhausted
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 
 logger = logging.getLogger(__name__)
 
@@ -33,13 +35,19 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
 logging.getLogger("app.llm").setLevel(logging.INFO)
 
-# read cors from env / .env via pydantic-settings (never os.getenv); must happen before
-# the first request since add_middleware raises after the middleware stack is built.
-_origins = get_cors_origins_at_startup()
-if _origins:
-    logger.info("CORS origins: %s", _origins)
-else:
-    logger.info("CORS disabled (set CORS_ORIGINS in .env to enable)")
+# read cors and public-mode config from env / .env (no gemini_api_key needed)
+_startup = get_startup_config()
+_origins = _startup.cors_origins
+
+logger.warning(
+    "startup: mode=%s cors=%s rate_per_ip=%d rate_global=%d max_q_chars=%d max_out_tokens=%d",
+    "public" if _startup.public_mode else "private",
+    _origins or "disabled",
+    _startup.rate_limit_per_ip,
+    _startup.rate_limit_global,
+    _startup.max_question_chars,
+    _startup.max_output_tokens,
+)
 
 app = FastAPI(title="project_evals")
 
@@ -52,7 +60,16 @@ if _origins:
     )
 
 
-# --- rate limiting ---
+@app.exception_handler(LimitExceeded)
+async def _limit_exc_handler(request: Request, exc: LimitExceeded) -> JSONResponse:
+    if exc.code == "ip_limit":
+        msg = "Limite diário de perguntas por IP atingido."
+    else:
+        msg = "Limite diário global de perguntas atingido."
+    return JSONResponse(status_code=429, content={"code": exc.code, "message": msg})
+
+
+# --- rate limiting (per-minute, existing) ---
 
 
 class _IpLimiter:
@@ -127,8 +144,10 @@ def _client_ip(request: Request) -> str:
 
 
 class ChatRequest(BaseModel):
-    question: str = Field(max_length=500)
-    corpus_id: str | None = None  # validated against discovered corpora; None = use default
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    question: str = Field(max_length=2000)  # hard upper; settings-driven check in endpoint
+    corpus_id: str | None = None
 
     @field_validator("question", mode="before")
     @classmethod
@@ -140,6 +159,13 @@ class ChatRequest(BaseModel):
     def _nonempty(cls, v: str) -> str:
         if not v:
             raise ValueError("pergunta não pode ser vazia")
+        return v
+
+    @field_validator("question")
+    @classmethod
+    def _no_control_chars(cls, v: str) -> str:
+        if _CONTROL_RE.search(v):
+            raise ValueError("pergunta contém caracteres de controle inválidos")
         return v
 
 
@@ -203,19 +229,30 @@ def list_corpora() -> list[CorpusInfo]:
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)):  # noqa: B008
+def chat(  # noqa: C901
+    req: ChatRequest,
+    request: Request,
+    s: Settings = Depends(get_settings),  # noqa: B008
+    _ip: str = Depends(public_rate_check),  # noqa: B008
+):
     # sync def: fastapi runs it in a threadpool, llm calls are blocking
 
-    # validate corpus_id if provided
     corpus_id = req.corpus_id or s.default_corpus
     if corpus_id not in get_corpora():
+        return JSONResponse(
+            status_code=404,
+            content={"detail": f"corpus {corpus_id!r} não encontrado"},
+        )
+
+    # settings-driven question length cap (tighter than the pydantic field limit)
+    if len(req.question) > s.max_question_chars:
         return JSONResponse(
             status_code=422,
             content={
                 "detail": [
                     {
-                        "loc": ["body", "corpus_id"],
-                        "msg": f"corpus {corpus_id!r} not found",
+                        "loc": ["body", "question"],
+                        "msg": f"pergunta muito longa (máximo {s.max_question_chars} caracteres)",
                         "type": "value_error",
                     }
                 ]
@@ -245,6 +282,7 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
             corpus_id=corpus_id,
             top_k=s.rag_top_k,
             prompt_version=s.rag_prompt_version,
+            max_output_tokens=s.max_output_tokens,
         )
     except (CallTimeout, QuotaExhausted, BudgetExhausted) as e:
         secs = _until_midnight() if isinstance(e, QuotaExhausted) else 60
@@ -268,6 +306,10 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
         # 4xx inesperado: 502, sem expor detalhes
         return JSONResponse(status_code=502, content={"error": "erro no modelo"})
 
+    # record successful answer for the public daily limiter
+    if s.public_mode and _ip:
+        _limiter.record(_ip)
+
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)
 
     return ChatResponse(
@@ -281,13 +323,15 @@ def chat(req: ChatRequest, request: Request, s: Settings = Depends(get_settings)
     )
 
 
-
 # --- judge-chat endpoint ---
 
+
 class JudgeChatBody(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
     question: str = Field(max_length=500)
-    answer: str
-    contexts: list[str]
+    answer: str = Field(max_length=4000)
+    contexts: list[str] = Field(max_length=20)
 
 
 class JudgeChatVerdict(BaseModel):
@@ -328,6 +372,8 @@ def _run_judge_chat(
 
 @app.post("/judge-chat")
 def judge_chat(body: JudgeChatBody, s: Settings = Depends(get_settings)):  # noqa: B008
+    if s.public_mode:
+        return JSONResponse(status_code=404, content={"detail": "não disponível"})
     try:
         verdict = _run_judge_chat(body.question, body.answer, body.contexts, s.judge_model)
         return verdict.model_dump()

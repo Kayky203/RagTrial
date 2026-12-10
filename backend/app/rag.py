@@ -387,6 +387,7 @@ def answer(
     generate: GenerateFn | None = None,
     no_cache: bool = False,
     allow_fallback: bool = True,
+    max_output_tokens: int | None = None,
 ) -> RagResult:
     if index is None:
         index = get_index(corpus_id, chunk_strategy, chunk_size, pdf_extract_mode)
@@ -416,6 +417,7 @@ def answer(
             temperature=0.0,
             no_cache=no_cache,
             allow_fallback=allow_fallback,
+            max_output_tokens=max_output_tokens,
         )
         cached = llm.last_was_cached()
         model_used = llm.last_model_used()

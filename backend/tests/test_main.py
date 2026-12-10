@@ -4,6 +4,7 @@ from google.genai import errors
 
 from app import main, rag
 from app.config import Settings, get_settings
+from app.limits import _limiter
 from app.llm import QuotaExhausted
 from app.rag import ContextItem, RagResult
 
@@ -23,12 +24,14 @@ _TEST_SETTINGS = dict(
 def _reset_limiters():
     main._ip_limiter.reset()
     main._daily_cap.reset()
+    _limiter.reset()
     # reset middleware so CORS tests start clean and don't bleed into each other
     main.app.user_middleware.clear()
     main.app.middleware_stack = None
     yield
     main._ip_limiter.reset()
     main._daily_cap.reset()
+    _limiter.reset()
     main.app.user_middleware.clear()
     main.app.middleware_stack = None
 
@@ -76,16 +79,25 @@ def test_chat_success(client, monkeypatch):
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"question": ""}, {"question": "   "}, {"question": "x" * 501}],
+    [{}, {"question": ""}, {"question": "   "}, {"question": "x" * 301}],
 )
 def test_chat_validates_input(client, body):
     assert client.post("/chat", json=body).status_code == 422
 
 
-def test_chat_max_500_chars(client, monkeypatch):
+def test_chat_extra_fields_rejected(client):
+    assert client.post("/chat", json={"question": "q", "extra": "x"}).status_code == 422
+
+
+def test_chat_control_chars_rejected(client):
+    assert client.post("/chat", json={"question": "q\x00evil"}).status_code == 422
+
+
+def test_chat_max_question_chars(client, monkeypatch):
     monkeypatch.setattr(rag, "answer", _ok_answer)
-    assert client.post("/chat", json={"question": "x" * 500}).status_code == 200
-    assert client.post("/chat", json={"question": "x" * 501}).status_code == 422
+    # max_question_chars=300 (default in _TEST_SETTINGS)
+    assert client.post("/chat", json={"question": "x" * 300}).status_code == 200
+    assert client.post("/chat", json={"question": "x" * 301}).status_code == 422
 
 
 # --- upstream errors map to clean 503 ---
@@ -184,6 +196,37 @@ def test_settings_reject_empty_model_names():
             judge_model="j",
             embed_model="e",
         )
+
+
+def test_settings_public_mode_defaults():
+    s = Settings(**_TEST_SETTINGS)
+    assert s.public_mode is False
+    assert s.rate_limit_per_ip == 3
+    assert s.rate_limit_global == 60
+    assert s.max_question_chars == 300
+    assert s.max_output_tokens == 1024
+
+
+def test_settings_public_mode_toggle(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text(
+        "GEMINI_API_KEY=k\nANSWER_MODEL=a\nJUDGE_MODEL=j\nEMBED_MODEL=e\n"
+        "PUBLIC_MODE=true\nPUBLIC_CORS_ORIGINS=https://example.com\n"
+    )
+    s = Settings(_env_file=str(env))
+    assert s.public_mode is True
+    assert s.public_cors_origins == ["https://example.com"]
+    assert s.active_cors_origins == ["https://example.com"]
+
+
+def test_judge_chat_404_in_public_mode():
+    main.app.dependency_overrides[get_settings] = lambda: Settings(
+        **{**_TEST_SETTINGS, "public_mode": True}
+    )
+    c = TestClient(main.app)
+    r = c.post("/judge-chat", json={"question": "q", "answer": "a", "contexts": []})
+    assert r.status_code == 404
+    main.app.dependency_overrides.clear()
 
 
 # --- cors settings parsing ---
@@ -286,11 +329,10 @@ def test_chat_explicit_corpus_valid(client, monkeypatch):
     assert r.status_code == 200
 
 
-def test_chat_unknown_corpus_422(client):
+def test_chat_unknown_corpus_404(client):
     r = client.post("/chat", json={"question": "q", "corpus_id": "nope"})
-    assert r.status_code == 422
-    data = r.json()
-    assert any("corpus_id" in str(e) for e in data.get("detail", []))
+    assert r.status_code == 404
+    assert "nope" in r.json().get("detail", "")
 
 
 def test_get_corpora(client):
